@@ -1,0 +1,74 @@
+<app-layout-toolbar (toggleJson)="showJson.set(!showJson())" />
+
+@switch (store.activeModule()) {
+  @case ('dashboards') {
+    <app-dashboard-tabs />
+
+    <div class="studio-shell">
+      @if (store.isEditMode()) {
+        <div class="left-col">
+          <app-widget-palette />
+        </div>
+      }
+
+      <main class="canvas-col">
+        @if (store.crossFilter(); as cf) {
+          <div class="cross-filter-banner">
+            <span>Cross-filter active: <strong>{{ cf.dimension }} = {{ cf.value }}</strong></span>
+            <button (click)="store.crossFilter.set(null)">Clear &times;</button>
+          </div>
+        }
+
+        <div class="rows-list">
+          @for (rowId of store.rootIds(); track rowId) {
+            <app-layout-node [nodeId]="rowId" />
+          } @empty {
+            <div class="empty">
+              No rows in this dashboard. Click "Edit Dashboard" &rarr; drop a Chart below or click "+ Row".
+            </div>
+          }
+        </div>
+
+        @if (store.isEditMode() || dnd.draggingPayload()) {
+          <div
+            class="canvas-drop-footer"
+            biDropZone
+            [biDropAccept]="acceptNodeOnRoot"
+            (biDropped)="onRootCanvasDrop($event)"
+          >
+            + Drop any Chart, Widget, or Column here to create a New Row
+          </div>
+        }
+      </main>
+
+      @if (store.isFilterPanelOpen()) {
+        <div class="right-col">
+          <app-native-filter-panel />
+        </div>
+      }
+
+      @if (showJson()) {
+        <aside class="json-panel">
+          <h3>Dashboard JSON</h3>
+          <pre>{{ store.exportToJson() | json }}</pre>
+        </aside>
+      }
+    </div>
+  }
+
+  @case ('charts') {
+    <app-chart-explore-view />
+  }
+
+  @case ('sqllab') {
+    <app-sql-lab-view />
+  }
+
+  @case ('datasets') {
+    <app-datasets-view />
+  }
+}
+
+@if (store.isChartModalOpen()) {
+  <app-chart-builder-modal />
+}
