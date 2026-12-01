@@ -1,0 +1,96 @@
+# Master Prompt: Angular 21 Apache Superset-Style BI Dashboard Studio
+
+Build a complete, zoneless **Angular 21** Business Intelligence (BI) Dashboard Studio inspired by Apache Superset, using standalone components, Angular Signals, and zero external drag-and-drop or state-management dependencies.
+
+---
+
+## 1. Tech Stack & Project Setup
+- **Framework:** Angular 21 (`@angular/core`, `@angular/common`, `@angular/forms`, `@angular/router`, `rxjs`), zoneless standalone architecture.
+- **HTTP & Persistence:** Use `provideHttpClient(withInterceptors([mockLayoutInterceptor]))` in `app.config.ts`, where `mockLayoutInterceptor` intercepts `GET` and `PUT` on `/api/dashboards` using `localStorage` so auto-save and manual Save work without a backend server.
+- **Internal DnD & Resize Module (`src/app/dnd/`):**
+  - `BiDndService<T>`: Holds `draggingPayload = signal<T | null>(null)` with `startDrag()` and `endDrag()`.
+  - `BiDraggableDirective` (`[biDraggable]`): HTML5 drag directive supporting `[biDragDisabled]` and `biDragHandleSelector=".drag-handle"` so dragging only starts from the `⠿` handle icon.
+  - `BiDropZoneDirective` (`[biDropZone]`): Supports `[biDropAccept]` predicate, `.bi-drop-over` highlight class, and `(biDropped)` output.
+  - `BiWidthResizeDirective` (`[biWidthResize]`): Drag-to-resize column widths across a 12-column grid with live preview and commit outputs.
+  - `BiHeightResizeDirective` (`[biHeightResize]`): Drag-to-resize widget heights (`1px` precision, auto-snapping within `±8px` to sibling widget heights in the same row, with a zero-offset absolute bottom handle).
+
+---
+
+## 2. JSON Data Schema (`src/app/store/bi.model.ts`)
+Use this exact recursive payload structure:
+- Top-level array of `section` objects (each `section` represents a **Tab**).
+- The first `header` child inside each `section` defines the **Tab Name** (`header.value`).
+- Rows (`type: 'row'`) sit inside each `section` and contain `column` nodes (`layoutProps: { columnWidth: 1..12 }`).
+- Columns contain `chart` or `grid` widgets (`layoutProps: { widgetHeight, variant, metric, dimension, label }`).
+
+```json
+[
+  {
+    "type": "section",
+    "id": "section1",
+    "name": "section",
+    "widgets": [
+      { "type": "header", "id": "header-1", "name": "header", "value": "My Dashboard" },
+      {
+        "type": "row",
+        "id": "row-1",
+        "name": "row",
+        "widgets": [
+          {
+            "type": "column",
+            "id": "column-1",
+            "name": "column",
+            "layoutProps": { "columnWidth": 6 },
+            "widgets": [
+              {
+                "type": "chart",
+                "id": "chart-1",
+                "name": "chart",
+                "layoutProps": { "columnWidth": 6, "variant": "bar-chart", "dimension": "region", "metric": "revenue", "label": "Revenue by Region" }
+              },
+              {
+                "type": "grid",
+                "id": "grid-1",
+                "name": "grid",
+                "layoutProps": { "widgetHeight": 6, "variant": "data-table", "label": "Sales Grid" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
+```
+
+---
+
+## 3. Modular Signal Store Architecture (`src/app/store/`)
+Split state into three focused Signal stores + one facade:
+1. **`NodeTreeStore` (`node-tree.store.ts`):**
+   - Flattens `section -> header/row -> column -> chart/grid` into a `Map<string, WritableSignal<FlatNode | undefined>>` for O(1) isolated updates.
+   - Implements `createSection`, `addSectionFromTemplate`, `renameSection`, `deleteSection`, `addNode`, `deleteNode`, `moveNode`, `moveRowByOffset`, `setNodeField`, `setLayoutProp`, `deleteLayoutProp`, `exportToJson()`, `restoreSnapshot()`, and a 50-step `undo()` / `redo()` history stack.
+2. **`FilterStore` (`filter.store.ts`):**
+   - Global filter state (`dateRange`, `region`, `category`, `search`), click-to-`crossFilter` on charts, and **3-level scoped filter chips** (`dashboardFilterChips`, `sectionFilterChips`, `widgetFilterChips`) with `getRecordsForWidget(widgetId)`.
+3. **`DatasetStore` (`dataset.store.ts`):**
+   - Physical `sales_records` dataset and `saveVirtualDataset()` for SQL Lab queries.
+4. **`BiDashboardStore` (`bi-dashboard.store.ts`):**
+   - Facade combining the three sub-stores with `toObservable(_lastChange)` -> `debounceTime(800)` -> `switchMap(http.put(...))` auto-save, `saveNow()`, and `resetToDefault()`.
+
+---
+
+## 4. UI Layout & Features
+- **Top Navigation (`LayoutToolbarComponent`):** Module tabs for **Dashboards**, **Charts**, **SQL Lab**, and **Datasets**, plus **Filters** toggle, **+ Row**, **Undo**, **Redo**, **JSON**, **Save** (saves and opens full JSON panel with **Copy** and **Download**), **Reset**, and **Edit Dashboard / Done Editing** toggle.
+- **3-Column Dashboard Workspace (`app.html`):**
+  - **Left (Edit Mode):** `WidgetPaletteComponent` with **Charts** (`Big Number KPI`, `Bar Chart`, `Time-Series Line`, `Pie / Donut`, `Data Grid Table`, plus `+ Create Chart` modal), **Sections** (pre-built section layout templates draggable onto the tab bar or canvas), **Columns** (`4/12`, `6/12`, `12/12`), and **Quick Filter Chips**. Every item uses a `⠿` drag handle.
+  - **Middle:** `DashboardTabsComponent` (section tabs with double-click rename, close, `+ New Section`, and drop target for new sections) + `LayoutNodeComponent` 12-column CSS Grid with:
+    - Edge `+` drop slots before, between, and after columns.
+    - Row `↑` / `↓` sort buttons and between-row / end-of-rows drop slots.
+    - Visual 1–12 column grid overlay when resizing column width.
+    - Independent widget height resizing (matching sibling heights within `±8px`).
+    - Empty-canvas drop prompt shown only when no rows exist.
+  - **Right:** `NativeFilterPanelComponent` displaying and accepting drops for **1. Dashboard Level**, **2. Section Level**, and **3. Widget Level** filters (plus global dropdowns/search), and inline filter chips rendered inside the Dashboard, Section, and Widget cards.
+- **Additional Superset Modules:**
+  - `ChartExploreViewComponent`: Interactive chart builder with live preview and Save to Active Dashboard.
+  - `SqlLabViewComponent`: Schema browser, SQL editor supporting `GROUP BY` queries, results table, and **Save as Virtual Dataset**.
+  - `DatasetsViewComponent`: Lists physical and virtual datasets with column/row counts.

@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { BiDndService, BiDropZoneDirective } from 'bi-dnd';
+import { BiDndService, BiDropZoneDirective } from '../dnd';
 import { DragPayload } from '../store/bi.model';
 import { BiDashboardStore } from '../store/bi-dashboard.store';
 

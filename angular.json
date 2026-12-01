@@ -61,12 +61,6 @@
           "defaultConfiguration": "development"
         }
       }
-    },
-    "bi-dnd": {
-      "projectType": "library",
-      "root": "projects/bi-dnd",
-      "sourceRoot": "projects/bi-dnd/src",
-      "prefix": "bi"
     }
   }
 }

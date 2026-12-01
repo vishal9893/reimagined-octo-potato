@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { BiDraggableDirective } from 'bi-dnd';
+import { BiDraggableDirective } from '../dnd';
 import { BiDashboardStore } from '../store/bi-dashboard.store';
 import { BiFilterState, BiWidgetVariant, DragPayload, LayoutNodeJson, LayoutProps } from '../store/bi.model';
 export type { DragPayload } from '../store/bi.model';

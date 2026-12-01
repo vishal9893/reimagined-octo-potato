@@ -1,8 +1,0 @@
-{
-  "name": "bi-dnd",
-  "version": "1.0.0",
-  "peerDependencies": {
-    "@angular/common": "^21.0.0",
-    "@angular/core": "^21.0.0"
-  }
-}

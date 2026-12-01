@@ -5,7 +5,7 @@ import {
   BiDropZoneDirective,
   BiHeightResizeDirective,
   BiWidthResizeDirective,
-} from 'bi-dnd';
+} from '../dnd';
 import { BiDashboardStore } from '../store/bi-dashboard.store';
 import { DragPayload, NodeType } from '../store/bi.model';
 import { BiWidgetRendererComponent } from './bi-widget-renderer.component';

@@ -1,6 +1,6 @@
 import { JsonPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { BiDndService, BiDropZoneDirective } from 'bi-dnd';
+import { BiDndService, BiDropZoneDirective } from './dnd';
 import { ChartBuilderModalComponent } from './components/chart-builder-modal.component';
 import { ChartExploreViewComponent } from './components/chart-explore-view.component';
 import { DashboardTabsComponent } from './components/dashboard-tabs.component';
