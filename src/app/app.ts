@@ -11,8 +11,8 @@ import { NativeFilterPanelComponent } from './components/native-filter-panel.com
 import { SqlLabViewComponent } from './components/sql-lab-view.component';
 import { WidgetPaletteComponent } from './components/widget-palette.component';
 import { BiDashboardStore } from './store/bi-dashboard.store';
-import { DragPayload } from './store/bi.model';
-import { DEFAULT_DASHBOARDS } from './store/sample-bi-data';
+import { DragPayload, SavedWorkspacePayload } from './store/bi.model';
+import { DEFAULT_SECTIONS } from './store/sample-bi-data';
 
 @Component({
   selector: 'app-root',
@@ -51,11 +51,12 @@ export class App implements OnInit {
   }
 
   ngOnInit() {
-    const saved = localStorage.getItem('angular21_superset_bi_v1');
+    const saved = localStorage.getItem('angular21_superset_sections_v1');
     if (saved) {
-      this.store.initFromDashboards(JSON.parse(saved));
+      const parsed: SavedWorkspacePayload = JSON.parse(saved);
+      this.store.initFromSections(parsed.sections, parsed.filters);
     } else {
-      this.store.initFromDashboards(DEFAULT_DASHBOARDS);
+      this.store.initFromSections(structuredClone(DEFAULT_SECTIONS));
     }
   }
 
@@ -67,9 +68,13 @@ export class App implements OnInit {
       return;
     }
 
-    if (payload.type === 'widget') {
+    if (payload.type === 'chart' || payload.type === 'grid') {
       if (payload.source === 'palette-node') {
-        this.store.dropWidgetAnywhere({ kind: 'palette', props: payload.props }, null, targetIndex);
+        this.store.dropWidgetAnywhere(
+          { kind: 'palette', type: payload.type, layoutProps: payload.layoutProps },
+          null,
+          targetIndex
+        );
       } else {
         this.store.dropWidgetAnywhere({ kind: 'canvas', nodeId: payload.nodeId }, null, targetIndex);
       }
@@ -77,9 +82,9 @@ export class App implements OnInit {
     }
 
     if (payload.type === 'column') {
-      const rowId = this.store.addNode(null, 'row', { label: 'New Row' }, targetIndex);
+      const rowId = this.store.addNode(null, 'row', {}, targetIndex);
       if (payload.source === 'palette-node') {
-        this.store.addNode(rowId, 'column', { ...payload.props });
+        this.store.addNode(rowId, 'column', { ...payload.layoutProps });
       } else {
         this.store.moveNode(payload.nodeId, rowId, 0);
       }
@@ -87,6 +92,6 @@ export class App implements OnInit {
   }
 
   onRootCanvasDrop(payload: DragPayload) {
-    this.onRowInsertDrop(payload, this.store.rootIds().length);
+    this.onRowInsertDrop(payload, this.store.activeRowIds().length);
   }
 }

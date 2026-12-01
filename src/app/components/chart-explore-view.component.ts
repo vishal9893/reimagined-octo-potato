@@ -128,11 +128,13 @@ export class ChartExploreViewComponent {
   onDimension(e: Event) { this.dimension.set((e.target as HTMLSelectElement).value as BiDimension); }
 
   addToDashboard() {
-    this.store.addChartToDashboard({
+    const type = this.variant() === 'data-table' ? 'grid' : 'chart';
+    this.store.addChartToDashboard(type, {
       label: this.title().trim() || 'New Chart',
       variant: this.variant(),
       metric: this.metric(),
       dimension: this.dimension(),
+      ...(type === 'grid' ? { widgetHeight: 6 } : { columnWidth: 6 }),
     });
     this.store.activeModule.set('dashboards');
   }

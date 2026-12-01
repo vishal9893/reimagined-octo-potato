@@ -1,35 +1,48 @@
 export type AppModuleView = 'dashboards' | 'charts' | 'sqllab' | 'datasets';
 
-export type NodeType = 'row' | 'column' | 'widget';
+export type NodeType = 'section' | 'header' | 'row' | 'column' | 'chart' | 'grid';
+
 export type BiWidgetVariant =
   | 'kpi'
   | 'bar-chart'
   | 'line-chart'
   | 'donut-chart'
-  | 'data-table'
-  | 'header'
-  | 'markdown';
+  | 'data-table';
 
 export type BiMetric = 'revenue' | 'orders' | 'growth';
 export type BiDimension = 'region' | 'category' | 'month';
 
+export interface LayoutProps {
+  columnWidth?: number;
+  widgetHeight?: number;
+  variant?: BiWidgetVariant;
+  metric?: BiMetric;
+  dimension?: BiDimension;
+  label?: string;
+  [key: string]: unknown;
+}
+
 export interface LayoutNodeJson {
-  id?: string;
   type: NodeType;
-  props?: Record<string, unknown>;
+  id: string;
+  name: string;
+  value?: string;
+  layoutProps?: LayoutProps;
   widgets?: LayoutNodeJson[];
 }
 
 export interface FlatNode {
   id: string;
   type: NodeType;
+  name: string;
+  value?: string;
   parentId: string | null;
-  props: Record<string, unknown>;
+  layoutProps: LayoutProps;
   childIds: string[];
 }
 
 export interface NodeChangeEvent {
-  action: 'add' | 'delete' | 'update' | 'move' | 'restore' | 'filter' | 'dashboard';
+  action: 'add' | 'delete' | 'update' | 'move' | 'restore' | 'filter' | 'section';
   nodeId: string;
   parentId: string | null;
 }
@@ -42,16 +55,13 @@ export interface BiFilterState {
 }
 
 export type DragPayload =
-  | { source: 'palette-node'; type: NodeType; props: Record<string, unknown> }
+  | { source: 'palette-node'; type: 'column' | 'chart' | 'grid'; name: string; layoutProps: LayoutProps }
   | { source: 'palette-filter'; filterKey: keyof BiFilterState; filterValue: string }
   | { source: 'canvas'; nodeId: string; type: NodeType };
 
-export interface BiDashboard {
-  id: string;
-  name: string;
-  published: boolean;
+export interface SavedWorkspacePayload {
+  sections: LayoutNodeJson[];
   filters: BiFilterState;
-  layout: LayoutNodeJson[];
 }
 
 export interface SalesRecord {

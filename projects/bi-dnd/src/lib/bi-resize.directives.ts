@@ -59,7 +59,7 @@ export class BiHeightResizeDirective {
   readonly biHeightStep = input<number>(1);
   readonly biHeightMin = input<number>(100);
   readonly biHeightMax = input<number>(640);
-  readonly biHeightTargetSelector = input<string>('.node-widget');
+  readonly biHeightTargetSelector = input<string>('.node-chart, .node-grid');
   readonly biHeightRowSelector = input<string>('.row-grid-12');
 
   readonly biHeightPreview = output<{ active: boolean; heightPx: number }>();

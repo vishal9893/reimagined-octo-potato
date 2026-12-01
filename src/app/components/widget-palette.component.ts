@@ -1,31 +1,29 @@
 import { Component, inject, signal } from '@angular/core';
 import { BiDraggableDirective } from 'bi-dnd';
 import { BiDashboardStore } from '../store/bi-dashboard.store';
-import { BiFilterState, BiWidgetVariant, DragPayload, NodeType } from '../store/bi.model';
+import { BiFilterState, BiWidgetVariant, DragPayload, LayoutProps } from '../store/bi.model';
 export type { DragPayload } from '../store/bi.model';
 
 interface PaletteBlock {
   id: string;
-  type: NodeType;
+  type: 'column' | 'chart' | 'grid';
   label: string;
   desc: string;
-  props: Record<string, unknown>;
+  layoutProps: LayoutProps;
 }
 
 const CHART_ITEMS: PaletteBlock[] = [
-  { id: 'kpi', type: 'widget', label: 'Big Number KPI', desc: 'Single metric summary', props: { label: 'Total Revenue', variant: 'kpi' as BiWidgetVariant, metric: 'revenue' } },
-  { id: 'bar', type: 'widget', label: 'Bar Chart', desc: 'Compare by dimension', props: { label: 'Revenue by Region', variant: 'bar-chart' as BiWidgetVariant, dimension: 'region' } },
-  { id: 'line', type: 'widget', label: 'Time-Series Line', desc: 'Monthly trend line', props: { label: 'Revenue Trend', variant: 'line-chart' as BiWidgetVariant } },
-  { id: 'donut', type: 'widget', label: 'Pie / Donut', desc: 'Category share', props: { label: 'Category Share', variant: 'donut-chart' as BiWidgetVariant, dimension: 'category' } },
-  { id: 'table', type: 'widget', label: 'Data Table', desc: 'Detailed records', props: { label: 'Sales Records', variant: 'data-table' as BiWidgetVariant } },
+  { id: 'kpi', type: 'chart', label: 'Big Number KPI', desc: 'Single metric summary', layoutProps: { columnWidth: 6, label: 'Total Revenue', variant: 'kpi' as BiWidgetVariant, metric: 'revenue' } },
+  { id: 'bar', type: 'chart', label: 'Bar Chart', desc: 'Compare by dimension', layoutProps: { columnWidth: 6, label: 'Revenue by Region', variant: 'bar-chart' as BiWidgetVariant, dimension: 'region' } },
+  { id: 'line', type: 'chart', label: 'Time-Series Line', desc: 'Monthly trend line', layoutProps: { columnWidth: 6, label: 'Revenue Trend', variant: 'line-chart' as BiWidgetVariant } },
+  { id: 'donut', type: 'chart', label: 'Pie / Donut', desc: 'Category share', layoutProps: { columnWidth: 6, label: 'Category Share', variant: 'donut-chart' as BiWidgetVariant, dimension: 'category' } },
+  { id: 'grid', type: 'grid', label: 'Data Grid Table', desc: 'Detailed records grid', layoutProps: { widgetHeight: 6, label: 'Sales Grid', variant: 'data-table' as BiWidgetVariant } },
 ];
 
 const LAYOUT_ITEMS: PaletteBlock[] = [
-  { id: 'col-4', type: 'column', label: 'Column (1/3)', desc: 'Span 4 of 12 cols', props: { label: 'Column', colSpan: 4 } },
-  { id: 'col-6', type: 'column', label: 'Column (1/2)', desc: 'Span 6 of 12 cols', props: { label: 'Column', colSpan: 6 } },
-  { id: 'col-12', type: 'column', label: 'Column (Full)', desc: 'Span 12 of 12 cols', props: { label: 'Full Column', colSpan: 12 } },
-  { id: 'hdr', type: 'widget', label: 'Section Header', desc: 'Title banner', props: { label: 'Section Title', variant: 'header' as BiWidgetVariant } },
-  { id: 'md', type: 'widget', label: 'Markdown Note', desc: 'Dashboard annotation', props: { label: 'Analyst Note', variant: 'markdown' as BiWidgetVariant, text: 'Key insight: SaaS leads Q3 growth.' } },
+  { id: 'col-4', type: 'column', label: 'Column (4/12)', desc: 'Span 4 of 12 cols', layoutProps: { columnWidth: 4 } },
+  { id: 'col-6', type: 'column', label: 'Column (6/12)', desc: 'Span 6 of 12 cols', layoutProps: { columnWidth: 6 } },
+  { id: 'col-12', type: 'column', label: 'Column (12/12)', desc: 'Span 12 of 12 cols', layoutProps: { columnWidth: 12 } },
 ];
 
 const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value: string }[] = [
@@ -64,12 +62,7 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
       } @else {
         <div class="list">
           @for (item of layoutItems; track item.id) {
-            <div
-              class="card"
-              [class.is-col]="item.type === 'column'"
-              [biDraggable]="toNodePayload(item)"
-              biDragHandleSelector=".drag-handle"
-            >
+            <div class="card is-col" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
               <span class="drag-handle" title="Drag to add">&#x283F;</span>
               <div class="card-info">
                 <div class="title">{{ item.label }}</div>
@@ -176,7 +169,12 @@ export class WidgetPaletteComponent {
   readonly filterChips = FILTER_CHIPS;
 
   toNodePayload(item: PaletteBlock): DragPayload {
-    return { source: 'palette-node', type: item.type, props: { ...item.props } };
+    return {
+      source: 'palette-node',
+      type: item.type,
+      name: item.type,
+      layoutProps: { ...item.layoutProps },
+    };
   }
 
   toFilterPayload(f: { key: keyof BiFilterState; value: string }): DragPayload {

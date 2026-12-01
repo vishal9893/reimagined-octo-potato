@@ -5,39 +5,39 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
   selector: 'app-dashboard-tabs',
   standalone: true,
   template: `
-    <div class="tabs-bar" role="tablist" aria-label="Dashboards">
-      @for (dash of store.dashboards(); track dash.id) {
+    <div class="tabs-bar" role="tablist" aria-label="Sections">
+      @for (tab of store.tabs(); track tab.id) {
         <div
           class="tab-item"
           role="tab"
-          [attr.aria-selected]="dash.id === store.activeDashboardId()"
-          [class.active]="dash.id === store.activeDashboardId()"
+          [attr.aria-selected]="tab.id === store.activeSectionId()"
+          [class.active]="tab.id === store.activeSectionId()"
         >
-          @if (editingId() === dash.id) {
+          @if (editingId() === tab.id) {
             <input
               class="rename-input"
-              [value]="dash.name"
-              (blur)="finishRename($event)"
-              (keydown.enter)="finishRename($event)"
+              [value]="tab.title"
+              (blur)="finishRename(tab.id, $event)"
+              (keydown.enter)="finishRename(tab.id, $event)"
               (keydown.escape)="editingId.set(null)"
               autofocus
             />
           } @else {
             <button
               class="tab-label"
-              (click)="store.switchDashboard(dash.id)"
-              (dblclick)="startRename(dash.id)"
-              title="Click to switch, double-click to rename"
+              (click)="store.switchSectionTab(tab.id)"
+              (dblclick)="startRename(tab.id)"
+              title="Click to switch section, double-click to rename header"
             >
-              {{ dash.name }}
+              {{ tab.title }}
             </button>
           }
 
-          @if (store.dashboards().length > 1) {
+          @if (store.tabs().length > 1) {
             <button
               class="tab-close"
-              title="Delete dashboard"
-              (click)="store.deleteDashboard(dash.id)"
+              title="Delete section"
+              (click)="store.deleteSectionTab(tab.id)"
             >
               &times;
             </button>
@@ -50,15 +50,15 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
           <input
             class="new-input"
             [value]="newName()"
-            placeholder="Dashboard name..."
+            placeholder="Section header..."
             (input)="onNewName($event)"
-            (keydown.enter)="createDash()"
+            (keydown.enter)="createTab()"
             (keydown.escape)="isAdding.set(false)"
           />
-          <button class="add-confirm" (click)="createDash()">Add</button>
+          <button class="add-confirm" (click)="createTab()">Add</button>
           <button class="add-cancel" (click)="isAdding.set(false)">&times;</button>
         } @else {
-          <button class="add-btn" (click)="isAdding.set(true)">+ New Dashboard</button>
+          <button class="add-btn" (click)="isAdding.set(true)">+ New Section</button>
         }
       </div>
     </div>
@@ -99,9 +99,7 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
       cursor: pointer;
       white-space: nowrap;
     }
-    .tab-item.active .tab-label {
-      color: #0f172a;
-    }
+    .tab-item.active .tab-label { color: #0f172a; }
     .tab-close {
       border: none;
       background: transparent;
@@ -120,13 +118,7 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
       font-size: 0.84rem;
       width: 150px;
     }
-    .add-tab {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding-bottom: 4px;
-      margin-left: 4px;
-    }
+    .add-tab { display: flex; align-items: center; gap: 4px; padding-bottom: 4px; margin-left: 4px; }
     .add-btn {
       border: 1px dashed #94a3b8;
       background: transparent;
@@ -149,13 +141,7 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
       font-size: 0.8rem;
       cursor: pointer;
     }
-    .add-cancel {
-      border: none;
-      background: transparent;
-      color: #64748b;
-      cursor: pointer;
-      font-size: 1rem;
-    }
+    .add-cancel { border: none; background: transparent; color: #64748b; cursor: pointer; font-size: 1rem; }
   `,
 })
 export class DashboardTabsComponent {
@@ -166,13 +152,13 @@ export class DashboardTabsComponent {
   readonly newName = signal('');
 
   startRename(id: string) {
-    this.store.switchDashboard(id);
+    this.store.switchSectionTab(id);
     this.editingId.set(id);
   }
 
-  finishRename(event: Event) {
+  finishRename(sectionId: string, event: Event) {
     const val = (event.target as HTMLInputElement).value;
-    this.store.renameActiveDashboard(val);
+    this.store.renameSectionTab(sectionId, val);
     this.editingId.set(null);
   }
 
@@ -180,8 +166,8 @@ export class DashboardTabsComponent {
     this.newName.set((event.target as HTMLInputElement).value);
   }
 
-  createDash() {
-    this.store.createDashboard(this.newName());
+  createTab() {
+    this.store.createSectionTab(this.newName());
     this.newName.set('');
     this.isAdding.set(false);
   }

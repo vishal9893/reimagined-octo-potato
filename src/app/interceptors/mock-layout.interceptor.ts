@@ -1,7 +1,7 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { delay, of } from 'rxjs';
 
-const STORAGE_KEY = 'angular21_superset_bi_v1';
+const STORAGE_KEY = 'angular21_superset_sections_v1';
 
 export const mockLayoutInterceptor: HttpInterceptorFn = (req, next) => {
   if (req.url === '/api/dashboards' && req.method === 'PUT') {

@@ -20,7 +20,7 @@
         }
 
         <div class="rows-list">
-          @for (rowId of store.rootIds(); track rowId; let i = $index) {
+          @for (rowId of store.activeRowIds(); track rowId; let i = $index) {
             @if (showRowInsertSlots()) {
               <div
                 class="row-sort-slot"
@@ -35,33 +35,31 @@
           } @empty {
             @if (!store.isEditMode() && !dnd.draggingPayload()) {
               <div class="empty">
-                No rows in this dashboard. Click "Edit Dashboard" &rarr; drop a Chart or click "+ Row" to begin.
+                No rows in this section. Click "Edit Dashboard" &rarr; drop a Chart or click "+ Row" to begin.
               </div>
             }
           }
 
-          <!-- End-of-rows drop slot (when rows already exist) -->
-          @if (store.rootIds().length > 0 && showRowInsertSlots()) {
+          @if (store.activeRowIds().length > 0 && showRowInsertSlots()) {
             <div
               class="row-sort-slot"
               biDropZone
               [biDropAccept]="acceptNodeOnRoot"
-              (biDropped)="onRowInsertDrop($event, store.rootIds().length)"
+              (biDropped)="onRowInsertDrop($event, store.activeRowIds().length)"
             >
               {{ isDraggingRow() ? '↕ Drop Row at End' : '+ Drop Here to Add Row at End' }}
             </div>
           }
         </div>
 
-        <!-- Show full-box drop prompt ONLY when no rows are present -->
-        @if (store.rootIds().length === 0 && (store.isEditMode() || dnd.draggingPayload())) {
+        @if (store.activeRowIds().length === 0 && (store.isEditMode() || dnd.draggingPayload())) {
           <div
             class="canvas-drop-footer"
             biDropZone
             [biDropAccept]="acceptNodeOnRoot"
             (biDropped)="onRootCanvasDrop($event)"
           >
-            + Drop any Chart, Widget, or Column here to create a New Row
+            + Drop any Chart, Grid, or Column here to create a New Row
           </div>
         }
       </main>
@@ -74,7 +72,7 @@
 
       @if (showJson()) {
         <aside class="json-panel">
-          <h3>Dashboard JSON</h3>
+          <h3>Sections JSON</h3>
           <pre>{{ store.exportToJson() | json }}</pre>
         </aside>
       }

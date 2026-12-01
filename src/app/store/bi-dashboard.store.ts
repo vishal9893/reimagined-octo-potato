@@ -4,43 +4,65 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, EMPTY, filter, finalize, switchMap, tap } from 'rxjs';
 import {
   AppModuleView,
-  BiDashboard,
   BiDataset,
   BiFilterState,
-  DragPayload,
   FlatNode,
   LayoutNodeJson,
+  LayoutProps,
   NodeChangeEvent,
   NodeType,
+  SavedWorkspacePayload,
 } from './bi.model';
-import { DEFAULT_DASHBOARDS, SAMPLE_SALES_DATA } from './sample-bi-data';
+import { DEFAULT_SECTIONS, SAMPLE_SALES_DATA } from './sample-bi-data';
 
 const MAX_HISTORY = 50;
+const STORAGE_KEY = 'angular21_superset_sections_v1';
 
 @Injectable({ providedIn: 'root' })
 export class BiDashboardStore {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = '/api/dashboards';
 
-  // Top-level Superset module navigation
   readonly activeModule = signal<AppModuleView>('dashboards');
-
-  // Superset-style UI state
   readonly isEditMode = signal(false);
   readonly isFilterPanelOpen = signal(true);
   readonly isChartModalOpen = signal(false);
-  readonly draggingPayload = signal<DragPayload | null>(null);
 
-  // Dashboards list
-  private readonly _dashboards = signal<BiDashboard[]>(DEFAULT_DASHBOARDS);
-  private readonly _activeDashboardId = signal<string>(DEFAULT_DASHBOARDS[0].id);
-  readonly dashboards = this._dashboards.asReadonly();
-  readonly activeDashboardId = this._activeDashboardId.asReadonly();
-  readonly activeDashboard = computed(
-    () => this._dashboards().find((d) => d.id === this._activeDashboardId()) ?? null
+  // Sections (each section = 1 tab; its first 'header' child = tab title)
+  private readonly _sectionIds = signal<string[]>([]);
+  private readonly _activeSectionId = signal<string>('');
+  readonly sectionIds = this._sectionIds.asReadonly();
+  readonly activeSectionId = this._activeSectionId.asReadonly();
+
+  private readonly nodeMap = new Map<string, WritableSignal<FlatNode | undefined>>();
+
+  // Derived tabs list: reads the first 'header' child inside each section
+  readonly tabs = computed(() =>
+    this._sectionIds().map((secId) => {
+      const sec = this.getOrCreateSignal(secId)();
+      const headerId = (sec?.childIds ?? []).find(
+        (cid) => this.getOrCreateSignal(cid)()?.type === 'header'
+      );
+      const headerNode = headerId ? this.getOrCreateSignal(headerId)() : undefined;
+      return {
+        id: secId,
+        headerId: headerId ?? null,
+        title: headerNode?.value ?? 'Untitled Tab',
+      };
+    })
   );
 
-  // Physical & Virtual Datasets (for Datasets & SQL Lab)
+  // Derived rows for the currently active section (excludes the 'header' node)
+  readonly activeRowIds = computed(() => {
+    const secId = this._activeSectionId();
+    if (!secId) return [];
+    const sec = this.getOrCreateSignal(secId)();
+    return (sec?.childIds ?? []).filter(
+      (cid) => this.getOrCreateSignal(cid)()?.type === 'row'
+    );
+  });
+
+  // Datasets
   private readonly _datasets = signal<BiDataset[]>([
     {
       id: 'ds-sales',
@@ -62,7 +84,12 @@ export class BiDashboardStore {
   readonly datasets = this._datasets.asReadonly();
 
   // Native Filters + Cross-Filter
-  private readonly _filters = signal<BiFilterState>({ ...DEFAULT_DASHBOARDS[0].filters });
+  private readonly _filters = signal<BiFilterState>({
+    dateRange: 'all',
+    region: 'all',
+    category: 'all',
+    search: '',
+  });
   readonly filters = this._filters.asReadonly();
   readonly crossFilter = signal<{ dimension: 'region' | 'category'; value: string } | null>(null);
   private readonly rawRecords = signal(SAMPLE_SALES_DATA);
@@ -91,11 +118,6 @@ export class BiDashboardStore {
     });
   });
 
-  // Normalized tree
-  private readonly _rootIds = signal<string[]>([]);
-  readonly rootIds = this._rootIds.asReadonly();
-  private readonly nodeMap = new Map<string, WritableSignal<FlatNode | undefined>>();
-
   private readonly _lastChange = signal<NodeChangeEvent | null>(null);
   readonly lastChange = this._lastChange.asReadonly();
 
@@ -117,20 +139,23 @@ export class BiDashboardStore {
         filter((e): e is NodeChangeEvent => e !== null),
         debounceTime(800),
         tap(() => {
-          this.syncActiveDashboardSnapshot();
           this._isSaving.set(true);
           this._saveError.set(null);
         }),
-        switchMap(() =>
-          this.http.put<void>(this.apiUrl, this._dashboards()).pipe(
+        switchMap(() => {
+          const payload: SavedWorkspacePayload = {
+            sections: this.exportToJson(),
+            filters: { ...this._filters() },
+          };
+          return this.http.put<void>(this.apiUrl, payload).pipe(
             tap(() => this._lastSavedAt.set(new Date().toLocaleTimeString())),
             catchError((err: HttpErrorResponse) => {
               this._saveError.set(err.error?.message || 'Auto-save failed.');
               return EMPTY;
             }),
             finalize(() => this._isSaving.set(false))
-          )
-        )
+          );
+        })
       )
       .subscribe();
   }
@@ -168,84 +193,120 @@ export class BiDashboardStore {
     ]);
   }
 
+  // --- Section (Tab) Lifecycle ---
+
+  initFromSections(sections: LayoutNodeJson[], filters?: BiFilterState) {
+    const list = sections.length ? sections : structuredClone(DEFAULT_SECTIONS);
+    this._undoStack.set([]);
+    this._redoStack.set([]);
+    if (filters) this._filters.set({ ...filters });
+    this.restoreSnapshot(list);
+    this._activeSectionId.set(this._sectionIds()[0] ?? '');
+    this._lastChange.set(null);
+  }
+
   resetToDefault() {
-    localStorage.removeItem('angular21_superset_bi_v1');
-    this.initFromDashboards(structuredClone(DEFAULT_DASHBOARDS));
+    localStorage.removeItem(STORAGE_KEY);
+    this.initFromSections(structuredClone(DEFAULT_SECTIONS), {
+      dateRange: 'all',
+      region: 'all',
+      category: 'all',
+      search: '',
+    });
     this.isEditMode.set(false);
     this._lastSavedAt.set(null);
     this._saveError.set(null);
   }
 
-  initFromDashboards(dashboards: BiDashboard[]) {
-    const list = dashboards.length ? dashboards : DEFAULT_DASHBOARDS;
-    this._dashboards.set(list);
-    this.switchDashboard(list[0].id, false);
-  }
+  createSectionTab(title: string) {
+    this.recordHistory();
+    const secId = `section-${crypto.randomUUID().slice(0, 8)}`;
+    const headerId = `header-${crypto.randomUUID().slice(0, 8)}`;
+    const rowId = `row-${crypto.randomUUID().slice(0, 8)}`;
+    const col1Id = `column-${crypto.randomUUID().slice(0, 8)}`;
+    const col2Id = `column-${crypto.randomUUID().slice(0, 8)}`;
 
-  createDashboard(name: string) {
-    this.syncActiveDashboardSnapshot();
-    const id = crypto.randomUUID();
-    const newDash: BiDashboard = {
-      id,
-      name: name.trim() || `Dashboard ${this._dashboards().length + 1}`,
-      published: false,
-      filters: { dateRange: 'all', region: 'all', category: 'all', search: '' },
-      layout: [
-        {
-          type: 'row',
-          props: { label: 'Row 1' },
-          widgets: [
-            { type: 'column', props: { label: 'Column 1', colSpan: 6 }, widgets: [] },
-            { type: 'column', props: { label: 'Column 2', colSpan: 6 }, widgets: [] },
-          ],
-        },
-      ],
-    };
-    this._dashboards.update((list) => [...list, newDash]);
-    this.switchDashboard(id, true);
+    this.getOrCreateSignal(headerId).set({
+      id: headerId,
+      type: 'header',
+      name: 'header',
+      value: title.trim() || `My Dashboard ${this._sectionIds().length + 1}`,
+      parentId: secId,
+      layoutProps: {},
+      childIds: [],
+    });
+    this.getOrCreateSignal(col1Id).set({
+      id: col1Id,
+      type: 'column',
+      name: 'column',
+      parentId: rowId,
+      layoutProps: { columnWidth: 6 },
+      childIds: [],
+    });
+    this.getOrCreateSignal(col2Id).set({
+      id: col2Id,
+      type: 'column',
+      name: 'column',
+      parentId: rowId,
+      layoutProps: { columnWidth: 6 },
+      childIds: [],
+    });
+    this.getOrCreateSignal(rowId).set({
+      id: rowId,
+      type: 'row',
+      name: 'row',
+      parentId: secId,
+      layoutProps: {},
+      childIds: [col1Id, col2Id],
+    });
+    this.getOrCreateSignal(secId).set({
+      id: secId,
+      type: 'section',
+      name: 'section',
+      parentId: null,
+      layoutProps: {},
+      childIds: [headerId, rowId],
+    });
+
+    this._sectionIds.update((ids) => [...ids, secId]);
+    this._activeSectionId.set(secId);
     this.activeModule.set('dashboards');
     this.isEditMode.set(true);
+    this._lastChange.set({ action: 'section', nodeId: secId, parentId: null });
   }
 
-  renameActiveDashboard(name: string) {
-    const clean = name.trim();
+  renameSectionTab(sectionId: string, title: string) {
+    const clean = title.trim();
     if (!clean) return;
-    const activeId = this._activeDashboardId();
-    this._dashboards.update((list) =>
-      list.map((d) => (d.id === activeId ? { ...d, name: clean } : d))
+    const sec = this.getOrCreateSignal(sectionId)();
+    const headerId = sec?.childIds.find(
+      (cid) => this.getOrCreateSignal(cid)()?.type === 'header'
     );
-    this._lastChange.set({ action: 'dashboard', nodeId: activeId, parentId: null });
+    if (!headerId) return;
+
+    this.recordHistory();
+    this.getOrCreateSignal(headerId).update((h) => (h ? { ...h, value: clean } : h));
+    this._lastChange.set({ action: 'update', nodeId: headerId, parentId: sectionId });
   }
 
-  switchDashboard(id: string, emitSave = true) {
-    if (this._activeDashboardId() !== id) {
-      this.syncActiveDashboardSnapshot();
-    }
-    const target = this._dashboards().find((d) => d.id === id);
-    if (!target) return;
-
-    this._activeDashboardId.set(id);
-    this._filters.set({ ...target.filters });
+  switchSectionTab(sectionId: string) {
+    if (!this._sectionIds().includes(sectionId)) return;
+    this._activeSectionId.set(sectionId);
     this.crossFilter.set(null);
-    this._undoStack.set([]);
-    this._redoStack.set([]);
-    this.restoreSnapshot(target.layout);
-
-    this._lastChange.set(
-      emitSave ? { action: 'dashboard', nodeId: id, parentId: null } : null
-    );
   }
 
-  deleteDashboard(id: string) {
-    if (this._dashboards().length <= 1) return;
-    const remaining = this._dashboards().filter((d) => d.id !== id);
-    this._dashboards.set(remaining);
-    if (this._activeDashboardId() === id) {
-      this.switchDashboard(remaining[0].id, true);
-    } else {
-      this._lastChange.set({ action: 'dashboard', nodeId: id, parentId: null });
+  deleteSectionTab(sectionId: string) {
+    if (this._sectionIds().length <= 1) return;
+    this.recordHistory();
+    this._sectionIds.update((ids) => ids.filter((id) => id !== sectionId));
+    this.removeSubtree(sectionId);
+    if (this._activeSectionId() === sectionId) {
+      this._activeSectionId.set(this._sectionIds()[0] ?? '');
     }
+    this._lastChange.set({ action: 'delete', nodeId: sectionId, parentId: null });
   }
+
+  // --- Filters ---
 
   updateFilter<K extends keyof BiFilterState>(key: K, value: BiFilterState[K]) {
     this._filters.update((f) => ({ ...f, [key]: value }));
@@ -258,6 +319,8 @@ export class BiDashboardStore {
     this._lastChange.set({ action: 'filter', nodeId: 'reset', parentId: null });
   }
 
+  // --- Tree Node Operations ---
+
   selectNode(id: string): Signal<FlatNode | undefined> {
     return this.getOrCreateSignal(id).asReadonly();
   }
@@ -265,61 +328,81 @@ export class BiDashboardStore {
   addNode(
     parentId: string | null,
     type: NodeType,
-    props: Record<string, unknown> = {},
+    layoutProps: LayoutProps = {},
     index?: number
   ): string {
     this.recordHistory();
-    const id = crypto.randomUUID();
-    this.getOrCreateSignal(id).set({ id, type, parentId, props, childIds: [] });
+    const effectiveParentId = parentId ?? this._activeSectionId();
+    const id = `${type}-${crypto.randomUUID().slice(0, 8)}`;
 
-    if (parentId === null) {
-      this._rootIds.update((ids) => this.insertAt(ids, id, index));
+    this.getOrCreateSignal(id).set({
+      id,
+      type,
+      name: type,
+      parentId: effectiveParentId,
+      layoutProps,
+      childIds: [],
+    });
+
+    if (type === 'row' && parentId === null) {
+      // Insert row inside active section after header (so header stays at index 0)
+      this.getOrCreateSignal(effectiveParentId).update((sec) => {
+        if (!sec) return sec;
+        const headerOffset = sec.childIds.filter(
+          (cid) => this.getOrCreateSignal(cid)()?.type === 'header'
+        ).length;
+        const targetIdx =
+          index !== undefined ? Math.max(headerOffset, index + headerOffset) : undefined;
+        return { ...sec, childIds: this.insertAt(sec.childIds, id, targetIdx) };
+      });
     } else {
-      this.getOrCreateSignal(parentId).update((p) =>
+      this.getOrCreateSignal(effectiveParentId).update((p) =>
         p ? { ...p, childIds: this.insertAt(p.childIds, id, index) } : p
       );
     }
 
-    this._lastChange.set({ action: 'add', nodeId: id, parentId });
+    this._lastChange.set({ action: 'add', nodeId: id, parentId: effectiveParentId });
     return id;
   }
 
   dropWidgetAnywhere(
-    source: { kind: 'palette'; props: Record<string, unknown> } | { kind: 'canvas'; nodeId: string },
+    source:
+      | { kind: 'palette'; type: 'chart' | 'grid'; layoutProps: LayoutProps }
+      | { kind: 'canvas'; nodeId: string },
     targetRowId: string | null,
     targetIndex?: number
   ) {
     let colId: string;
     if (targetRowId === null) {
-      const rowId = this.addNode(null, 'row', { label: 'New Row' }, targetIndex);
-      colId = this.addNode(rowId, 'column', { label: 'Column', colSpan: 6 });
+      const rowId = this.addNode(null, 'row', {}, targetIndex);
+      colId = this.addNode(rowId, 'column', { columnWidth: 6 });
     } else {
-      colId = this.addNode(targetRowId, 'column', { label: 'Column', colSpan: 4 }, targetIndex);
+      colId = this.addNode(targetRowId, 'column', { columnWidth: 4 }, targetIndex);
     }
 
     if (source.kind === 'palette') {
-      this.addNode(colId, 'widget', { ...source.props });
+      this.addNode(colId, source.type, { ...source.layoutProps });
     } else {
       this.moveNode(source.nodeId, colId, 0);
     }
   }
 
-  addChartToDashboard(props: Record<string, unknown>) {
-    const firstRowId = this._rootIds()[0];
+  addChartToDashboard(type: 'chart' | 'grid', layoutProps: LayoutProps) {
+    const firstRowId = this.activeRowIds()[0];
     if (!firstRowId) {
-      const rowId = this.addNode(null, 'row', { label: 'Row 1' });
-      const colId = this.addNode(rowId, 'column', { label: 'Column 1', colSpan: 6 });
-      this.addNode(colId, 'widget', props);
+      const rowId = this.addNode(null, 'row', {});
+      const colId = this.addNode(rowId, 'column', { columnWidth: 6 });
+      this.addNode(colId, type, layoutProps);
       return;
     }
     const row = this.getOrCreateSignal(firstRowId)();
     const firstColId = row?.childIds[0];
     if (!firstColId) {
-      const colId = this.addNode(firstRowId, 'column', { label: 'Column 1', colSpan: 6 });
-      this.addNode(colId, 'widget', props);
+      const colId = this.addNode(firstRowId, 'column', { columnWidth: 6 });
+      this.addNode(colId, type, layoutProps);
       return;
     }
-    this.addNode(firstColId, 'widget', props);
+    this.addNode(firstColId, type, layoutProps);
   }
 
   deleteNode(id: string) {
@@ -328,7 +411,7 @@ export class BiDashboardStore {
     this.recordHistory();
 
     if (node.parentId === null) {
-      this._rootIds.update((ids) => ids.filter((rid) => rid !== id));
+      this._sectionIds.update((ids) => ids.filter((sid) => sid !== id));
     } else {
       this.getOrCreateSignal(node.parentId).update((p) =>
         p ? { ...p, childIds: p.childIds.filter((cid) => cid !== id) } : p
@@ -339,78 +422,84 @@ export class BiDashboardStore {
     this._lastChange.set({ action: 'delete', nodeId: id, parentId: node.parentId });
   }
 
-  updateNodeProp(id: string, key: string, value: unknown) {
+  updateLayoutProp(id: string, key: string, value: unknown) {
     const nodeSig = this.getOrCreateSignal(id);
     const current = nodeSig();
     if (!current) return;
     this.recordHistory();
 
-    nodeSig.set({ ...current, props: { ...current.props, [key]: value } });
+    nodeSig.set({
+      ...current,
+      layoutProps: { ...current.layoutProps, [key]: value },
+    });
     this._lastChange.set({ action: 'update', nodeId: id, parentId: current.parentId });
   }
 
   moveRowByOffset(rowId: string, delta: -1 | 1) {
-    const ids = this._rootIds();
-    const idx = ids.indexOf(rowId);
-    if (idx === -1) return;
+    const secId = this._activeSectionId();
+    const secSig = this.getOrCreateSignal(secId);
+    const sec = secSig();
+    if (!sec) return;
+
+    const rowIds = this.activeRowIds();
+    const idx = rowIds.indexOf(rowId);
     const nextIdx = idx + delta;
-    if (nextIdx < 0 || nextIdx >= ids.length) return;
+    if (idx === -1 || nextIdx < 0 || nextIdx >= rowIds.length) return;
+
     this.recordHistory();
-    const copy = [...ids];
+    const headers = sec.childIds.filter(
+      (cid) => this.getOrCreateSignal(cid)()?.type === 'header'
+    );
+    const copy = [...rowIds];
     [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
-    this._rootIds.set(copy);
-    this._lastChange.set({ action: 'move', nodeId: rowId, parentId: null });
+    secSig.set({ ...sec, childIds: [...headers, ...copy] });
+    this._lastChange.set({ action: 'move', nodeId: rowId, parentId: secId });
   }
 
   moveNode(nodeId: string, targetParentId: string | null, targetIndex?: number) {
     const nodeSig = this.nodeMap.get(nodeId);
     const node = nodeSig?.();
     if (!node) return;
-    if (
-      targetParentId !== null &&
-      (targetParentId === nodeId || this.isDescendant(nodeId, targetParentId))
-    ) {
+
+    const effectiveTarget = targetParentId ?? this._activeSectionId();
+    if (effectiveTarget === nodeId || this.isDescendant(nodeId, effectiveTarget)) {
       return;
     }
 
     this.recordHistory();
     const sourceParentId = node.parentId;
 
-    if (sourceParentId === targetParentId) {
+    if (sourceParentId === effectiveTarget) {
       const reorder = (ids: string[]) => {
+        const isSectionTarget = this.getOrCreateSignal(effectiveTarget)()?.type === 'section';
+        const headerOffset = isSectionTarget
+          ? ids.filter((cid) => this.getOrCreateSignal(cid)()?.type === 'header').length
+          : 0;
+        const rawTarget =
+          targetIndex !== undefined ? targetIndex + headerOffset : undefined;
         const oldIndex = ids.indexOf(nodeId);
         const adjusted =
-          targetIndex !== undefined && oldIndex !== -1 && oldIndex < targetIndex
-            ? targetIndex - 1
-            : targetIndex;
+          rawTarget !== undefined && oldIndex !== -1 && oldIndex < rawTarget
+            ? rawTarget - 1
+            : rawTarget;
         return this.insertAt(ids.filter((id) => id !== nodeId), nodeId, adjusted);
       };
-      if (sourceParentId === null) {
-        this._rootIds.update(reorder);
-      } else {
-        this.getOrCreateSignal(sourceParentId).update((p) =>
-          p ? { ...p, childIds: reorder(p.childIds) } : p
-        );
-      }
+      this.getOrCreateSignal(sourceParentId).update((p) =>
+        p ? { ...p, childIds: reorder(p.childIds) } : p
+      );
     } else {
-      if (sourceParentId === null) {
-        this._rootIds.update((ids) => ids.filter((id) => id !== nodeId));
-      } else {
+      if (sourceParentId !== null) {
         this.getOrCreateSignal(sourceParentId).update((p) =>
           p ? { ...p, childIds: p.childIds.filter((id) => id !== nodeId) } : p
         );
       }
-      if (targetParentId === null) {
-        this._rootIds.update((ids) => this.insertAt(ids, nodeId, targetIndex));
-      } else {
-        this.getOrCreateSignal(targetParentId).update((p) =>
-          p ? { ...p, childIds: this.insertAt(p.childIds, nodeId, targetIndex) } : p
-        );
-      }
-      nodeSig!.set({ ...node, parentId: targetParentId });
+      this.getOrCreateSignal(effectiveTarget).update((p) =>
+        p ? { ...p, childIds: this.insertAt(p.childIds, nodeId, targetIndex) } : p
+      );
+      nodeSig!.set({ ...node, parentId: effectiveTarget });
     }
 
-    this._lastChange.set({ action: 'move', nodeId, parentId: targetParentId });
+    this._lastChange.set({ action: 'move', nodeId, parentId: effectiveTarget });
   }
 
   undo() {
@@ -438,9 +527,11 @@ export class BiDashboardStore {
       const node = this.getOrCreateSignal(id)();
       if (!node) return null;
       return {
-        id: node.id,
         type: node.type,
-        ...(Object.keys(node.props).length ? { props: node.props } : {}),
+        id: node.id,
+        name: node.name,
+        ...(node.value !== undefined ? { value: node.value } : {}),
+        ...(Object.keys(node.layoutProps).length ? { layoutProps: node.layoutProps } : {}),
         ...(node.childIds.length
           ? {
               widgets: node.childIds
@@ -450,18 +541,10 @@ export class BiDashboardStore {
           : {}),
       };
     };
-    return this._rootIds()
+
+    return this._sectionIds()
       .map((id) => build(id))
       .filter((n): n is LayoutNodeJson => n !== null);
-  }
-
-  private syncActiveDashboardSnapshot() {
-    const activeId = this._activeDashboardId();
-    const layout = this.exportToJson();
-    const filters = { ...this._filters() };
-    this._dashboards.update((list) =>
-      list.map((d) => (d.id === activeId ? { ...d, layout, filters } : d))
-    );
   }
 
   private recordHistory() {
@@ -470,25 +553,32 @@ export class BiDashboardStore {
     this._redoStack.set([]);
   }
 
-  private restoreSnapshot(tree: LayoutNodeJson[]) {
+  private restoreSnapshot(sections: LayoutNodeJson[]) {
     this.nodeMap.clear();
-    const roots: string[] = [];
+    const secIds: string[] = [];
+
     const walk = (node: LayoutNodeJson, parentId: string | null): string => {
-      const id = node.id ?? crypto.randomUUID();
+      const id = node.id || `${node.type}-${crypto.randomUUID().slice(0, 8)}`;
       const childIds = (node.widgets ?? []).map((c) => walk(c, id));
       this.getOrCreateSignal(id).set({
         id,
         type: node.type,
+        name: node.name ?? node.type,
+        value: node.value,
         parentId,
-        props: node.props ?? {},
+        layoutProps: node.layoutProps ?? {},
         childIds,
       });
       return id;
     };
-    for (const rootNode of tree) {
-      roots.push(walk(rootNode, null));
+
+    for (const sec of sections) {
+      secIds.push(walk(sec, null));
     }
-    this._rootIds.set(roots);
+    this._sectionIds.set(secIds);
+    if (!secIds.includes(this._activeSectionId())) {
+      this._activeSectionId.set(secIds[0] ?? '');
+    }
   }
 
   private getOrCreateSignal(id: string): WritableSignal<FlatNode | undefined> {

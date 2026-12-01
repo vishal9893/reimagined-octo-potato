@@ -1,4 +1,4 @@
-import { BiDashboard, SalesRecord } from './bi.model';
+import { LayoutNodeJson, SalesRecord } from './bi.model';
 
 export const SAMPLE_SALES_DATA: SalesRecord[] = [
   { id: 'S-101', month: 'Jan', daysAgo: 85, region: 'North', category: 'SaaS', revenue: 42000, orders: 120, growthPct: 12 },
@@ -13,76 +13,81 @@ export const SAMPLE_SALES_DATA: SalesRecord[] = [
   { id: 'S-110', month: 'Oct', daysAgo: 1, region: 'South', category: 'Hardware', revenue: 44800, orders: 112, growthPct: 10 },
 ];
 
-export const DEFAULT_DASHBOARDS: BiDashboard[] = [
+export const DEFAULT_SECTIONS: LayoutNodeJson[] = [
   {
-    id: 'exec-overview',
-    name: 'Sales & Revenue Overview',
-    published: true,
-    filters: { dateRange: 'all', region: 'all', category: 'all', search: '' },
-    layout: [
+    type: 'section',
+    id: 'section1',
+    name: 'section',
+    widgets: [
+      {
+        type: 'header',
+        id: 'header-1',
+        name: 'header',
+        value: 'My Dashboard',
+      },
       {
         type: 'row',
-        props: { label: 'KPI Row' },
+        id: 'row-1',
+        name: 'row',
         widgets: [
           {
             type: 'column',
-            props: { label: 'Col 1', colSpan: 4 },
+            id: 'column-1',
+            name: 'column',
+            layoutProps: { columnWidth: 6 },
             widgets: [
-              { type: 'widget', props: { label: 'Total Revenue', variant: 'kpi', metric: 'revenue' } },
-            ],
-          },
-          {
-            type: 'column',
-            props: { label: 'Col 2', colSpan: 4 },
-            widgets: [
-              { type: 'widget', props: { label: 'Total Orders', variant: 'kpi', metric: 'orders' } },
-            ],
-          },
-          {
-            type: 'column',
-            props: { label: 'Col 3', colSpan: 4 },
-            widgets: [
-              { type: 'widget', props: { label: 'Avg Growth %', variant: 'kpi', metric: 'growth' } },
+              {
+                type: 'chart',
+                id: 'chart-1',
+                name: 'chart',
+                layoutProps: { columnWidth: 6, variant: 'bar-chart', dimension: 'region', metric: 'revenue', label: 'Revenue by Region' },
+              },
+              {
+                type: 'grid',
+                id: 'grid-1',
+                name: 'grid',
+                layoutProps: { widgetHeight: 6, variant: 'data-table', label: 'Sales Grid' },
+              },
             ],
           },
         ],
       },
+    ],
+  },
+  {
+    type: 'section',
+    id: 'section2',
+    name: 'section',
+    widgets: [
       {
-        type: 'row',
-        props: { label: 'Charts Row' },
-        widgets: [
-          {
-            type: 'column',
-            props: { label: 'Regional Revenue', colSpan: 7 },
-            widgets: [
-              { type: 'widget', props: { label: 'Revenue by Region', variant: 'bar-chart', dimension: 'region', metric: 'revenue' } },
-            ],
-          },
-          {
-            type: 'column',
-            props: { label: 'Category Mix', colSpan: 5 },
-            widgets: [
-              { type: 'widget', props: { label: 'Category Share', variant: 'donut-chart', dimension: 'category' } },
-            ],
-          },
-        ],
+        type: 'header',
+        id: 'header-2',
+        name: 'header',
+        value: 'My Dashboard 2',
       },
       {
         type: 'row',
-        props: { label: 'Trend & Table Row' },
+        id: 'row-2',
+        name: 'row',
         widgets: [
           {
             type: 'column',
-            props: { label: 'Trend', colSpan: 6 },
+            id: 'column-2',
+            name: 'column',
+            layoutProps: { columnWidth: 6 },
             widgets: [
-              { type: 'widget', props: { label: 'Monthly Revenue Trend', variant: 'line-chart', metric: 'revenue' } },
-            ],
-          },
-          {
-            type: 'column',
-            props: { label: 'Records', colSpan: 6 },
-            widgets: [
-              { type: 'widget', props: { label: 'Sales Transactions', variant: 'data-table' } },
+              {
+                type: 'chart',
+                id: 'chart-2',
+                name: 'chart',
+                layoutProps: { columnWidth: 6, variant: 'line-chart', metric: 'revenue', label: 'Monthly Trend' },
+              },
+              {
+                type: 'grid',
+                id: 'grid-2',
+                name: 'grid',
+                layoutProps: { widgetHeight: 6, variant: 'data-table', label: 'Sales Grid 2' },
+              },
             ],
           },
         ],

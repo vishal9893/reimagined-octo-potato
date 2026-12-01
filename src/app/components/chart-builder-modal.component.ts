@@ -107,11 +107,13 @@ export class ChartBuilderModalComponent {
   }
 
   saveAndAdd() {
-    this.store.addChartToDashboard({
+    const type = this.variant() === 'data-table' ? 'grid' : 'chart';
+    this.store.addChartToDashboard(type, {
       label: this.title().trim() || 'Untitled Chart',
       variant: this.variant(),
       metric: this.metric(),
       dimension: this.dimension(),
+      ...(type === 'grid' ? { widgetHeight: 6 } : { columnWidth: 6 }),
     });
     this.close();
   }

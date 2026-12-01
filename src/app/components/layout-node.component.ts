@@ -11,6 +11,7 @@ import { DragPayload, NodeType } from '../store/bi.model';
 import { BiWidgetRendererComponent } from './bi-widget-renderer.component';
 
 const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const HEIGHT_UNIT_PX = 40; // 6 units = 240px
 
 @Component({
   selector: 'app-layout-node',
@@ -28,28 +29,28 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
         class="node"
         [class]="'node node-' + n.type"
         [class.editing]="store.isEditMode()"
+        [class.fixed-height]="isWidget(n.type) && !!activeHeightPx(n.layoutProps.widgetHeight)"
         [biDraggable]="toNodePayload(n.id, n.type)"
         [biDragDisabled]="!store.isEditMode() || n.type === 'column' || isResizingHeight() || isRowResizing()"
         biDragHandleSelector=".drag-handle"
-        [class.fixed-height]="n.type === 'widget' && !!activeHeight(n.props['heightPx'])"
-        [style.height.px]="n.type === 'widget' ? activeHeight(n.props['heightPx']) : null"
+        [style.height.px]="isWidget(n.type) ? activeHeightPx(n.layoutProps.widgetHeight) : null"
       >
-        @if (store.isEditMode() || n.type === 'widget') {
+        @if (store.isEditMode() || isWidget(n.type)) {
           <div class="node-header">
             <div class="node-title">
               @if (store.isEditMode()) {
                 @if (n.type !== 'column') {
                   <span class="drag-handle" title="Drag to move">&#x283F;</span>
                 }
-                <span class="type-pill">{{ n.type }}</span>
+                <span class="type-pill">{{ n.name }}</span>
                 <input
                   class="label-input"
-                  [value]="n.props['label'] ?? ''"
+                  [value]="n.layoutProps.label ?? n.id"
                   placeholder="Title..."
                   (change)="onLabelChange(n.id, $event)"
                 />
               } @else {
-                <span class="chart-title">{{ n.props['label'] ?? 'Chart' }}</span>
+                <span class="chart-title">{{ n.layoutProps.label ?? n.id }}</span>
               }
             </div>
 
@@ -72,15 +73,15 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
                   >
                     &darr;
                   </button>
-                  <button class="mini-btn" (click)="store.addNode(n.id, 'column', { label: 'Column', colSpan: 4 })">
+                  <button class="mini-btn" (click)="store.addNode(n.id, 'column', { columnWidth: 4 })">
                     + Col
                   </button>
                 }
                 @if (n.type === 'column') {
-                  <span class="span-badge">{{ activePreviewSpan(n.props['colSpan']) }}/12</span>
+                  <span class="span-badge">{{ activePreviewSpan(n.layoutProps.columnWidth) }}/12</span>
                 }
-                @if (n.type === 'widget' && activeHeight(n.props['heightPx'])) {
-                  <span class="height-badge">{{ activeHeight(n.props['heightPx']) }}px</span>
+                @if (isWidget(n.type) && activeHeightPx(n.layoutProps.widgetHeight)) {
+                  <span class="height-badge">{{ activeHeightPx(n.layoutProps.widgetHeight) }}px</span>
                 }
                 <button class="mini-btn danger" (click)="store.deleteNode(n.id)">&times;</button>
               </div>
@@ -88,13 +89,12 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
           </div>
         }
 
-        @if (n.type === 'widget') {
+        @if (isWidget(n.type)) {
           <div class="widget-body">
             <app-bi-widget-renderer
-              [variant]="$any(n.props['variant'] ?? 'kpi')"
-              [metric]="$any(n.props['metric'] ?? 'revenue')"
-              [dimension]="$any(n.props['dimension'] ?? 'region')"
-              [text]="$any(n.props['text'] ?? '')"
+              [variant]="$any(n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
+              [metric]="$any(n.layoutProps.metric ?? 'revenue')"
+              [dimension]="$any(n.layoutProps.dimension ?? 'region')"
             />
           </div>
 
@@ -102,9 +102,9 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
             <div
               class="height-resize-handle"
               title="Drag to resize widget height"
-              [biHeightResize]="$any(n.props['heightPx'] ?? 0)"
+              [biHeightResize]="toPx(n.layoutProps.widgetHeight)"
               (biHeightPreview)="onHeightPreview($event)"
-              (biHeightCommit)="store.updateNodeProp(n.id, 'heightPx', $event)"
+              (biHeightCommit)="onHeightCommit(n.id, $event)"
             >
               <span class="h-grip"></span>
             </div>
@@ -124,9 +124,8 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
                 @if (store.selectNode(childId)(); as childNode) {
                   <div
                     class="grid-cell"
-                    [style.grid-column]="'span ' + getColSpan(childId, childNode.props['colSpan'])"
+                    [style.grid-column]="'span ' + getColSpan(childId, childNode.layoutProps.columnWidth)"
                   >
-                    <!-- Insert Column / Widget BEFORE this column -->
                     @if (showRowDropSuggestion()) {
                       <div
                         class="col-insert-slot"
@@ -145,7 +144,6 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
                       (resizeStateChange)="onChildResizeState($event)"
                     />
 
-                    <!-- Insert Column / Widget AFTER the last column (same style as between) -->
                     @if (last && showRowDropSuggestion()) {
                       <div
                         class="col-insert-slot end-slot"
@@ -167,7 +165,7 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
                     [biDropAccept]="acceptRowItem"
                     (biDropped)="onRowDrop($event, n.id, 0)"
                   >
-                    + Drop Column or Widget here
+                    + Drop Column or Chart/Grid here
                   </div>
                 }
               }
@@ -189,8 +187,8 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
                 >
                   {{
                     n.childIds.length === 0
-                      ? '+ Drop Chart / Widget here'
-                      : '+ Drop here to add Widget below'
+                      ? '+ Drop Chart / Grid here'
+                      : '+ Drop here to add Chart / Grid below'
                   }}
                 </div>
               }
@@ -200,9 +198,9 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
               <div
                 class="resize-handle"
                 title="Drag to resize column width"
-                [biWidthResize]="$any(n.props['colSpan'] ?? 6)"
+                [biWidthResize]="$any(n.layoutProps.columnWidth ?? 6)"
                 (biWidthPreview)="resizeStateChange.emit({ active: $event.active, colId: n.id, span: $event.span })"
-                (biWidthCommit)="store.updateNodeProp(n.id, 'colSpan', $event)"
+                (biWidthCommit)="store.updateLayoutProp(n.id, 'columnWidth', $event)"
               >
                 <span class="grip"></span>
               </div>
@@ -224,7 +222,7 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     .node-row.editing { border: 1px dashed #94a3b8; padding: 10px; background: #f8fafc; }
     .node-column { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
     .node-column.editing { border: 1px dashed #c4b5fd; padding: 8px; background: #faf5ff; }
-    .node-widget {
+    .node-chart, .node-grid {
       position: relative;
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -236,8 +234,8 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
       overflow: hidden;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
-    .node-widget.fixed-height { flex: 0 0 auto; }
-    .node-widget.editing { border-color: #67e8f9; }
+    .node-chart.fixed-height, .node-grid.fixed-height { flex: 0 0 auto; }
+    .node-chart.editing, .node-grid.editing { border-color: #67e8f9; }
     .widget-body { flex: 1; min-height: 0; overflow: auto; }
     .node-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; min-height: 28px; flex-wrap: wrap; min-width: 0; }
     .node-title { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 50px; }
@@ -294,7 +292,6 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     }
     .grid-cell { position: relative; min-width: 0; display: flex; flex-direction: column; }
 
-    /* Non-shifting edge drop slots between & after columns */
     .col-insert-slot {
       position: absolute;
       left: -10px;
@@ -313,20 +310,9 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
       font-size: 0.85rem;
       transition: all 0.15s ease;
     }
-    .col-insert-slot.end-slot {
-      left: auto;
-      right: -10px;
-    }
-    .col-insert-slot.bi-drop-over {
-      width: 28px;
-      left: -16px;
-      background: #ddd6fe;
-      border-width: 2px;
-    }
-    .col-insert-slot.end-slot.bi-drop-over {
-      left: auto;
-      right: -16px;
-    }
+    .col-insert-slot.end-slot { left: auto; right: -10px; }
+    .col-insert-slot.bi-drop-over { width: 28px; left: -16px; background: #ddd6fe; border-width: 2px; }
+    .col-insert-slot.end-slot.bi-drop-over { left: auto; right: -16px; }
 
     .col-body { position: relative; display: flex; flex: 1; min-height: 70px; min-width: 0; }
     .column-stack { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 70px; min-width: 0; }
@@ -344,17 +330,8 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
       font-weight: 700;
       transition: all 0.15s ease;
     }
-    .drop-suggestion.bi-drop-over {
-      background: #bae6fd;
-      border-color: #0284c7;
-      transform: scale(1.01);
-    }
-    .empty-row-slot {
-      grid-column: span 12;
-      border-color: #a78bfa;
-      background: #f5f3ff;
-      color: #6d28d9;
-    }
+    .drop-suggestion.bi-drop-over { background: #bae6fd; border-color: #0284c7; transform: scale(1.01); }
+    .empty-row-slot { grid-column: span 12; border-color: #a78bfa; background: #f5f3ff; color: #6d28d9; }
 
     .resize-handle {
       width: 10px;
@@ -407,22 +384,26 @@ export class LayoutNodeComponent {
 
   readonly node = () => this.store.selectNode(this.nodeId())();
 
+  isWidget(type: NodeType): boolean {
+    return type === 'chart' || type === 'grid';
+  }
+
   readonly acceptRowItem = (p: DragPayload) =>
-    p.source !== 'palette-filter' && (p.type === 'column' || p.type === 'widget');
+    p.source !== 'palette-filter' && (p.type === 'column' || p.type === 'chart' || p.type === 'grid');
 
   readonly acceptWidgetOnly = (p: DragPayload) =>
-    p.source !== 'palette-filter' && p.type === 'widget';
+    p.source !== 'palette-filter' && (p.type === 'chart' || p.type === 'grid');
 
   toNodePayload(nodeId: string, type: NodeType): DragPayload {
     return { source: 'canvas', nodeId, type };
   }
 
   isFirstRow(rowId: string): boolean {
-    return this.store.rootIds()[0] === rowId;
+    return this.store.activeRowIds()[0] === rowId;
   }
 
   isLastRow(rowId: string): boolean {
-    const ids = this.store.rootIds();
+    const ids = this.store.activeRowIds();
     return ids[ids.length - 1] === rowId;
   }
 
@@ -437,8 +418,8 @@ export class LayoutNodeComponent {
   }
 
   onColDrop(payload: DragPayload, colId: string) {
-    if (payload.source === 'palette-node') {
-      this.store.addNode(colId, 'widget', { ...payload.props });
+    if (payload.source === 'palette-node' && (payload.type === 'chart' || payload.type === 'grid')) {
+      this.store.addNode(colId, payload.type, { ...payload.layoutProps });
     } else if (payload.source === 'canvas') {
       this.store.moveNode(payload.nodeId, colId);
     }
@@ -446,9 +427,13 @@ export class LayoutNodeComponent {
 
   onRowDrop(payload: DragPayload, rowId: string, index: number) {
     if (payload.source === 'palette-filter') return;
-    if (payload.type === 'widget') {
+    if (payload.type === 'chart' || payload.type === 'grid') {
       if (payload.source === 'palette-node') {
-        this.store.dropWidgetAnywhere({ kind: 'palette', props: payload.props }, rowId, index);
+        this.store.dropWidgetAnywhere(
+          { kind: 'palette', type: payload.type, layoutProps: payload.layoutProps },
+          rowId,
+          index
+        );
       } else {
         this.store.dropWidgetAnywhere({ kind: 'canvas', nodeId: payload.nodeId }, rowId, index);
       }
@@ -456,11 +441,15 @@ export class LayoutNodeComponent {
     }
     if (payload.type === 'column') {
       if (payload.source === 'palette-node') {
-        this.store.addNode(rowId, 'column', { ...payload.props }, index);
+        this.store.addNode(rowId, 'column', { ...payload.layoutProps }, index);
       } else {
         this.store.moveNode(payload.nodeId, rowId, index);
       }
     }
+  }
+
+  toPx(widgetHeight?: number): number {
+    return widgetHeight ? Number(widgetHeight) * HEIGHT_UNIT_PX : 0;
   }
 
   onHeightPreview(evt: { active: boolean; heightPx: number }) {
@@ -468,15 +457,20 @@ export class LayoutNodeComponent {
     this.previewHeightPx.set(evt.active ? evt.heightPx : null);
   }
 
-  activePreviewSpan(savedSpan: unknown): number {
+  onHeightCommit(widgetId: string, heightPx: number) {
+    const units = Math.max(2, Math.round(heightPx / HEIGHT_UNIT_PX));
+    this.store.updateLayoutProp(widgetId, 'widgetHeight', units);
+  }
+
+  activePreviewSpan(savedSpan?: number): number {
     return this.previewSpan() ?? Number(savedSpan ?? 6);
   }
 
-  activeHeight(savedHeight: unknown): number | null {
-    return this.previewHeightPx() ?? (savedHeight ? Number(savedHeight) : null);
+  activeHeightPx(widgetHeight?: number): number | null {
+    return this.previewHeightPx() ?? (widgetHeight ? Number(widgetHeight) * HEIGHT_UNIT_PX : null);
   }
 
-  getColSpan(colId: string, savedSpan: unknown): number {
+  getColSpan(colId: string, savedSpan?: number): number {
     if (this.isRowResizing() && this.resizingColId() === colId) {
       return this.previewColSpan();
     }
@@ -490,6 +484,6 @@ export class LayoutNodeComponent {
   }
 
   onLabelChange(id: string, event: Event) {
-    this.store.updateNodeProp(id, 'label', (event.target as HTMLInputElement).value);
+    this.store.updateLayoutProp(id, 'label', (event.target as HTMLInputElement).value);
   }
 }
