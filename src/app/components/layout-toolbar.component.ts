@@ -38,6 +38,10 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
             <button class="btn" (click)="toggleJson.emit()">JSON</button>
           }
 
+          <button class="btn" title="Reset dashboards to default" (click)="store.resetToDefault()">
+            Reset
+          </button>
+
           <button
             class="btn mode-btn"
             [class.active]="store.isEditMode()"

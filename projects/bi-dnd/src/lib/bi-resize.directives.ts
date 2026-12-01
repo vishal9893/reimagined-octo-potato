@@ -56,10 +56,11 @@ export class BiWidthResizeDirective {
 })
 export class BiHeightResizeDirective {
   readonly biHeightResize = input<number>(0);
-  readonly biHeightStep = input<number>(20);
-  readonly biHeightMin = input<number>(120);
+  readonly biHeightStep = input<number>(1);
+  readonly biHeightMin = input<number>(100);
   readonly biHeightMax = input<number>(640);
   readonly biHeightTargetSelector = input<string>('.node-widget');
+  readonly biHeightRowSelector = input<string>('.row-grid-12');
 
   readonly biHeightPreview = output<{ active: boolean; heightPx: number }>();
   readonly biHeightCommit = output<number>();
@@ -74,6 +75,14 @@ export class BiHeightResizeDirective {
     ) as HTMLElement | null;
     if (!targetEl) return;
 
+    // Collect sibling widget heights in the same row so dragging snaps cleanly to match them
+    const rowEl = targetEl.closest(this.biHeightRowSelector());
+    const siblingHeights = rowEl
+      ? Array.from(rowEl.querySelectorAll(this.biHeightTargetSelector()))
+          .filter((el) => el !== targetEl)
+          .map((el) => Math.round(el.getBoundingClientRect().height))
+      : [];
+
     const savedHeight = Number(this.biHeightResize() ?? 0);
     const startHeight = savedHeight || Math.round(targetEl.getBoundingClientRect().height);
     const startY = event.clientY;
@@ -83,9 +92,13 @@ export class BiHeightResizeDirective {
     this.biHeightPreview.emit({ active: true, heightPx: currentHeight });
 
     const onMove = (moveEvent: PointerEvent) => {
-      const raw = startHeight + (moveEvent.clientY - startY);
-      const snapped = Math.round(raw / step) * step;
-      currentHeight = Math.min(this.biHeightMax(), Math.max(this.biHeightMin(), snapped));
+      const raw = Math.round(startHeight + (moveEvent.clientY - startY));
+      const clamped = Math.min(this.biHeightMax(), Math.max(this.biHeightMin(), raw));
+      const matchedSibling = siblingHeights.find((h) => Math.abs(h - clamped) <= 8);
+      currentHeight =
+        matchedSibling !== undefined
+          ? matchedSibling
+          : Math.round(clamped / step) * step;
       this.biHeightPreview.emit({ active: true, heightPx: currentHeight });
     };
 

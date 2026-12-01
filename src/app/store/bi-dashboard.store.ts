@@ -168,6 +168,14 @@ export class BiDashboardStore {
     ]);
   }
 
+  resetToDefault() {
+    localStorage.removeItem('angular21_superset_bi_v1');
+    this.initFromDashboards(structuredClone(DEFAULT_DASHBOARDS));
+    this.isEditMode.set(false);
+    this._lastSavedAt.set(null);
+    this._saveError.set(null);
+  }
+
   initFromDashboards(dashboards: BiDashboard[]) {
     const list = dashboards.length ? dashboards : DEFAULT_DASHBOARDS;
     this._dashboards.set(list);
@@ -341,6 +349,19 @@ export class BiDashboardStore {
     this._lastChange.set({ action: 'update', nodeId: id, parentId: current.parentId });
   }
 
+  moveRowByOffset(rowId: string, delta: -1 | 1) {
+    const ids = this._rootIds();
+    const idx = ids.indexOf(rowId);
+    if (idx === -1) return;
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= ids.length) return;
+    this.recordHistory();
+    const copy = [...ids];
+    [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+    this._rootIds.set(copy);
+    this._lastChange.set({ action: 'move', nodeId: rowId, parentId: null });
+  }
+
   moveNode(nodeId: string, targetParentId: string | null, targetIndex?: number) {
     const nodeSig = this.nodeMap.get(nodeId);
     const node = nodeSig?.();
@@ -356,8 +377,14 @@ export class BiDashboardStore {
     const sourceParentId = node.parentId;
 
     if (sourceParentId === targetParentId) {
-      const reorder = (ids: string[]) =>
-        this.insertAt(ids.filter((id) => id !== nodeId), nodeId, targetIndex);
+      const reorder = (ids: string[]) => {
+        const oldIndex = ids.indexOf(nodeId);
+        const adjusted =
+          targetIndex !== undefined && oldIndex !== -1 && oldIndex < targetIndex
+            ? targetIndex - 1
+            : targetIndex;
+        return this.insertAt(ids.filter((id) => id !== nodeId), nodeId, adjusted);
+      };
       if (sourceParentId === null) {
         this._rootIds.update(reorder);
       } else {

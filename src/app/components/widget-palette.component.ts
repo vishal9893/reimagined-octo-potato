@@ -52,18 +52,29 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
 
         <div class="list">
           @for (item of chartItems; track item.id) {
-            <div class="card" [biDraggable]="toNodePayload(item)">
-              <div class="title">{{ item.label }}</div>
-              <div class="desc">{{ item.desc }}</div>
+            <div class="card" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
+              <span class="drag-handle" title="Drag to add">&#x283F;</span>
+              <div class="card-info">
+                <div class="title">{{ item.label }}</div>
+                <div class="desc">{{ item.desc }}</div>
+              </div>
             </div>
           }
         </div>
       } @else {
         <div class="list">
           @for (item of layoutItems; track item.id) {
-            <div class="card" [class.is-col]="item.type === 'column'" [biDraggable]="toNodePayload(item)">
-              <div class="title">{{ item.label }}</div>
-              <div class="desc">{{ item.desc }}</div>
+            <div
+              class="card"
+              [class.is-col]="item.type === 'column'"
+              [biDraggable]="toNodePayload(item)"
+              biDragHandleSelector=".drag-handle"
+            >
+              <span class="drag-handle" title="Drag to add">&#x283F;</span>
+              <div class="card-info">
+                <div class="title">{{ item.label }}</div>
+                <div class="desc">{{ item.desc }}</div>
+              </div>
             </div>
           }
         </div>
@@ -73,7 +84,10 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
         <div class="subhead">Quick Filter Chips</div>
         <div class="list">
           @for (f of filterChips; track f.id) {
-            <div class="chip" [biDraggable]="toFilterPayload(f)">+ {{ f.label }}</div>
+            <div class="chip" [biDraggable]="toFilterPayload(f)" biDragHandleSelector=".drag-handle">
+              <span class="drag-handle" title="Drag to filter">&#x283F;</span>
+              <span>{{ f.label }}</span>
+            </div>
           }
         </div>
       </div>
@@ -114,20 +128,36 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
     }
     .list { display: flex; flex-direction: column; gap: 8px; }
     .card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       padding: 9px 10px;
       border: 1px solid #cbd5e1;
       border-left: 4px solid #20a7c9;
       border-radius: 6px;
       background: #f8fafc;
-      cursor: grab;
       user-select: none;
     }
-    .card:active { cursor: grabbing; opacity: 0.7; }
     .card.is-col { border-left-color: #7c3aed; background: #f5f3ff; }
+    .drag-handle {
+      cursor: grab;
+      color: #64748b;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .drag-handle:hover { background: #e2e8f0; color: #0f172a; }
+    .drag-handle:active { cursor: grabbing; }
+    .card-info { min-width: 0; }
     .title { font-size: 0.84rem; font-weight: 600; }
     .desc { font-size: 0.72rem; color: #64748b; }
     .subhead { font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 6px; }
     .chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       padding: 5px 10px;
       border-radius: 999px;
       border: 1px dashed #20a7c9;
@@ -135,7 +165,6 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
       color: #0e7490;
       font-size: 0.76rem;
       font-weight: 600;
-      cursor: grab;
     }
   `,
 })

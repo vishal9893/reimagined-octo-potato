@@ -20,16 +20,41 @@
         }
 
         <div class="rows-list">
-          @for (rowId of store.rootIds(); track rowId) {
+          @for (rowId of store.rootIds(); track rowId; let i = $index) {
+            @if (showRowInsertSlots()) {
+              <div
+                class="row-sort-slot"
+                biDropZone
+                [biDropAccept]="acceptNodeOnRoot"
+                (biDropped)="onRowInsertDrop($event, i)"
+              >
+                {{ isDraggingRow() ? '↕ Drop Row Here' : '+ Drop Here to Insert New Row' }}
+              </div>
+            }
             <app-layout-node [nodeId]="rowId" />
           } @empty {
-            <div class="empty">
-              No rows in this dashboard. Click "Edit Dashboard" &rarr; drop a Chart below or click "+ Row".
+            @if (!store.isEditMode() && !dnd.draggingPayload()) {
+              <div class="empty">
+                No rows in this dashboard. Click "Edit Dashboard" &rarr; drop a Chart or click "+ Row" to begin.
+              </div>
+            }
+          }
+
+          <!-- End-of-rows drop slot (when rows already exist) -->
+          @if (store.rootIds().length > 0 && showRowInsertSlots()) {
+            <div
+              class="row-sort-slot"
+              biDropZone
+              [biDropAccept]="acceptNodeOnRoot"
+              (biDropped)="onRowInsertDrop($event, store.rootIds().length)"
+            >
+              {{ isDraggingRow() ? '↕ Drop Row at End' : '+ Drop Here to Add Row at End' }}
             </div>
           }
         </div>
 
-        @if (store.isEditMode() || dnd.draggingPayload()) {
+        <!-- Show full-box drop prompt ONLY when no rows are present -->
+        @if (store.rootIds().length === 0 && (store.isEditMode() || dnd.draggingPayload())) {
           <div
             class="canvas-drop-footer"
             biDropZone

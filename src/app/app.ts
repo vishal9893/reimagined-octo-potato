@@ -40,6 +40,16 @@ export class App implements OnInit {
 
   readonly acceptNodeOnRoot = (p: DragPayload) => p.source !== 'palette-filter';
 
+  isDraggingRow(): boolean {
+    const p = this.dnd.draggingPayload();
+    return !!p && p.source === 'canvas' && p.type === 'row';
+  }
+
+  showRowInsertSlots(): boolean {
+    const p = this.dnd.draggingPayload();
+    return !!p && p.source !== 'palette-filter';
+  }
+
   ngOnInit() {
     const saved = localStorage.getItem('angular21_superset_bi_v1');
     if (saved) {
@@ -49,25 +59,34 @@ export class App implements OnInit {
     }
   }
 
-  onRootCanvasDrop(payload: DragPayload) {
+  onRowInsertDrop(payload: DragPayload, targetIndex: number) {
     if (payload.source === 'palette-filter') return;
+
+    if (payload.type === 'row' && payload.source === 'canvas') {
+      this.store.moveNode(payload.nodeId, null, targetIndex);
+      return;
+    }
 
     if (payload.type === 'widget') {
       if (payload.source === 'palette-node') {
-        this.store.dropWidgetAnywhere({ kind: 'palette', props: payload.props }, null);
+        this.store.dropWidgetAnywhere({ kind: 'palette', props: payload.props }, null, targetIndex);
       } else {
-        this.store.dropWidgetAnywhere({ kind: 'canvas', nodeId: payload.nodeId }, null);
+        this.store.dropWidgetAnywhere({ kind: 'canvas', nodeId: payload.nodeId }, null, targetIndex);
       }
       return;
     }
 
     if (payload.type === 'column') {
-      const rowId = this.store.addNode(null, 'row', { label: 'New Row' });
+      const rowId = this.store.addNode(null, 'row', { label: 'New Row' }, targetIndex);
       if (payload.source === 'palette-node') {
         this.store.addNode(rowId, 'column', { ...payload.props });
       } else {
         this.store.moveNode(payload.nodeId, rowId, 0);
       }
     }
+  }
+
+  onRootCanvasDrop(payload: DragPayload) {
+    this.onRowInsertDrop(payload, this.store.rootIds().length);
   }
 }
