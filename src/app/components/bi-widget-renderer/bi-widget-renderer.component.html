@@ -101,7 +101,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (row of records(); track row.id) {
+          @for (row of visibleTableRows(); track row.id) {
             <tr>
               <td>{{ row.month }}</td>
               <td>{{ row.region }}</td>

@@ -24,3 +24,23 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
 th { color: #475569; font-weight: 600; }
 .num { text-align: right; }
 .no-data { font-size: 0.8rem; color: #94a3b8; text-align: center; padding: 12px; }
+
+.load-more-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 6px 2px;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+.load-more-btn {
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.load-more-btn:hover { background: #e2e8f0; }

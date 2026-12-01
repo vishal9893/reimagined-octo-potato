@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
 
 @Component({
@@ -19,6 +19,13 @@ export class BiWidgetRendererComponent {
   readonly text = input<string>('');
 
   readonly records = computed(() => this.store.getRecordsForWidget(this.widgetId()));
+  readonly visibleLimit = signal(25);
+  readonly visibleTableRows = computed(() => this.records().slice(0, this.visibleLimit()));
+  readonly remainingRows = computed(() => Math.max(0, this.records().length - this.visibleLimit()));
+
+  loadMoreRows() {
+    this.visibleLimit.update((n) => n + 25);
+  }
 
   onCrossFilter(dim: 'region' | 'category', value: string) {
     this.store.toggleCrossFilter(dim, value);

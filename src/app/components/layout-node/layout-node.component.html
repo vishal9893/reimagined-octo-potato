@@ -87,12 +87,22 @@
             }
           </div>
         }
-        <app-bi-widget-renderer
-          [widgetId]="n.id"
-          [variant]="$any(n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
-          [metric]="$any(n.layoutProps.metric ?? 'revenue')"
-          [dimension]="$any(n.layoutProps.dimension ?? 'region')"
-        />
+        @defer (on viewport; prefetch on idle) {
+          <app-bi-widget-renderer
+            [widgetId]="n.id"
+            [variant]="$any(n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
+            [metric]="$any(n.layoutProps.metric ?? 'revenue')"
+            [dimension]="$any(n.layoutProps.dimension ?? 'region')"
+          />
+        } @placeholder (minimum 80ms) {
+          <div class="widget-skeleton">
+            <div class="skel-bar short"></div>
+            <div class="skel-bar"></div>
+            <div class="skel-bar"></div>
+          </div>
+        } @loading (minimum 100ms) {
+          <div class="widget-loading">Loading widget data...</div>
+        }
       </div>
 
       @if (store.isEditMode()) {
