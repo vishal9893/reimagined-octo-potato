@@ -12,6 +12,15 @@ export type BiWidgetVariant =
 export type BiMetric = 'revenue' | 'orders' | 'growth';
 export type BiDimension = 'region' | 'category' | 'month';
 
+export type FilterScopeLevel = 'dashboard' | 'section' | 'widget';
+
+export interface ScopedFilterChip {
+  id: string;
+  key: keyof BiFilterState;
+  value: string;
+  label: string;
+}
+
 export interface LayoutProps {
   columnWidth?: number;
   widgetHeight?: number;
@@ -55,13 +64,16 @@ export interface BiFilterState {
 }
 
 export type DragPayload =
-  | { source: 'palette-node'; type: 'column' | 'chart' | 'grid'; name: string; layoutProps: LayoutProps }
+  | { source: 'palette-node'; type: 'section' | 'column' | 'chart' | 'grid'; name: string; layoutProps: LayoutProps; template?: LayoutNodeJson }
   | { source: 'palette-filter'; filterKey: keyof BiFilterState; filterValue: string }
   | { source: 'canvas'; nodeId: string; type: NodeType };
 
 export interface SavedWorkspacePayload {
   sections: LayoutNodeJson[];
   filters: BiFilterState;
+  dashboardFilterChips?: ScopedFilterChip[];
+  sectionFilterChips?: Record<string, ScopedFilterChip[]>;
+  widgetFilterChips?: Record<string, ScopedFilterChip[]>;
 }
 
 export interface SalesRecord {

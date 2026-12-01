@@ -1,11 +1,22 @@
 import { Component, inject, signal } from '@angular/core';
+import { BiDndService, BiDropZoneDirective } from 'bi-dnd';
+import { DragPayload } from '../store/bi.model';
 import { BiDashboardStore } from '../store/bi-dashboard.store';
 
 @Component({
   selector: 'app-dashboard-tabs',
   standalone: true,
+  imports: [BiDropZoneDirective],
   template: `
-    <div class="tabs-bar" role="tablist" aria-label="Sections">
+    <div
+      class="tabs-bar"
+      role="tablist"
+      aria-label="Sections"
+      [class.sec-drop-ready]="isDraggingSection()"
+      biDropZone
+      [biDropAccept]="acceptSection"
+      (biDropped)="onSectionDrop($event)"
+    >
       @for (tab of store.tabs(); track tab.id) {
         <div
           class="tab-item"
@@ -45,6 +56,10 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
         </div>
       }
 
+      @if (isDraggingSection()) {
+        <div class="section-drop-pill">+ Drop Section Tab Here</div>
+      }
+
       <div class="add-tab">
         @if (isAdding()) {
           <input
@@ -64,6 +79,18 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
     </div>
   `,
   styles: `
+    .tabs-bar.sec-drop-ready { background: #fffbeb; border-bottom-color: #f59e0b; }
+    .tabs-bar.bi-drop-over { background: #fef3c7; }
+    .section-drop-pill {
+      padding: 6px 12px;
+      margin-bottom: 4px;
+      border: 2px dashed #f59e0b;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
     .tabs-bar {
       display: flex;
       align-items: flex-end;
@@ -146,6 +173,25 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
 })
 export class DashboardTabsComponent {
   readonly store = inject(BiDashboardStore);
+  readonly dnd = inject(BiDndService<DragPayload>);
+
+  readonly acceptSection = (p: DragPayload) =>
+    p.source === 'palette-node' && p.type === 'section';
+
+  isDraggingSection(): boolean {
+    const p = this.dnd.draggingPayload();
+    return !!p && this.acceptSection(p);
+  }
+
+  onSectionDrop(payload: DragPayload) {
+    if (payload.source === 'palette-node' && payload.type === 'section') {
+      if (payload.template) {
+        this.store.addSectionFromTemplate(payload.template);
+      } else {
+        this.store.createSectionTab(String(payload.layoutProps?.label ?? ''));
+      }
+    }
+  }
 
   readonly editingId = signal<string | null>(null);
   readonly isAdding = signal(false);

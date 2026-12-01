@@ -12,6 +12,7 @@ import {
   NodeChangeEvent,
   NodeType,
   SavedWorkspacePayload,
+  ScopedFilterChip,
 } from './bi.model';
 import { DEFAULT_SECTIONS, SAMPLE_SALES_DATA } from './sample-bi-data';
 
@@ -92,6 +93,32 @@ export class BiDashboardStore {
   });
   readonly filters = this._filters.asReadonly();
   readonly crossFilter = signal<{ dimension: 'region' | 'category'; value: string } | null>(null);
+
+  // 3-Level Scoped Filter Chips: Dashboard -> Section -> Widget
+  private readonly _dashboardFilterChips = signal<ScopedFilterChip[]>([]);
+  private readonly _sectionFilterChips = signal<Record<string, ScopedFilterChip[]>>({});
+  private readonly _widgetFilterChips = signal<Record<string, ScopedFilterChip[]>>({});
+  readonly dashboardFilterChips = this._dashboardFilterChips.asReadonly();
+  readonly sectionFilterChips = this._sectionFilterChips.asReadonly();
+  readonly widgetFilterChips = this._widgetFilterChips.asReadonly();
+
+  readonly activeSectionFilterChips = computed(
+    () => this._sectionFilterChips()[this._activeSectionId()] ?? []
+  );
+
+  readonly activeWidgetFiltersList = computed(() => {
+    const map = this._widgetFilterChips();
+    return Object.entries(map)
+      .filter(([, chips]) => chips.length > 0)
+      .map(([widgetId, chips]) => {
+        const node = this.getOrCreateSignal(widgetId)();
+        return {
+          widgetId,
+          widgetLabel: String(node?.layoutProps?.label ?? widgetId),
+          chips,
+        };
+      });
+  });
   private readonly rawRecords = signal(SAMPLE_SALES_DATA);
 
   readonly filteredRecords = computed(() => {
@@ -146,6 +173,9 @@ export class BiDashboardStore {
           const payload: SavedWorkspacePayload = {
             sections: this.exportToJson(),
             filters: { ...this._filters() },
+            dashboardFilterChips: this._dashboardFilterChips(),
+            sectionFilterChips: this._sectionFilterChips(),
+            widgetFilterChips: this._widgetFilterChips(),
           };
           return this.http.put<void>(this.apiUrl, payload).pipe(
             tap(() => this._lastSavedAt.set(new Date().toLocaleTimeString())),
@@ -158,6 +188,35 @@ export class BiDashboardStore {
         })
       )
       .subscribe();
+  }
+
+  getFullWorkspacePayload(): SavedWorkspacePayload {
+    return {
+      sections: this.exportToJson(),
+      filters: { ...this._filters() },
+      dashboardFilterChips: this._dashboardFilterChips(),
+      sectionFilterChips: this._sectionFilterChips(),
+      widgetFilterChips: this._widgetFilterChips(),
+    };
+  }
+
+  saveNow(): SavedWorkspacePayload {
+    const payload = this.getFullWorkspacePayload();
+    this._isSaving.set(true);
+    this._saveError.set(null);
+    this.http
+      .put<void>(this.apiUrl, payload)
+      .pipe(
+        tap(() => this._lastSavedAt.set(new Date().toLocaleTimeString())),
+        catchError((err: HttpErrorResponse) => {
+          this._saveError.set(err.error?.message || 'Save failed.');
+          return EMPTY;
+        }),
+        finalize(() => this._isSaving.set(false))
+      )
+      .subscribe();
+    console.log('[BiDashboardStore Saved JSON]', payload);
+    return payload;
   }
 
   toggleEditMode() {
@@ -195,11 +254,18 @@ export class BiDashboardStore {
 
   // --- Section (Tab) Lifecycle ---
 
-  initFromSections(sections: LayoutNodeJson[], filters?: BiFilterState) {
+  initFromSections(
+    sections: LayoutNodeJson[],
+    filters?: BiFilterState,
+    scoped?: Pick<SavedWorkspacePayload, 'dashboardFilterChips' | 'sectionFilterChips' | 'widgetFilterChips'>
+  ) {
     const list = sections.length ? sections : structuredClone(DEFAULT_SECTIONS);
     this._undoStack.set([]);
     this._redoStack.set([]);
     if (filters) this._filters.set({ ...filters });
+    this._dashboardFilterChips.set(scoped?.dashboardFilterChips ?? []);
+    this._sectionFilterChips.set(scoped?.sectionFilterChips ?? {});
+    this._widgetFilterChips.set(scoped?.widgetFilterChips ?? {});
     this.restoreSnapshot(list);
     this._activeSectionId.set(this._sectionIds()[0] ?? '');
     this._lastChange.set(null);
@@ -275,6 +341,32 @@ export class BiDashboardStore {
     this._lastChange.set({ action: 'section', nodeId: secId, parentId: null });
   }
 
+  addSectionFromTemplate(template: LayoutNodeJson) {
+    this.recordHistory();
+
+    const cloneWithFreshIds = (node: LayoutNodeJson, parentId: string | null): string => {
+      const id = `${node.type}-${crypto.randomUUID().slice(0, 8)}`;
+      const childIds = (node.widgets ?? []).map((c) => cloneWithFreshIds(c, id));
+      this.getOrCreateSignal(id).set({
+        id,
+        type: node.type,
+        name: node.name ?? node.type,
+        value: node.value,
+        parentId,
+        layoutProps: { ...(node.layoutProps ?? {}) },
+        childIds,
+      });
+      return id;
+    };
+
+    const secId = cloneWithFreshIds(template, null);
+    this._sectionIds.update((ids) => [...ids, secId]);
+    this._activeSectionId.set(secId);
+    this.activeModule.set('dashboards');
+    this.isEditMode.set(true);
+    this._lastChange.set({ action: 'section', nodeId: secId, parentId: null });
+  }
+
   renameSectionTab(sectionId: string, title: string) {
     const clean = title.trim();
     if (!clean) return;
@@ -315,8 +407,98 @@ export class BiDashboardStore {
 
   resetFilters() {
     this._filters.set({ dateRange: 'all', region: 'all', category: 'all', search: '' });
+    this._dashboardFilterChips.set([]);
+    this._sectionFilterChips.set({});
+    this._widgetFilterChips.set({});
     this.crossFilter.set(null);
     this._lastChange.set({ action: 'filter', nodeId: 'reset', parentId: null });
+  }
+
+  addScopedFilterChip(
+    level: 'dashboard' | 'section' | 'widget',
+    key: keyof BiFilterState,
+    value: string,
+    targetId?: string
+  ) {
+    const chip: ScopedFilterChip = {
+      id: `${level}-${key}-${value}-${crypto.randomUUID().slice(0, 4)}`,
+      key,
+      value,
+      label: `${key}: ${value}`,
+    };
+    const upsert = (list: ScopedFilterChip[]) => [
+      ...list.filter((c) => c.key !== key),
+      chip,
+    ];
+
+    if (level === 'dashboard') {
+      this._dashboardFilterChips.update(upsert);
+    } else if (level === 'section') {
+      const secId = targetId || this._activeSectionId();
+      if (!secId) return;
+      this._sectionFilterChips.update((m) => ({
+        ...m,
+        [secId]: upsert(m[secId] ?? []),
+      }));
+    } else if (level === 'widget' && targetId) {
+      this._widgetFilterChips.update((m) => ({
+        ...m,
+        [targetId]: upsert(m[targetId] ?? []),
+      }));
+    }
+    this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
+  }
+
+  removeScopedFilterChip(
+    level: 'dashboard' | 'section' | 'widget',
+    chipId: string,
+    targetId?: string
+  ) {
+    if (level === 'dashboard') {
+      this._dashboardFilterChips.update((l) => l.filter((c) => c.id !== chipId));
+    } else if (level === 'section') {
+      const secId = targetId || this._activeSectionId();
+      this._sectionFilterChips.update((m) => ({
+        ...m,
+        [secId]: (m[secId] ?? []).filter((c) => c.id !== chipId),
+      }));
+    } else if (level === 'widget' && targetId) {
+      this._widgetFilterChips.update((m) => ({
+        ...m,
+        [targetId]: (m[targetId] ?? []).filter((c) => c.id !== chipId),
+      }));
+    }
+    this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null });
+  }
+
+  getRecordsForWidget(widgetId?: string) {
+    const base = this.filteredRecords();
+    const dashChips = this._dashboardFilterChips();
+    const secChips = this._sectionFilterChips()[this._activeSectionId()] ?? [];
+    const widChips = widgetId ? this._widgetFilterChips()[widgetId] ?? [] : [];
+    const allChips = [...dashChips, ...secChips, ...widChips];
+    if (!allChips.length) return base;
+
+    return base.filter((r) =>
+      allChips.every((chip) => {
+        if (chip.key === 'dateRange') {
+          const maxDays =
+            chip.value === '7d' ? 7 : chip.value === '30d' ? 30 : chip.value === '90d' ? 90 : Infinity;
+          return r.daysAgo <= maxDays;
+        }
+        if (chip.key === 'region') return r.region === chip.value;
+        if (chip.key === 'category') return r.category === chip.value;
+        if (chip.key === 'search') {
+          const q = chip.value.toLowerCase();
+          return (
+            r.region.toLowerCase().includes(q) ||
+            r.category.toLowerCase().includes(q) ||
+            r.month.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      })
+    );
   }
 
   // --- Tree Node Operations ---

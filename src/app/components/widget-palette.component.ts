@@ -1,16 +1,102 @@
 import { Component, inject, signal } from '@angular/core';
 import { BiDraggableDirective } from 'bi-dnd';
 import { BiDashboardStore } from '../store/bi-dashboard.store';
-import { BiFilterState, BiWidgetVariant, DragPayload, LayoutProps } from '../store/bi.model';
+import { BiFilterState, BiWidgetVariant, DragPayload, LayoutNodeJson, LayoutProps } from '../store/bi.model';
 export type { DragPayload } from '../store/bi.model';
 
 interface PaletteBlock {
   id: string;
-  type: 'column' | 'chart' | 'grid';
+  type: 'section' | 'column' | 'chart' | 'grid';
   label: string;
   desc: string;
   layoutProps: LayoutProps;
+  template?: LayoutNodeJson;
 }
+
+const SECTION_TEMPLATES: PaletteBlock[] = [
+  {
+    id: 'sec-exec',
+    type: 'section',
+    label: 'Executive KPI + Grid',
+    desc: '3 KPIs row + Chart & Grid row',
+    layoutProps: { label: 'Executive Summary' },
+    template: {
+      type: 'section',
+      id: 'sec-exec',
+      name: 'section',
+      widgets: [
+        { type: 'header', id: 'hdr', name: 'header', value: 'Executive Summary' },
+        {
+          type: 'row',
+          id: 'r1',
+          name: 'row',
+          widgets: [
+            { type: 'column', id: 'c1', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w1', name: 'chart', layoutProps: { variant: 'kpi', metric: 'revenue', label: 'Total Revenue' } }] },
+            { type: 'column', id: 'c2', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w2', name: 'chart', layoutProps: { variant: 'kpi', metric: 'orders', label: 'Total Orders' } }] },
+            { type: 'column', id: 'c3', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w3', name: 'chart', layoutProps: { variant: 'kpi', metric: 'growth', label: 'Avg Growth %' } }] },
+          ],
+        },
+        {
+          type: 'row',
+          id: 'r2',
+          name: 'row',
+          widgets: [
+            { type: 'column', id: 'c4', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'chart', id: 'w4', name: 'chart', layoutProps: { variant: 'bar-chart', dimension: 'region', metric: 'revenue', label: 'Revenue by Region' } }] },
+            { type: 'column', id: 'c5', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'grid', id: 'w5', name: 'grid', layoutProps: { widgetHeight: 6, variant: 'data-table', label: 'Sales Grid' } }] },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'sec-analytics',
+    type: 'section',
+    label: 'Sales Analytics',
+    desc: 'Trend Line + Category Donut',
+    layoutProps: { label: 'Sales Analytics' },
+    template: {
+      type: 'section',
+      id: 'sec-analytics',
+      name: 'section',
+      widgets: [
+        { type: 'header', id: 'hdr', name: 'header', value: 'Sales Analytics' },
+        {
+          type: 'row',
+          id: 'r1',
+          name: 'row',
+          widgets: [
+            { type: 'column', id: 'c1', name: 'column', layoutProps: { columnWidth: 7 }, widgets: [{ type: 'chart', id: 'w1', name: 'chart', layoutProps: { variant: 'line-chart', metric: 'revenue', label: 'Monthly Revenue Trend' } }] },
+            { type: 'column', id: 'c2', name: 'column', layoutProps: { columnWidth: 5 }, widgets: [{ type: 'chart', id: 'w2', name: 'chart', layoutProps: { variant: 'donut-chart', dimension: 'category', label: 'Category Share' } }] },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'sec-blank',
+    type: 'section',
+    label: 'Blank 2-Column Tab',
+    desc: 'Empty 6/12 + 6/12 columns',
+    layoutProps: { label: 'New Section' },
+    template: {
+      type: 'section',
+      id: 'sec-blank',
+      name: 'section',
+      widgets: [
+        { type: 'header', id: 'hdr', name: 'header', value: 'New Section' },
+        {
+          type: 'row',
+          id: 'r1',
+          name: 'row',
+          widgets: [
+            { type: 'column', id: 'c1', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [] },
+            { type: 'column', id: 'c2', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [] },
+          ],
+        },
+      ],
+    },
+  },
+];
 
 const CHART_ITEMS: PaletteBlock[] = [
   { id: 'kpi', type: 'chart', label: 'Big Number KPI', desc: 'Single metric summary', layoutProps: { columnWidth: 6, label: 'Total Revenue', variant: 'kpi' as BiWidgetVariant, metric: 'revenue' } },
@@ -40,7 +126,8 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
     <aside class="builder-palette">
       <div class="tabs">
         <button [class.active]="tab() === 'charts'" (click)="tab.set('charts')">Charts</button>
-        <button [class.active]="tab() === 'layout'" (click)="tab.set('layout')">Layout</button>
+        <button [class.active]="tab() === 'sections'" (click)="tab.set('sections')">Sections</button>
+        <button [class.active]="tab() === 'layout'" (click)="tab.set('layout')">Columns</button>
       </div>
 
       @if (tab() === 'charts') {
@@ -52,6 +139,19 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
           @for (item of chartItems; track item.id) {
             <div class="card" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
               <span class="drag-handle" title="Drag to add">&#x283F;</span>
+              <div class="card-info">
+                <div class="title">{{ item.label }}</div>
+                <div class="desc">{{ item.desc }}</div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (tab() === 'sections') {
+        <div class="subhead">Pre-Built Section Layouts</div>
+        <div class="list">
+          @for (item of sectionTemplates; track item.id) {
+            <div class="card is-sec" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
+              <span class="drag-handle" title="Drag section to dashboard">&#x283F;</span>
               <div class="card-info">
                 <div class="title">{{ item.label }}</div>
                 <div class="desc">{{ item.desc }}</div>
@@ -96,13 +196,13 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
       flex-direction: column;
       gap: 12px;
     }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #e2e8f0; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #e2e8f0; }
     .tabs button {
       border: none;
       background: transparent;
-      padding: 8px;
+      padding: 7px 4px;
       font-weight: 600;
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       cursor: pointer;
       color: #64748b;
       border-bottom: 2px solid transparent;
@@ -132,6 +232,7 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
       user-select: none;
     }
     .card.is-col { border-left-color: #7c3aed; background: #f5f3ff; }
+    .card.is-sec { border-left-color: #f59e0b; background: #fffbeb; }
     .drag-handle {
       cursor: grab;
       color: #64748b;
@@ -146,7 +247,7 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
     .card-info { min-width: 0; }
     .title { font-size: 0.84rem; font-weight: 600; }
     .desc { font-size: 0.72rem; color: #64748b; }
-    .subhead { font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    .subhead { font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px; }
     .chip {
       display: flex;
       align-items: center;
@@ -163,8 +264,9 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
 })
 export class WidgetPaletteComponent {
   readonly store = inject(BiDashboardStore);
-  readonly tab = signal<'charts' | 'layout'>('charts');
+  readonly tab = signal<'charts' | 'sections' | 'layout'>('charts');
   readonly chartItems = CHART_ITEMS;
+  readonly sectionTemplates = SECTION_TEMPLATES;
   readonly layoutItems = LAYOUT_ITEMS;
   readonly filterChips = FILTER_CHIPS;
 
@@ -174,6 +276,7 @@ export class WidgetPaletteComponent {
       type: item.type,
       name: item.type,
       layoutProps: { ...item.layoutProps },
+      ...(item.template ? { template: item.template } : {}),
     };
   }
 

@@ -37,8 +37,20 @@ export class App implements OnInit {
   readonly store = inject(BiDashboardStore);
   readonly dnd = inject(BiDndService<DragPayload>);
   readonly showJson = signal(false);
+  readonly copiedMsg = signal(false);
 
   readonly acceptNodeOnRoot = (p: DragPayload) => p.source !== 'palette-filter';
+  readonly acceptFilterOnly = (p: DragPayload) => p.source === 'palette-filter';
+
+  isDraggingFilter(): boolean {
+    return this.dnd.draggingPayload()?.source === 'palette-filter';
+  }
+
+  onScopedFilterDrop(payload: DragPayload, level: 'dashboard' | 'section') {
+    if (payload.source === 'palette-filter') {
+      this.store.addScopedFilterChip(level, payload.filterKey, payload.filterValue);
+    }
+  }
 
   isDraggingRow(): boolean {
     const p = this.dnd.draggingPayload();
@@ -54,7 +66,7 @@ export class App implements OnInit {
     const saved = localStorage.getItem('angular21_superset_sections_v1');
     if (saved) {
       const parsed: SavedWorkspacePayload = JSON.parse(saved);
-      this.store.initFromSections(parsed.sections, parsed.filters);
+      this.store.initFromSections(parsed.sections, parsed.filters, parsed);
     } else {
       this.store.initFromSections(structuredClone(DEFAULT_SECTIONS));
     }
@@ -62,6 +74,15 @@ export class App implements OnInit {
 
   onRowInsertDrop(payload: DragPayload, targetIndex: number) {
     if (payload.source === 'palette-filter') return;
+
+    if (payload.type === 'section' && payload.source === 'palette-node') {
+      if (payload.template) {
+        this.store.addSectionFromTemplate(payload.template);
+      } else {
+        this.store.createSectionTab(String(payload.layoutProps?.label ?? ''));
+      }
+      return;
+    }
 
     if (payload.type === 'row' && payload.source === 'canvas') {
       this.store.moveNode(payload.nodeId, null, targetIndex);
@@ -89,6 +110,29 @@ export class App implements OnInit {
         this.store.moveNode(payload.nodeId, rowId, 0);
       }
     }
+  }
+
+  onSaveClick() {
+    this.store.saveNow();
+    this.showJson.set(true);
+  }
+
+  copyFullJson() {
+    const json = JSON.stringify(this.store.getFullWorkspacePayload(), null, 2);
+    navigator.clipboard?.writeText(json);
+    this.copiedMsg.set(true);
+    setTimeout(() => this.copiedMsg.set(false), 1800);
+  }
+
+  downloadFullJson() {
+    const json = JSON.stringify(this.store.getFullWorkspacePayload(), null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'dashboard-layout.json';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   onRootCanvasDrop(payload: DragPayload) {

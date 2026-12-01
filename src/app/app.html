@@ -1,9 +1,7 @@
-<app-layout-toolbar (toggleJson)="showJson.set(!showJson())" />
+<app-layout-toolbar (toggleJson)="showJson.set(!showJson())" (saveClicked)="onSaveClick()" />
 
 @switch (store.activeModule()) {
   @case ('dashboards') {
-    <app-dashboard-tabs />
-
     <div class="studio-shell">
       @if (store.isEditMode()) {
         <div class="left-col">
@@ -12,6 +10,58 @@
       }
 
       <main class="canvas-col">
+        @if (isDraggingFilter()) {
+          <div
+            class="scoped-filter-drop dash-drop"
+            biDropZone
+            [biDropAccept]="acceptFilterOnly"
+            (biDropped)="onScopedFilterDrop($event, 'dashboard')"
+          >
+            + Drop Here for Dashboard-Level Filter (All Sections)
+          </div>
+        }
+
+        @if (store.dashboardFilterChips().length > 0) {
+          <div class="inline-filter-bar dash-bar">
+            <span class="bar-label">Dashboard Filters:</span>
+            @for (chip of store.dashboardFilterChips(); track chip.id) {
+              <button
+                class="inline-chip dash"
+                (click)="store.removeScopedFilterChip('dashboard', chip.id)"
+              >
+                {{ chip.label }} &times;
+              </button>
+            }
+          </div>
+        }
+
+        <app-dashboard-tabs />
+
+        @if (store.activeSectionFilterChips().length > 0) {
+          <div class="inline-filter-bar sec-bar">
+            <span class="bar-label">Section Filters:</span>
+            @for (chip of store.activeSectionFilterChips(); track chip.id) {
+              <button
+                class="inline-chip sec"
+                (click)="store.removeScopedFilterChip('section', chip.id)"
+              >
+                {{ chip.label }} &times;
+              </button>
+            }
+          </div>
+        }
+
+        @if (isDraggingFilter()) {
+          <div
+            class="scoped-filter-drop sec-drop"
+            biDropZone
+            [biDropAccept]="acceptFilterOnly"
+            (biDropped)="onScopedFilterDrop($event, 'section')"
+          >
+            + Drop Here for Section-Level Filter (Active Tab)
+          </div>
+        }
+
         @if (store.crossFilter(); as cf) {
           <div class="cross-filter-banner">
             <span>Cross-filter active: <strong>{{ cf.dimension }} = {{ cf.value }}</strong></span>
@@ -72,8 +122,15 @@
 
       @if (showJson()) {
         <aside class="json-panel">
-          <h3>Sections JSON</h3>
-          <pre>{{ store.exportToJson() | json }}</pre>
+          <div class="json-head">
+            <h3>Full Saved JSON</h3>
+            <div class="json-actions">
+              <button (click)="copyFullJson()">{{ copiedMsg() ? 'Copied!' : 'Copy' }}</button>
+              <button (click)="downloadFullJson()">Download</button>
+              <button (click)="showJson.set(false)">&times;</button>
+            </div>
+          </div>
+          <pre>{{ store.getFullWorkspacePayload() | json }}</pre>
         </aside>
       }
     </div>

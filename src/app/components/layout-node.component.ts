@@ -90,8 +90,31 @@ const HEIGHT_UNIT_PX = 40; // 6 units = 240px
         }
 
         @if (isWidget(n.type)) {
-          <div class="widget-body">
+          <div
+            class="widget-body"
+            [class.filter-drop-ready]="isDraggingFilter()"
+            biDropZone
+            [biDropAccept]="acceptFilterOnly"
+            (biDropped)="onWidgetFilterDrop($event, n.id)"
+          >
+            @if (isDraggingFilter()) {
+              <div class="widget-filter-hint">+ Drop Filter on Widget</div>
+            }
+            @if (widgetChips(n.id).length > 0) {
+              <div class="inline-chips">
+                @for (chip of widgetChips(n.id); track chip.id) {
+                  <button
+                    class="inline-chip wid"
+                    title="Remove widget filter"
+                    (click)="store.removeScopedFilterChip('widget', chip.id, n.id)"
+                  >
+                    {{ chip.label }} &times;
+                  </button>
+                }
+              </div>
+            }
             <app-bi-widget-renderer
+              [widgetId]="n.id"
               [variant]="$any(n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
               [metric]="$any(n.layoutProps.metric ?? 'revenue')"
               [dimension]="$any(n.layoutProps.dimension ?? 'region')"
@@ -237,6 +260,12 @@ const HEIGHT_UNIT_PX = 40; // 6 units = 240px
     .node-chart.fixed-height, .node-grid.fixed-height { flex: 0 0 auto; }
     .node-chart.editing, .node-grid.editing { border-color: #67e8f9; }
     .widget-body { flex: 1; min-height: 0; overflow: auto; }
+    .widget-body.filter-drop-ready { outline: 2px dashed #059669; border-radius: 6px; }
+    .widget-body.bi-drop-over { background: #dcfce7; }
+    .widget-filter-hint { font-size: 0.72rem; font-weight: 700; color: #059669; text-align: center; padding: 3px; background: #ecfdf5; border-radius: 4px; margin-bottom: 4px; }
+    .inline-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .inline-chip { border: none; border-radius: 999px; padding: 2px 8px; font-size: 0.7rem; font-weight: 600; cursor: pointer; }
+    .inline-chip.wid { background: #dcfce7; color: #166534; }
     .node-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; min-height: 28px; flex-wrap: wrap; min-width: 0; }
     .node-title { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 50px; }
     .drag-handle {
@@ -390,6 +419,22 @@ export class LayoutNodeComponent {
 
   readonly acceptRowItem = (p: DragPayload) =>
     p.source !== 'palette-filter' && (p.type === 'column' || p.type === 'chart' || p.type === 'grid');
+
+  readonly acceptFilterOnly = (p: DragPayload) => p.source === 'palette-filter';
+
+  widgetChips(widgetId: string) {
+    return this.store.widgetFilterChips()[widgetId] ?? [];
+  }
+
+  isDraggingFilter(): boolean {
+    return this.dnd.draggingPayload()?.source === 'palette-filter';
+  }
+
+  onWidgetFilterDrop(payload: DragPayload, widgetId: string) {
+    if (payload.source === 'palette-filter') {
+      this.store.addScopedFilterChip('widget', payload.filterKey, payload.filterValue, widgetId);
+    }
+  }
 
   readonly acceptWidgetOnly = (p: DragPayload) =>
     p.source !== 'palette-filter' && (p.type === 'chart' || p.type === 'grid');

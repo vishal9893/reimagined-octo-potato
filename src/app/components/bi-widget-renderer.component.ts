@@ -159,12 +159,13 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
 export class BiWidgetRendererComponent {
   private readonly store = inject(BiDashboardStore);
 
+  readonly widgetId = input<string | undefined>(undefined);
   readonly variant = input<string>('kpi');
   readonly metric = input<string>('revenue');
   readonly dimension = input<string>('region');
   readonly text = input<string>('');
 
-  readonly records = this.store.filteredRecords;
+  readonly records = computed(() => this.store.getRecordsForWidget(this.widgetId()));
 
   onCrossFilter(dim: 'region' | 'category', value: string) {
     this.store.toggleCrossFilter(dim, value);

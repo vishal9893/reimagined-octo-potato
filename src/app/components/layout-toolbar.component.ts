@@ -42,6 +42,10 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
             Reset
           </button>
 
+          <button class="btn save-btn" title="Save &amp; show full JSON" (click)="saveClicked.emit()">
+            Save
+          </button>
+
           <button
             class="btn mode-btn"
             [class.active]="store.isEditMode()"
@@ -87,6 +91,7 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
     .main-nav button.active { color: #20a7c9; border-bottom-color: #20a7c9; }
     .btn { padding: 6px 10px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .save-btn { background: #0f766e; border-color: #0f766e; color: #fff; }
     .mode-btn { border-color: #20a7c9; color: #0e7490; }
     .mode-btn.active { background: #20a7c9; color: #fff; }
     .badge { font-size: 0.76rem; padding: 3px 9px; border-radius: 999px; background: #f1f5f9; }
@@ -97,4 +102,5 @@ import { BiDashboardStore } from '../store/bi-dashboard.store';
 export class LayoutToolbarComponent {
   readonly store = inject(BiDashboardStore);
   readonly toggleJson = output<void>();
+  readonly saveClicked = output<void>();
 }
