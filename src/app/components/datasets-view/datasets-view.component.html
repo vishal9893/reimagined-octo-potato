@@ -1,0 +1,31 @@
+<div class="ds-shell">
+  <div class="ds-card">
+    <h2>Datasets</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Columns</th>
+          <th>Rows</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ds of store.datasets(); track ds.id) {
+          <tr>
+            <td><strong>{{ ds.name }}</strong></td>
+            <td><span class="badge" [class.virtual]="ds.kind === 'virtual'">{{ ds.kind }}</span></td>
+            <td>{{ ds.columns.length }}</td>
+            <td>{{ ds.rows.length }}</td>
+            <td>
+              <button class="btn" (click)="store.activeModule.set('charts')">
+                Create Chart
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,62 @@
+<aside class="builder-palette">
+  <div class="tabs">
+    <button [class.active]="tab() === 'charts'" (click)="tab.set('charts')">Charts</button>
+    <button [class.active]="tab() === 'sections'" (click)="tab.set('sections')">Sections</button>
+    <button [class.active]="tab() === 'layout'" (click)="tab.set('layout')">Columns</button>
+  </div>
+
+  @if (tab() === 'charts') {
+    <button class="create-chart-btn" (click)="store.isChartModalOpen.set(true)">
+      + Create Chart
+    </button>
+
+    <div class="list">
+      @for (item of chartItems; track item.id) {
+        <div class="card" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
+          <span class="drag-handle" title="Drag to add">&#x283F;</span>
+          <div class="card-info">
+            <div class="title">{{ item.label }}</div>
+            <div class="desc">{{ item.desc }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (tab() === 'sections') {
+    <div class="subhead">Pre-Built Section Layouts</div>
+    <div class="list">
+      @for (item of sectionTemplates; track item.id) {
+        <div class="card is-sec" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
+          <span class="drag-handle" title="Drag section to dashboard">&#x283F;</span>
+          <div class="card-info">
+            <div class="title">{{ item.label }}</div>
+            <div class="desc">{{ item.desc }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="list">
+      @for (item of layoutItems; track item.id) {
+        <div class="card is-col" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
+          <span class="drag-handle" title="Drag to add">&#x283F;</span>
+          <div class="card-info">
+            <div class="title">{{ item.label }}</div>
+            <div class="desc">{{ item.desc }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="filter-presets">
+    <div class="subhead">Quick Filter Chips</div>
+    <div class="list">
+      @for (f of filterChips; track f.id) {
+        <div class="chip" [biDraggable]="toFilterPayload(f)" biDragHandleSelector=".drag-handle">
+          <span class="drag-handle" title="Drag to filter">&#x283F;</span>
+          <span>{{ f.label }}</span>
+        </div>
+      }
+    </div>
+  </div>
+</aside>

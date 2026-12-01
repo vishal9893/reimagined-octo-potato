@@ -1,0 +1,208 @@
+@if (node(); as n) {
+  <div
+    class="node"
+    [class]="'node node-' + n.type"
+    [class.editing]="store.isEditMode()"
+    [class.fixed-height]="isWidget(n.type) && !!activeHeightPx(n.layoutProps.widgetHeight)"
+    [biDraggable]="toNodePayload(n.id, n.type)"
+    [biDragDisabled]="!store.isEditMode() || n.type === 'column' || isResizingHeight() || isRowResizing()"
+    biDragHandleSelector=".drag-handle"
+    [style.height.px]="isWidget(n.type) ? activeHeightPx(n.layoutProps.widgetHeight) : null"
+  >
+    @if (store.isEditMode() || isWidget(n.type)) {
+      <div class="node-header">
+        <div class="node-title">
+          @if (store.isEditMode()) {
+            @if (n.type !== 'column') {
+              <span class="drag-handle" title="Drag to move">&#x283F;</span>
+            }
+            <span class="type-pill">{{ n.name }}</span>
+            <input
+              class="label-input"
+              [value]="n.layoutProps.label ?? n.id"
+              placeholder="Title..."
+              (change)="onLabelChange(n.id, $event)"
+            />
+          } @else {
+            <span class="chart-title">{{ n.layoutProps.label ?? n.id }}</span>
+          }
+        </div>
+
+        @if (store.isEditMode()) {
+          <div class="node-actions">
+            @if (n.type === 'row') {
+              <button
+                class="mini-btn"
+                title="Move row up"
+                [disabled]="isFirstRow(n.id)"
+                (click)="store.moveRowByOffset(n.id, -1)"
+              >
+                &uarr;
+              </button>
+              <button
+                class="mini-btn"
+                title="Move row down"
+                [disabled]="isLastRow(n.id)"
+                (click)="store.moveRowByOffset(n.id, 1)"
+              >
+                &darr;
+              </button>
+              <button class="mini-btn" (click)="store.addNode(n.id, 'column', { columnWidth: 4 })">
+                + Col
+              </button>
+            }
+            @if (n.type === 'column') {
+              <span class="span-badge">{{ activePreviewSpan(n.layoutProps.columnWidth) }}/12</span>
+            }
+            @if (isWidget(n.type) && activeHeightPx(n.layoutProps.widgetHeight)) {
+              <span class="height-badge">{{ activeHeightPx(n.layoutProps.widgetHeight) }}px</span>
+            }
+            <button class="mini-btn danger" (click)="store.deleteNode(n.id)">&times;</button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (isWidget(n.type)) {
+      <div
+        class="widget-body"
+        [class.filter-drop-ready]="isDraggingFilter()"
+        biDropZone
+        [biDropAccept]="acceptFilterOnly"
+        (biDropped)="onWidgetFilterDrop($event, n.id)"
+      >
+        @if (isDraggingFilter()) {
+          <div class="widget-filter-hint">+ Drop Filter on Widget</div>
+        }
+        @if (widgetChips(n.id).length > 0) {
+          <div class="inline-chips">
+            @for (chip of widgetChips(n.id); track chip.id) {
+              <button
+                class="inline-chip wid"
+                title="Remove widget filter"
+                (click)="store.removeScopedFilterChip('widget', chip.id, n.id)"
+              >
+                {{ chip.label }} &times;
+              </button>
+            }
+          </div>
+        }
+        <app-bi-widget-renderer
+          [widgetId]="n.id"
+          [variant]="$any(n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
+          [metric]="$any(n.layoutProps.metric ?? 'revenue')"
+          [dimension]="$any(n.layoutProps.dimension ?? 'region')"
+        />
+      </div>
+
+      @if (store.isEditMode()) {
+        <div
+          class="height-resize-handle"
+          title="Drag to resize widget height"
+          [biHeightResize]="toPx(n.layoutProps.widgetHeight)"
+          (biHeightPreview)="onHeightPreview($event)"
+          (biHeightCommit)="onHeightCommit(n.id, $event)"
+        >
+          <span class="h-grip"></span>
+        </div>
+      }
+    } @else if (n.type === 'row') {
+      <div class="row-wrapper">
+        @if (isRowResizing()) {
+          <div class="grid-overlay" aria-hidden="true">
+            @for (col of gridColumns; track col) {
+              <div class="grid-guide">{{ col }}</div>
+            }
+          </div>
+        }
+
+        <div class="row-grid-12">
+          @for (childId of n.childIds; track childId; let i = $index; let last = $last) {
+            @if (store.selectNode(childId)(); as childNode) {
+              <div
+                class="grid-cell"
+                [style.grid-column]="'span ' + getColSpan(childId, childNode.layoutProps.columnWidth)"
+              >
+                @if (showRowDropSuggestion()) {
+                  <div
+                    class="col-insert-slot"
+                    title="Drop here to insert column before"
+                    biDropZone
+                    [biDropAccept]="acceptRowItem"
+                    (biDropped)="onRowDrop($event, n.id, i)"
+                  >
+                    +
+                  </div>
+                }
+
+                <app-layout-node
+                  [nodeId]="childId"
+                  [previewSpan]="resizingColId() === childId ? previewColSpan() : null"
+                  (resizeStateChange)="onChildResizeState($event)"
+                />
+
+                @if (last && showRowDropSuggestion()) {
+                  <div
+                    class="col-insert-slot end-slot"
+                    title="Drop here to add column at end"
+                    biDropZone
+                    [biDropAccept]="acceptRowItem"
+                    (biDropped)="onRowDrop($event, n.id, n.childIds.length)"
+                  >
+                    +
+                  </div>
+                }
+              </div>
+            }
+          } @empty {
+            @if (showRowDropSuggestion() || store.isEditMode()) {
+              <div
+                class="drop-suggestion empty-row-slot"
+                biDropZone
+                [biDropAccept]="acceptRowItem"
+                (biDropped)="onRowDrop($event, n.id, 0)"
+              >
+                + Drop Column or Chart/Grid here
+              </div>
+            }
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="col-body">
+        <div class="column-stack" [class.editing-drop]="store.isEditMode()">
+          @for (childId of n.childIds; track childId) {
+            <app-layout-node [nodeId]="childId" />
+          }
+
+          @if (showColumnDropSuggestion() || (store.isEditMode() && n.childIds.length === 0)) {
+            <div
+              class="drop-suggestion col-suggestion"
+              biDropZone
+              [biDropAccept]="acceptWidgetOnly"
+              (biDropped)="onColDrop($event, n.id)"
+            >
+              {{
+                n.childIds.length === 0
+                  ? '+ Drop Chart / Grid here'
+                  : '+ Drop here to add Chart / Grid below'
+              }}
+            </div>
+          }
+        </div>
+
+        @if (store.isEditMode()) {
+          <div
+            class="resize-handle"
+            title="Drag to resize column width"
+            [biWidthResize]="$any(n.layoutProps.columnWidth ?? 6)"
+            (biWidthPreview)="resizeStateChange.emit({ active: $event.active, colId: n.id, span: $event.span })"
+            (biWidthCommit)="store.updateLayoutProp(n.id, 'columnWidth', $event)"
+          >
+            <span class="grip"></span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

@@ -1,0 +1,132 @@
+<aside class="filter-panel">
+  <div class="panel-head">
+    <h3>Filters</h3>
+    <button class="clear-btn" (click)="store.resetFilters()">Clear all</button>
+  </div>
+
+  <!-- 1. DASHBOARD LEVEL FILTERS -->
+  <section
+    class="level-box"
+    [class.drop-ready]="isDraggingFilter()"
+    biDropZone
+    [biDropAccept]="isFilterPayload"
+    (biDropped)="onLevelDrop($event, 'dashboard')"
+  >
+    <div class="level-title">1. Dashboard Level</div>
+    @if (isDraggingFilter()) {
+      <div class="drop-hint">+ Drop for Dashboard Filter</div>
+    }
+    <div class="chips-wrap">
+      @for (chip of store.dashboardFilterChips(); track chip.id) {
+        <button
+          class="chip dash-chip"
+          (click)="store.removeScopedFilterChip('dashboard', chip.id)"
+          title="Remove dashboard filter"
+        >
+          {{ chip.label }} &times;
+        </button>
+      } @empty {
+        <span class="none">No dashboard chips</span>
+      }
+    </div>
+  </section>
+
+  <!-- 2. SECTION LEVEL FILTERS -->
+  <section
+    class="level-box"
+    [class.drop-ready]="isDraggingFilter()"
+    biDropZone
+    [biDropAccept]="isFilterPayload"
+    (biDropped)="onLevelDrop($event, 'section')"
+  >
+    <div class="level-title">2. Section Level</div>
+    @if (isDraggingFilter()) {
+      <div class="drop-hint">+ Drop for Active Section</div>
+    }
+    <div class="chips-wrap">
+      @for (chip of store.activeSectionFilterChips(); track chip.id) {
+        <button
+          class="chip sec-chip"
+          (click)="store.removeScopedFilterChip('section', chip.id)"
+          title="Remove section filter"
+        >
+          {{ chip.label }} &times;
+        </button>
+      } @empty {
+        <span class="none">No section chips</span>
+      }
+    </div>
+  </section>
+
+  <!-- 3. WIDGET LEVEL FILTERS -->
+  <section class="level-box">
+    <div class="level-title">3. Widget Level</div>
+    @for (entry of store.activeWidgetFiltersList(); track entry.widgetId) {
+      <div class="widget-filter-group">
+        <div class="widget-name">{{ entry.widgetLabel }}</div>
+        <div class="chips-wrap">
+          @for (chip of entry.chips; track chip.id) {
+            <button
+              class="chip wid-chip"
+              (click)="store.removeScopedFilterChip('widget', chip.id, entry.widgetId)"
+              title="Remove widget filter"
+            >
+              {{ chip.label }} &times;
+            </button>
+          }
+        </div>
+      </div>
+    } @empty {
+      <span class="none">Drop filter chip onto any widget card</span>
+    }
+  </section>
+
+  <!-- Quick Global Controls -->
+  <div class="controls">
+    <div class="field">
+      <label>Time Range</label>
+      <select [value]="store.filters().dateRange" (change)="onSelect('dateRange', $event)">
+        <option value="all">All Time</option>
+        <option value="90d">Last 90 Days</option>
+        <option value="30d">Last 30 Days</option>
+        <option value="7d">Last 7 Days</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Region</label>
+      <select [value]="store.filters().region" (change)="onSelect('region', $event)">
+        <option value="all">All Regions</option>
+        <option value="North">North</option>
+        <option value="South">South</option>
+        <option value="East">East</option>
+        <option value="West">West</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Category</label>
+      <select [value]="store.filters().category" (change)="onSelect('category', $event)">
+        <option value="all">All Categories</option>
+        <option value="SaaS">SaaS</option>
+        <option value="Cloud">Cloud</option>
+        <option value="Services">Services</option>
+        <option value="Hardware">Hardware</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Search</label>
+      <input
+        type="text"
+        [value]="store.filters().search"
+        placeholder="Month, region..."
+        (input)="onSearch($event)"
+      />
+    </div>
+  </div>
+
+  <div class="summary">
+    <strong>{{ store.filteredRecords().length }}</strong> base records matched
+  </div>
+</aside>

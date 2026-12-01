@@ -1,15 +1,15 @@
 import { JsonPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { BiDndService, BiDropZoneDirective } from './dnd';
-import { ChartBuilderModalComponent } from './components/chart-builder-modal.component';
-import { ChartExploreViewComponent } from './components/chart-explore-view.component';
-import { DashboardTabsComponent } from './components/dashboard-tabs.component';
-import { DatasetsViewComponent } from './components/datasets-view.component';
-import { LayoutNodeComponent } from './components/layout-node.component';
-import { LayoutToolbarComponent } from './components/layout-toolbar.component';
-import { NativeFilterPanelComponent } from './components/native-filter-panel.component';
-import { SqlLabViewComponent } from './components/sql-lab-view.component';
-import { WidgetPaletteComponent } from './components/widget-palette.component';
+import { ChartBuilderModalComponent } from './components/chart-builder-modal/chart-builder-modal.component';
+import { ChartExploreViewComponent } from './components/chart-explore-view/chart-explore-view.component';
+import { DashboardTabsComponent } from './components/dashboard-tabs/dashboard-tabs.component';
+import { DatasetsViewComponent } from './components/datasets-view/datasets-view.component';
+import { LayoutNodeComponent } from './components/layout-node/layout-node.component';
+import { LayoutToolbarComponent } from './components/layout-toolbar/layout-toolbar.component';
+import { NativeFilterPanelComponent } from './components/native-filter-panel/native-filter-panel.component';
+import { SqlLabViewComponent } from './components/sql-lab-view/sql-lab-view.component';
+import { WidgetPaletteComponent } from './components/widget-palette/widget-palette.component';
 import { BiDashboardStore } from './store/bi-dashboard.store';
 import { DragPayload, SavedWorkspacePayload } from './store/bi.model';
 import { DEFAULT_SECTIONS } from './store/sample-bi-data';
@@ -31,7 +31,7 @@ import { DEFAULT_SECTIONS } from './store/sample-bi-data';
     DatasetsViewComponent,
   ],
   templateUrl: './app.html',
-  styleUrl: './app.css',
+  styleUrl: './app.scss',
 })
 export class App implements OnInit {
   readonly store = inject(BiDashboardStore);

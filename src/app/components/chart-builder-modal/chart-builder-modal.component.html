@@ -1,0 +1,51 @@
+<div class="backdrop" (click)="close()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h2>Explore &amp; Create Chart</h2>
+      <button class="close-btn" (click)="close()">&times;</button>
+    </div>
+
+    <div class="form">
+      <div class="field">
+        <label>Chart Title</label>
+        <input type="text" [value]="title()" (input)="onTitle($event)" placeholder="e.g. Revenue by Category" />
+      </div>
+
+      <div class="field">
+        <label>Visualization Type</label>
+        <select [value]="variant()" (change)="onVariant($event)">
+          <option value="kpi">Big Number KPI</option>
+          <option value="bar-chart">Bar Chart</option>
+          <option value="line-chart">Time-Series Line</option>
+          <option value="donut-chart">Pie / Donut Share</option>
+          <option value="data-table">Data Table</option>
+        </select>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Metric</label>
+          <select [value]="metric()" (change)="onMetric($event)">
+            <option value="revenue">SUM(Revenue)</option>
+            <option value="orders">SUM(Orders)</option>
+            <option value="growth">AVG(Growth %)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Group By (Dimension)</label>
+          <select [value]="dimension()" (change)="onDimension($event)">
+            <option value="region">Region</option>
+            <option value="category">Category</option>
+            <option value="month">Month</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn" (click)="close()">Cancel</button>
+      <button class="btn primary" (click)="saveAndAdd()">Add to Dashboard</button>
+    </div>
+  </div>
+</div>

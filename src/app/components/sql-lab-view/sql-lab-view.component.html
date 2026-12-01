@@ -1,0 +1,66 @@
+<div class="sqllab-shell">
+  <aside class="schema-panel">
+    <h3>Database Schema</h3>
+    @for (ds of store.datasets(); track ds.id) {
+      <div class="table-box">
+        <div class="table-name">{{ ds.name }}</div>
+        <ul>
+          @for (col of ds.columns; track col.name) {
+            <li>
+              <span>{{ col.name }}</span>
+              <span class="type">{{ col.type }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </aside>
+
+  <section class="editor-panel">
+    <div class="editor-bar">
+      <h3>SQL Lab</h3>
+      <div class="btns">
+        <button class="btn primary" (click)="runQuery()">Run Query</button>
+        <button class="btn" [disabled]="!results().length" (click)="saveDataset()">
+          Save as Virtual Dataset
+        </button>
+      </div>
+    </div>
+
+    <textarea
+      class="sql-input"
+      rows="6"
+      [value]="sql()"
+      (input)="onSqlInput($event)"
+    ></textarea>
+
+    @if (statusMsg(); as msg) {
+      <div class="status-msg">{{ msg }}</div>
+    }
+
+    <div class="results-box">
+      @if (results().length) {
+        <table>
+          <thead>
+            <tr>
+              @for (col of resultCols(); track col) {
+                <th>{{ col }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of results(); track $index) {
+              <tr>
+                @for (col of resultCols(); track col) {
+                  <td>{{ row[col] }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="empty">Click "Run Query" to execute SQL against sales_records.</p>
+      }
+    </div>
+  </section>
+</div>

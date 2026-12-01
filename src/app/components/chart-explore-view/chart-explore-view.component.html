@@ -1,0 +1,63 @@
+<div class="explore-shell">
+  <aside class="query-panel">
+    <h2>Chart Builder</h2>
+
+    <div class="field">
+      <label>Dataset</label>
+      <select>
+        @for (ds of store.datasets(); track ds.id) {
+          <option [value]="ds.id">{{ ds.name }} ({{ ds.kind }})</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Chart Title</label>
+      <input type="text" [value]="title()" (input)="onTitle($event)" />
+    </div>
+
+    <div class="field">
+      <label>Visualization Type</label>
+      <select [value]="variant()" (change)="onVariant($event)">
+        <option value="kpi">Big Number KPI</option>
+        <option value="bar-chart">Bar Chart</option>
+        <option value="line-chart">Time-Series Line</option>
+        <option value="donut-chart">Pie / Donut Share</option>
+        <option value="data-table">Data Table</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Metric</label>
+      <select [value]="metric()" (change)="onMetric($event)">
+        <option value="revenue">SUM(revenue)</option>
+        <option value="orders">SUM(orders)</option>
+        <option value="growth">AVG(growthPct)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Dimension (Group By)</label>
+      <select [value]="dimension()" (change)="onDimension($event)">
+        <option value="region">region</option>
+        <option value="category">category</option>
+        <option value="month">month</option>
+      </select>
+    </div>
+
+    <button class="save-btn" (click)="addToDashboard()">
+      Save &amp; Add to Active Dashboard
+    </button>
+  </aside>
+
+  <section class="preview-panel">
+    <div class="preview-card">
+      <h3>{{ title() || 'Untitled Chart' }}</h3>
+      <app-bi-widget-renderer
+        [variant]="variant()"
+        [metric]="metric()"
+        [dimension]="dimension()"
+      />
+    </div>
+  </section>
+</div>

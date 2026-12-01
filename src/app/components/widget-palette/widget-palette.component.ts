@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
-import { BiDraggableDirective } from '../dnd';
-import { BiDashboardStore } from '../store/bi-dashboard.store';
-import { BiFilterState, BiWidgetVariant, DragPayload, LayoutNodeJson, LayoutProps } from '../store/bi.model';
-export type { DragPayload } from '../store/bi.model';
+import { BiDraggableDirective } from '../../dnd';
+import { BiDashboardStore } from '../../store/bi-dashboard.store';
+import { BiFilterState, BiWidgetVariant, DragPayload, LayoutNodeJson, LayoutProps } from '../../store/bi.model';
+export type { DragPayload } from '../../store/bi.model';
 
 interface PaletteBlock {
   id: string;
@@ -122,145 +122,8 @@ const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value
   selector: 'app-widget-palette',
   standalone: true,
   imports: [BiDraggableDirective],
-  template: `
-    <aside class="builder-palette">
-      <div class="tabs">
-        <button [class.active]="tab() === 'charts'" (click)="tab.set('charts')">Charts</button>
-        <button [class.active]="tab() === 'sections'" (click)="tab.set('sections')">Sections</button>
-        <button [class.active]="tab() === 'layout'" (click)="tab.set('layout')">Columns</button>
-      </div>
-
-      @if (tab() === 'charts') {
-        <button class="create-chart-btn" (click)="store.isChartModalOpen.set(true)">
-          + Create Chart
-        </button>
-
-        <div class="list">
-          @for (item of chartItems; track item.id) {
-            <div class="card" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
-              <span class="drag-handle" title="Drag to add">&#x283F;</span>
-              <div class="card-info">
-                <div class="title">{{ item.label }}</div>
-                <div class="desc">{{ item.desc }}</div>
-              </div>
-            </div>
-          }
-        </div>
-      } @else if (tab() === 'sections') {
-        <div class="subhead">Pre-Built Section Layouts</div>
-        <div class="list">
-          @for (item of sectionTemplates; track item.id) {
-            <div class="card is-sec" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
-              <span class="drag-handle" title="Drag section to dashboard">&#x283F;</span>
-              <div class="card-info">
-                <div class="title">{{ item.label }}</div>
-                <div class="desc">{{ item.desc }}</div>
-              </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <div class="list">
-          @for (item of layoutItems; track item.id) {
-            <div class="card is-col" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
-              <span class="drag-handle" title="Drag to add">&#x283F;</span>
-              <div class="card-info">
-                <div class="title">{{ item.label }}</div>
-                <div class="desc">{{ item.desc }}</div>
-              </div>
-            </div>
-          }
-        </div>
-      }
-
-      <div class="filter-presets">
-        <div class="subhead">Quick Filter Chips</div>
-        <div class="list">
-          @for (f of filterChips; track f.id) {
-            <div class="chip" [biDraggable]="toFilterPayload(f)" biDragHandleSelector=".drag-handle">
-              <span class="drag-handle" title="Drag to filter">&#x283F;</span>
-              <span>{{ f.label }}</span>
-            </div>
-          }
-        </div>
-      </div>
-    </aside>
-  `,
-  styles: `
-    .builder-palette {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #e2e8f0; }
-    .tabs button {
-      border: none;
-      background: transparent;
-      padding: 7px 4px;
-      font-weight: 600;
-      font-size: 0.78rem;
-      cursor: pointer;
-      color: #64748b;
-      border-bottom: 2px solid transparent;
-    }
-    .tabs button.active { color: #20a7c9; border-bottom-color: #20a7c9; }
-    .create-chart-btn {
-      width: 100%;
-      padding: 8px;
-      border: 1px solid #20a7c9;
-      background: #ecfeff;
-      color: #0e7490;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 0.84rem;
-      cursor: pointer;
-    }
-    .list { display: flex; flex-direction: column; gap: 8px; }
-    .card {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 10px;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid #20a7c9;
-      border-radius: 6px;
-      background: #f8fafc;
-      user-select: none;
-    }
-    .card.is-col { border-left-color: #7c3aed; background: #f5f3ff; }
-    .card.is-sec { border-left-color: #f59e0b; background: #fffbeb; }
-    .drag-handle {
-      cursor: grab;
-      color: #64748b;
-      font-size: 1rem;
-      line-height: 1;
-      padding: 2px 4px;
-      border-radius: 4px;
-      flex-shrink: 0;
-    }
-    .drag-handle:hover { background: #e2e8f0; color: #0f172a; }
-    .drag-handle:active { cursor: grabbing; }
-    .card-info { min-width: 0; }
-    .title { font-size: 0.84rem; font-weight: 600; }
-    .desc { font-size: 0.72rem; color: #64748b; }
-    .subhead { font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px; }
-    .chip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      border: 1px dashed #20a7c9;
-      background: #ecfeff;
-      color: #0e7490;
-      font-size: 0.76rem;
-      font-weight: 600;
-    }
-  `,
+  templateUrl: './widget-palette.component.html',
+  styleUrl: './widget-palette.component.scss',
 })
 export class WidgetPaletteComponent {
   readonly store = inject(BiDashboardStore);

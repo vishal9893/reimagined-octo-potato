@@ -1,0 +1,69 @@
+<div
+  class="tabs-bar"
+  role="tablist"
+  aria-label="Sections"
+  [class.sec-drop-ready]="isDraggingSection()"
+  biDropZone
+  [biDropAccept]="acceptSection"
+  (biDropped)="onSectionDrop($event)"
+>
+  @for (tab of store.tabs(); track tab.id) {
+    <div
+      class="tab-item"
+      role="tab"
+      [attr.aria-selected]="tab.id === store.activeSectionId()"
+      [class.active]="tab.id === store.activeSectionId()"
+    >
+      @if (editingId() === tab.id) {
+        <input
+          class="rename-input"
+          [value]="tab.title"
+          (blur)="finishRename(tab.id, $event)"
+          (keydown.enter)="finishRename(tab.id, $event)"
+          (keydown.escape)="editingId.set(null)"
+          autofocus
+        />
+      } @else {
+        <button
+          class="tab-label"
+          (click)="store.switchSectionTab(tab.id)"
+          (dblclick)="startRename(tab.id)"
+          title="Click to switch section, double-click to rename header"
+        >
+          {{ tab.title }}
+        </button>
+      }
+
+      @if (store.tabs().length > 1) {
+        <button
+          class="tab-close"
+          title="Delete section"
+          (click)="store.deleteSectionTab(tab.id)"
+        >
+          &times;
+        </button>
+      }
+    </div>
+  }
+
+  @if (isDraggingSection()) {
+    <div class="section-drop-pill">+ Drop Section Tab Here</div>
+  }
+
+  <div class="add-tab">
+    @if (isAdding()) {
+      <input
+        class="new-input"
+        [value]="newName()"
+        placeholder="Section header..."
+        (input)="onNewName($event)"
+        (keydown.enter)="createTab()"
+        (keydown.escape)="isAdding.set(false)"
+      />
+      <button class="add-confirm" (click)="createTab()">Add</button>
+      <button class="add-cancel" (click)="isAdding.set(false)">&times;</button>
+    } @else {
+      <button class="add-btn" (click)="isAdding.set(true)">+ New Section</button>
+    }
+  </div>
+</div>
