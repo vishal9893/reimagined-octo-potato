@@ -9,16 +9,10 @@
 
   @case ('kpi') {
     <div class="kpi-box">
-      @if (metric() === 'orders') {
-        <div class="kpi-value">{{ totalOrders() | number }}</div>
-        <div class="kpi-sub">Total Orders ({{ records().length }} periods)</div>
-      } @else if (metric() === 'growth') {
-        <div class="kpi-value positive">+{{ avgGrowth() | number:'1.1-1' }}%</div>
-        <div class="kpi-sub">Avg Period Growth</div>
-      } @else {
-        <div class="kpi-value">{{ totalRevenue() | currency:'USD':'symbol':'1.0-0' }}</div>
-        <div class="kpi-sub">Gross Revenue</div>
-      }
+      <div class="kpi-value" [style.color]="paletteColors()[0]">
+        {{ kpiSummary().formatted }}
+      </div>
+      <div class="kpi-sub">{{ kpiSummary().subtitle }}</div>
     </div>
   }
 
@@ -27,21 +21,15 @@
       @for (bar of dimensionBars(); track bar.label) {
         <div
           class="bar-row clickable"
-          [class.selected]="isCrossFiltered('region', bar.label)"
+          [class.selected]="isCrossFiltered(resolvedDimension(), bar.label)"
           title="Click to cross-filter dashboard"
-          (click)="onCrossFilter('region', bar.label)"
+          (click)="onCrossFilter(resolvedDimension(), bar.label)"
         >
           <span class="bar-label">{{ bar.label }}</span>
           <div class="bar-track">
-            <div class="bar-fill" [style.width.%]="bar.pct"></div>
+            <div class="bar-fill" [style.width.%]="bar.pct" [style.background]="paletteColors()[$index % paletteColors().length]"></div>
           </div>
-          <span class="bar-val">
-            @if (metric() === 'orders') {
-              {{ bar.value | number }}
-            } @else {
-              {{ bar.value | currency:'USD':'symbol':'1.0-0' }}
-            }
-          </span>
+          <span class="bar-val">{{ formatVal(bar.value) }}</span>
         </div>
       } @empty {
         <div class="no-data">No data for current filters</div>
@@ -49,18 +37,51 @@
     </div>
   }
 
+  @case ('stacked-bar') {
+    <div class="stacked-wrap">
+      <div class="legend-strip">
+        <span><i class="swatch" [style.background]="paletteColors()[0]"></i>{{ resolvedMetric() }}</span>
+        <span><i class="swatch" [style.background]="paletteColors()[1]"></i>{{ resolvedSecondaryMetric() }}</span>
+      </div>
+      <div class="columns-stage">
+        @for (item of stackedBars(); track item.label) {
+          <div
+            class="col-group clickable"
+            [class.selected]="isCrossFiltered(resolvedDimension(), item.label)"
+            title="Click to cross-filter"
+            (click)="onCrossFilter(resolvedDimension(), item.label)"
+          >
+            <div class="bars-pair">
+              <div class="v-bar" [style.height.%]="item.h1" [style.background]="paletteColors()[0]" [title]="formatVal(item.v1, resolvedMetric())"></div>
+              <div class="v-bar" [style.height.%]="item.h2" [style.background]="paletteColors()[1]" [title]="formatVal(item.v2, resolvedSecondaryMetric())"></div>
+            </div>
+            <span class="col-lbl">{{ item.label }}</span>
+            <span class="col-val">{{ formatVal(item.v1, resolvedMetric()) }}</span>
+          </div>
+        } @empty {
+          <div class="no-data">No data for current filters</div>
+        }
+      </div>
+    </div>
+  }
+
   @case ('line-chart') {
     <div class="line-wrap">
       @if (records().length > 1) {
         <svg viewBox="0 0 300 110" class="svg-chart">
-          <polyline fill="none" stroke="#20a7c9" stroke-width="3" [attr.points]="linePoints()" />
-          @for (pt of lineCoords(); track pt.label) {
-            <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="4" fill="#0e7490" />
+          <line x1="12" y1="22" x2="288" y2="22" class="grid-line" />
+          <line x1="12" y1="58" x2="288" y2="58" class="grid-line" />
+          <line x1="12" y1="94" x2="288" y2="94" class="grid-line" />
+          <polyline fill="none" [attr.stroke]="paletteColors()[0]" stroke-width="3" [attr.points]="linePoints()" />
+          @for (pt of lineCoords(); track pt.label + $index) {
+            <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="4" [attr.fill]="paletteColors()[1]">
+              <title>{{ pt.label }}: {{ formatVal(pt.value) }}</title>
+            </circle>
           }
         </svg>
         <div class="x-labels">
-          @for (r of records(); track r.id) {
-            <span>{{ r.month }}</span>
+          @for (pt of lineCoords(); track pt.label + $index) {
+            <span>{{ pt.label }}</span>
           }
         </div>
       } @else {
@@ -69,51 +90,314 @@
     </div>
   }
 
-  @case ('donut-chart') {
-    <div class="donut-wrap">
-      @for (slice of dimensionSlices(); track slice.label) {
-        <div
-          class="slice-row clickable"
-          [class.selected]="isCrossFiltered('category', slice.label)"
-          title="Click to cross-filter dashboard"
-          (click)="onCrossFilter('category', slice.label)"
-        >
-          <span class="dot" [style.background]="slice.color"></span>
-          <span class="slice-name">{{ slice.label }}</span>
-          <span class="slice-pct">{{ slice.pct | number:'1.0-0' }}%</span>
+  @case ('area-chart') {
+    <div class="line-wrap">
+      @if (records().length > 1) {
+        <svg viewBox="0 0 300 110" class="svg-chart">
+          <defs>
+            <linearGradient [attr.id]="areaGradId()" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" [attr.stop-color]="paletteColors()[0]" stop-opacity="0.38" />
+              <stop offset="100%" [attr.stop-color]="paletteColors()[0]" stop-opacity="0.03" />
+            </linearGradient>
+          </defs>
+          <line x1="12" y1="22" x2="288" y2="22" class="grid-line" />
+          <line x1="12" y1="58" x2="288" y2="58" class="grid-line" />
+          <path [attr.d]="areaPath()" [attr.fill]="'url(#' + areaGradId() + ')'" />
+          <polyline fill="none" [attr.stroke]="paletteColors()[0]" stroke-width="2.5" [attr.points]="linePoints()" />
+          @for (pt of lineCoords(); track pt.label + $index) {
+            <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="3.5" [attr.fill]="paletteColors()[1]">
+              <title>{{ pt.label }}: {{ formatVal(pt.value) }}</title>
+            </circle>
+          }
+        </svg>
+        <div class="x-labels">
+          @for (pt of lineCoords(); track pt.label + $index) {
+            <span>{{ pt.label }}</span>
+          }
         </div>
-      } @empty {
+      } @else {
+        <div class="no-data">Need at least 2 records for area chart</div>
+      }
+    </div>
+  }
+
+  @case ('donut-chart') {
+    <div class="donut-layout">
+      @if (dimensionSlices().length > 0) {
+        <svg viewBox="0 0 100 100" class="donut-svg">
+          <circle cx="50" cy="50" r="34" fill="none" stroke="var(--border-color)" stroke-width="14" />
+          @for (slice of dimensionSlices(); track slice.label) {
+            <circle
+              cx="50"
+              cy="50"
+              r="34"
+              fill="none"
+              [attr.stroke]="slice.color"
+              stroke-width="14"
+              [attr.stroke-dasharray]="slice.dashArray"
+              [attr.stroke-dashoffset]="slice.dashOffset"
+              transform="rotate(-90 50 50)"
+              class="clickable"
+              (click)="onCrossFilter(resolvedDimension(), slice.label)"
+            >
+              <title>{{ slice.label }}: {{ slice.pct | number:'1.0-0' }}%</title>
+            </circle>
+          }
+          <text x="50" y="53" text-anchor="middle" class="donut-center">{{ donutTotal() }}</text>
+        </svg>
+        <div class="donut-wrap">
+          @for (slice of dimensionSlices(); track slice.label) {
+            <div
+              class="slice-row clickable"
+              [class.selected]="isCrossFiltered(resolvedDimension(), slice.label)"
+              title="Click to cross-filter dashboard"
+              (click)="onCrossFilter(resolvedDimension(), slice.label)"
+            >
+              <span class="dot" [style.background]="slice.color"></span>
+              <span class="slice-name">{{ slice.label }}</span>
+              <span class="slice-pct">{{ slice.pct | number:'1.0-0' }}%</span>
+            </div>
+          }
+        </div>
+      } @else {
         <div class="no-data">No data</div>
       }
     </div>
   }
 
-  @case ('data-table') {
+  @case ('scatter-chart') {
+    <div class="scatter-wrap">
+      @if (scatterPoints().length > 0) {
+        <div class="legend-strip">
+          <span>X: {{ resolvedSecondaryMetric() }}</span>
+          <span>Y: {{ resolvedMetric() }}</span>
+        </div>
+        <svg viewBox="0 0 300 112" class="svg-chart">
+          <line x1="20" y1="98" x2="285" y2="98" class="axis-line" />
+          <line x1="20" y1="12" x2="20" y2="98" class="axis-line" />
+          @for (pt of scatterPoints(); track pt.id) {
+            <circle
+              [attr.cx]="pt.cx"
+              [attr.cy]="pt.cy"
+              r="6"
+              [attr.fill]="pt.color"
+              fill-opacity="0.82"
+              class="clickable"
+              [attr.stroke]="isCrossFiltered(resolvedDimension(), pt.label) ? 'var(--text-primary)' : 'none'"
+              stroke-width="2"
+              (click)="onCrossFilter(resolvedDimension(), pt.label)"
+            >
+              <title>{{ pt.label }} ({{ pt.month }}): {{ resolvedSecondaryMetric() }}={{ formatVal(pt.xv, resolvedSecondaryMetric()) }}, {{ resolvedMetric() }}={{ formatVal(pt.yv, resolvedMetric()) }}</title>
+            </circle>
+          }
+        </svg>
+      } @else {
+        <div class="no-data">No scatter points match current filters</div>
+      }
+    </div>
+  }
+
+  @case ('funnel-chart') {
+    <div class="funnel-wrap">
+      @for (stage of funnelStages(); track stage.label) {
+        <div
+          class="funnel-row clickable"
+          [class.selected]="isCrossFiltered(resolvedDimension(), stage.label)"
+          (click)="onCrossFilter(resolvedDimension(), stage.label)"
+        >
+          <span class="funnel-lbl">{{ stage.label }}</span>
+          <div class="funnel-track">
+            <div class="funnel-bar" [style.width.%]="stage.widthPct" [style.background]="stage.color">
+              <span>{{ formatVal(stage.value) }}</span>
+            </div>
+          </div>
+          <span class="funnel-pct">{{ stage.shareOfTop | number:'1.0-0' }}%</span>
+        </div>
+      } @empty {
+        <div class="no-data">No funnel stages</div>
+      }
+    </div>
+  }
+
+  @case ('heatmap') {
+    <div class="heatmap-wrap">
+      @if (heatmapMatrix().rows.length > 0) {
+        <table class="heatmap-table">
+          <thead>
+            <tr>
+              <th>{{ heatmapMatrix().rowDim }}</th>
+              @for (ck of heatmapMatrix().colKeys; track ck) {
+                <th class="num">{{ ck }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of heatmapMatrix().rows; track r.rowKey) {
+              <tr>
+                <td
+                  class="clickable fw"
+                  [class.selected]="isCrossFiltered(heatmapMatrix().rowDim, r.rowKey)"
+                  (click)="onCrossFilter(heatmapMatrix().rowDim, r.rowKey)"
+                >
+                  {{ r.rowKey }}
+                </td>
+                @for (cell of r.cells; track cell.colKey) {
+                  <td
+                    class="heat-cell num clickable"
+                    [style.background]="heatRgba(cell.intensity)"
+                    (click)="onCrossFilter(heatmapMatrix().colDim, cell.colKey)"
+                  >
+                    {{ cell.val ? formatVal(cell.val) : '-' }}
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="no-data">No heatmap data</div>
+      }
+    </div>
+  }
+
+  @case ('pivot-grid') {
+    <div class="table-wrap">
+      @if (pivotMatrix().rows.length > 0) {
+        <table>
+          <thead>
+            <tr>
+              <th>{{ pivotMatrix().rowDim }} \ {{ pivotMatrix().colDim }}</th>
+              @for (ck of pivotMatrix().colKeys; track ck) {
+                <th class="num">{{ ck }}</th>
+              }
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of pivotMatrix().rows; track r.rowKey) {
+              <tr>
+                <td
+                  class="clickable fw"
+                  [class.selected]="isCrossFiltered(pivotMatrix().rowDim, r.rowKey)"
+                  (click)="onCrossFilter(pivotMatrix().rowDim, r.rowKey)"
+                >
+                  {{ r.rowKey }}
+                </td>
+                @for (cell of r.cells; track cell.colKey) {
+                  <td class="num">{{ cell.val ? formatVal(cell.val) : '0' }}</td>
+                }
+                <td class="num fw">{{ formatVal(r.rowTotal) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="pivot-total-row">
+              <td>Total</td>
+              @for (tot of pivotMatrix().colTotals; track $index) {
+                <td class="num">{{ formatVal(tot) }}</td>
+              }
+              <td class="num">{{ formatVal(pivotMatrix().grandTotal) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      } @else {
+        <div class="no-data">No pivot data for current filters</div>
+      }
+    </div>
+  }
+
+  @case ('kpi-grid') {
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Month</th>
-            <th>Region</th>
-            <th>Category</th>
-            <th class="num">Orders</th>
-            <th class="num">Revenue</th>
+            <th>{{ scorecardRows().dim }}</th>
+            <th class="num">Rows</th>
+            <th class="num">{{ scorecardRows().m1 }}</th>
+            <th>Share</th>
+            <th class="num">{{ scorecardRows().m2 }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (row of visibleTableRows(); track row.id) {
-            <tr>
-              <td>{{ row.month }}</td>
-              <td>{{ row.region }}</td>
-              <td>{{ row.category }}</td>
-              <td class="num">{{ row.orders }}</td>
-              <td class="num">{{ row.revenue | currency:'USD':'symbol':'1.0-0' }}</td>
+          @for (r of scorecardRows().rows; track r.label) {
+            <tr
+              class="clickable"
+              [class.selected]="isCrossFiltered(scorecardRows().dim, r.label)"
+              (click)="onCrossFilter(scorecardRows().dim, r.label)"
+            >
+              <td class="fw">{{ r.label }}</td>
+              <td class="num">{{ r.count }}</td>
+              <td class="num">{{ formatVal(r.v1, scorecardRows().m1) }}</td>
+              <td>
+                <div class="mini-progress">
+                  <div class="mini-fill" [style.width.%]="r.pct" [style.background]="paletteColors()[2]"></div>
+                </div>
+              </td>
+              <td class="num">
+                <span
+                  class="score-pill"
+                  [style.background]="heatRgba(0.14)"
+                  [style.color]="paletteColors()[0]"
+                >
+                  {{ formatVal(r.v2, scorecardRows().m2) }}
+                </span>
+              </td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="no-data">No matching records</td></tr>
+            <tr><td colspan="5" class="no-data">No matching scorecard rows</td></tr>
           }
         </tbody>
       </table>
+    </div>
+  }
+
+  @case ('data-table') {
+    <div class="grid-toolbar">
+      <input
+        type="text"
+        class="grid-filter-input"
+        placeholder="Filter grid rows..."
+        [value]="gridSearch()"
+        (input)="gridSearch.set($any($event.target).value)"
+      />
+      <span class="grid-meta">{{ dataset().label ?? dataset().name }} ({{ filteredSortedTableRows().length }})</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            @for (col of tableColumns(); track col) {
+              <th class="sortable" (click)="toggleSort(col)">
+                {{ col }}
+                @if (sortCol() === col) {
+                  <span>{{ sortDir() === 'asc' ? '▲' : '▼' }}</span>
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visibleTableRows(); track row['id'] ?? $index) {
+            <tr
+              class="clickable"
+              [class.selected]="isCrossFiltered(resolvedDimension(), '' + row[resolvedDimension()])"
+              (click)="onTableRowClick(row)"
+            >
+              @for (col of tableColumns(); track col) {
+                <td [class.num]="typeof row[col] === 'number'">{{ formatCell(row[col], col) }}</td>
+              }
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="tableColumns().length" class="no-data">No matching records</td></tr>
+          }
+        </tbody>
+      </table>
+      @if (remainingRows() > 0) {
+        <div class="load-more-bar">
+          <span>Showing {{ visibleTableRows().length }} of {{ filteredSortedTableRows().length }}</span>
+          <button class="load-more-btn" (click)="loadMoreRows()">Load {{ remainingRows() }} more</button>
+        </div>
+      }
     </div>
   }
 }

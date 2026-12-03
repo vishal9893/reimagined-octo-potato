@@ -4,9 +4,9 @@
 
     <div class="field">
       <label>Dataset</label>
-      <select>
+      <select [value]="datasetId()" (change)="onDataset($event)">
         @for (ds of store.datasets(); track ds.id) {
-          <option [value]="ds.id">{{ ds.name }} ({{ ds.kind }})</option>
+          <option [value]="ds.id">{{ ds.label ?? ds.name }} ({{ ds.kind }})</option>
         }
       </select>
     </div>
@@ -19,29 +19,37 @@
     <div class="field">
       <label>Visualization Type</label>
       <select [value]="variant()" (change)="onVariant($event)">
-        <option value="kpi">Big Number KPI</option>
-        <option value="bar-chart">Bar Chart</option>
-        <option value="line-chart">Time-Series Line</option>
-        <option value="donut-chart">Pie / Donut Share</option>
-        <option value="data-table">Data Table</option>
+        @for (v of variants; track v.value) {
+          <option [value]="v.value">{{ v.label }}</option>
+        }
       </select>
     </div>
 
     <div class="field">
       <label>Metric</label>
       <select [value]="metric()" (change)="onMetric($event)">
-        <option value="revenue">SUM(revenue)</option>
-        <option value="orders">SUM(orders)</option>
-        <option value="growth">AVG(growthPct)</option>
+        @for (m of availableMetrics(); track m.name) {
+          <option [value]="m.name">{{ m.name }}</option>
+        }
       </select>
     </div>
 
     <div class="field">
       <label>Dimension (Group By)</label>
       <select [value]="dimension()" (change)="onDimension($event)">
-        <option value="region">region</option>
-        <option value="category">category</option>
-        <option value="month">month</option>
+        @for (d of availableDimensions(); track d.name) {
+          <option [value]="d.name">{{ d.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Color Palette</label>
+      <select [value]="colorPalette()" (change)="onPalette($event)">
+        <option value="">Use Dashboard Palette</option>
+        @for (p of palettes; track p.id) {
+          <option [value]="p.id">{{ p.name }}</option>
+        }
       </select>
     </div>
 
@@ -54,9 +62,11 @@
     <div class="preview-card">
       <h3>{{ title() || 'Untitled Chart' }}</h3>
       <app-bi-widget-renderer
+        [datasetId]="datasetId()"
         [variant]="variant()"
         [metric]="metric()"
         [dimension]="dimension()"
+        [colorPalette]="colorPalette() || undefined"
       />
     </div>
   </section>

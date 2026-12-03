@@ -50,6 +50,7 @@
 .span-badge { font-size: 0.72rem; font-weight: 700; color: var(--dnd-col-text); background: var(--filter-sec-bg); padding: 2px 6px; border-radius: 4px; }
 .height-badge { font-size: 0.72rem; font-weight: 700; color: var(--accent-strong); background: var(--dnd-widget-soft); padding: 2px 6px; border-radius: 4px; }
 .mini-btn { font-size: 0.75rem; padding: 2px 7px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-surface); cursor: pointer; }
+.palette-select { font-size: 0.72rem; padding: 2px 5px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-surface); color: var(--text-primary); max-width: 118px; }
 .mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .mini-btn.danger { color: var(--status-danger-text); border-color: var(--status-danger-border); }
 

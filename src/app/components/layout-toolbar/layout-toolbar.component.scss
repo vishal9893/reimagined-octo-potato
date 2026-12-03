@@ -31,3 +31,43 @@
 .badge { font-size: 0.76rem; padding: 3px 9px; border-radius: 999px; background: var(--bg-hover); }
 .badge.saving { background: var(--status-warning-bg); color: var(--status-warning-text); }
 .badge.saved { background: var(--status-success-bg); color: var(--status-success-text); }
+
+.palette-picker { position: relative; }
+.palette-btn { display: inline-flex; align-items: center; gap: 6px; }
+.swatches { display: inline-flex; align-items: center; gap: 2px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.caret { font-size: 0.7rem; opacity: 0.7; }
+.palette-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 220px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px;
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 900;
+}
+.palette-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: left;
+}
+.palette-opt:hover { background: var(--bg-hover); }
+.palette-opt.active { background: var(--bg-accent-soft); color: var(--accent-strong); }
+.p-name { flex: 1; }
+.p-check { font-weight: 800; }

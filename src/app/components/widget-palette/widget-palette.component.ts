@@ -26,7 +26,7 @@ const SECTION_TEMPLATES: PaletteBlock[] = [
     id: 'sec-exec',
     type: 'section',
     label: 'Executive KPI + Grid',
-    desc: '3 KPIs row + Chart & Grid row',
+    desc: '3 KPIs + Bar & Pivot Grid',
     layoutProps: { label: 'Executive Summary' },
     template: {
       type: 'section',
@@ -39,9 +39,9 @@ const SECTION_TEMPLATES: PaletteBlock[] = [
           id: 'r1',
           name: 'row',
           widgets: [
-            { type: 'column', id: 'c1', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w1', name: 'chart', layoutProps: { variant: 'kpi', metric: 'revenue', label: 'Total Revenue' } }] },
-            { type: 'column', id: 'c2', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w2', name: 'chart', layoutProps: { variant: 'kpi', metric: 'orders', label: 'Total Orders' } }] },
-            { type: 'column', id: 'c3', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w3', name: 'chart', layoutProps: { variant: 'kpi', metric: 'growth', label: 'Avg Growth %' } }] },
+            { type: 'column', id: 'c1', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w1', name: 'chart', layoutProps: { datasetId: 'ds-sales', variant: 'kpi', metric: 'revenue', label: 'Total Revenue' } }] },
+            { type: 'column', id: 'c2', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w2', name: 'chart', layoutProps: { datasetId: 'ds-sales', variant: 'kpi', metric: 'orders', label: 'Total Orders' } }] },
+            { type: 'column', id: 'c3', name: 'column', layoutProps: { columnWidth: 4 }, widgets: [{ type: 'chart', id: 'w3', name: 'chart', layoutProps: { datasetId: 'ds-sales', variant: 'kpi', metric: 'growth', label: 'Avg Growth %' } }] },
           ],
         },
         {
@@ -49,32 +49,64 @@ const SECTION_TEMPLATES: PaletteBlock[] = [
           id: 'r2',
           name: 'row',
           widgets: [
-            { type: 'column', id: 'c4', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'chart', id: 'w4', name: 'chart', layoutProps: { variant: 'bar-chart', dimension: 'region', metric: 'revenue', label: 'Revenue by Region' } }] },
-            { type: 'column', id: 'c5', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'grid', id: 'w5', name: 'grid', layoutProps: { widgetHeight: 6, variant: 'data-table', label: 'Sales Grid' } }] },
+            { type: 'column', id: 'c4', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'chart', id: 'w4', name: 'chart', layoutProps: { datasetId: 'ds-sales', variant: 'area-chart', dimension: 'month', metric: 'revenue', label: 'Revenue Area Trend' } }] },
+            { type: 'column', id: 'c5', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'grid', id: 'w5', name: 'grid', layoutProps: { datasetId: 'ds-sales', widgetHeight: 7, variant: 'pivot-grid', dimension: 'region', columnDimension: 'category', metric: 'revenue', label: 'Sales Pivot Grid' } }] },
           ],
         },
       ],
     },
   },
   {
-    id: 'sec-analytics',
+    id: 'sec-marketing',
     type: 'section',
-    label: 'Sales Analytics',
-    desc: 'Trend Line + Category Donut',
-    layoutProps: { label: 'Sales Analytics' },
+    label: 'Marketing Funnel & Spend',
+    desc: 'Funnel + Scatter + Campaigns Grid',
+    layoutProps: { label: 'Marketing Funnel' },
     template: {
       type: 'section',
-      id: 'sec-analytics',
+      id: 'sec-marketing',
       name: 'section',
       widgets: [
-        { type: 'header', id: 'hdr', name: 'header', value: 'Sales Analytics' },
+        { type: 'header', id: 'hdr', name: 'header', value: 'Marketing Funnel' },
         {
           type: 'row',
           id: 'r1',
           name: 'row',
           widgets: [
-            { type: 'column', id: 'c1', name: 'column', layoutProps: { columnWidth: 7 }, widgets: [{ type: 'chart', id: 'w1', name: 'chart', layoutProps: { variant: 'line-chart', metric: 'revenue', label: 'Monthly Revenue Trend' } }] },
-            { type: 'column', id: 'c2', name: 'column', layoutProps: { columnWidth: 5 }, widgets: [{ type: 'chart', id: 'w2', name: 'chart', layoutProps: { variant: 'donut-chart', dimension: 'category', label: 'Category Share' } }] },
+            { type: 'column', id: 'c1', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'chart', id: 'w1', name: 'chart', layoutProps: { datasetId: 'ds-marketing', variant: 'funnel-chart', dimension: 'channel', metric: 'leads', label: 'Lead Funnel by Channel' } }] },
+            { type: 'column', id: 'c2', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'chart', id: 'w2', name: 'chart', layoutProps: { datasetId: 'ds-marketing', variant: 'scatter-chart', dimension: 'channel', metric: 'leads', secondaryMetric: 'spend', label: 'Spend vs Leads' } }] },
+          ],
+        },
+        {
+          type: 'row',
+          id: 'r2',
+          name: 'row',
+          widgets: [
+            { type: 'column', id: 'c3', name: 'column', layoutProps: { columnWidth: 12 }, widgets: [{ type: 'grid', id: 'w3', name: 'grid', layoutProps: { datasetId: 'ds-marketing', widgetHeight: 7, variant: 'data-table', label: 'Marketing Campaigns Grid' } }] },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'sec-support',
+    type: 'section',
+    label: 'Support & SLA Operations',
+    desc: 'Heatmap + Stacked Bar + SLA Grid',
+    layoutProps: { label: 'Support & SLA' },
+    template: {
+      type: 'section',
+      id: 'sec-support',
+      name: 'section',
+      widgets: [
+        { type: 'header', id: 'hdr', name: 'header', value: 'Support & SLA' },
+        {
+          type: 'row',
+          id: 'r1',
+          name: 'row',
+          widgets: [
+            { type: 'column', id: 'c1', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'chart', id: 'w1', name: 'chart', layoutProps: { datasetId: 'ds-support', variant: 'stacked-bar', dimension: 'priority', metric: 'tickets', secondaryMetric: 'resolved', label: 'Tickets vs Resolved' } }] },
+            { type: 'column', id: 'c2', name: 'column', layoutProps: { columnWidth: 6 }, widgets: [{ type: 'chart', id: 'w2', name: 'chart', layoutProps: { datasetId: 'ds-support', variant: 'heatmap', dimension: 'region', columnDimension: 'category', metric: 'tickets', label: 'Tickets Heatmap' } }] },
           ],
         },
       ],
@@ -107,11 +139,19 @@ const SECTION_TEMPLATES: PaletteBlock[] = [
 ];
 
 const CHART_ITEMS: PaletteBlock[] = [
-  { id: 'kpi', type: 'chart', label: 'Big Number KPI', desc: 'Single metric summary', layoutProps: { columnWidth: 6, label: 'Total Revenue', variant: 'kpi' as BiWidgetVariant, metric: 'revenue' } },
-  { id: 'bar', type: 'chart', label: 'Bar Chart', desc: 'Compare by dimension', layoutProps: { columnWidth: 6, label: 'Revenue by Region', variant: 'bar-chart' as BiWidgetVariant, dimension: 'region' } },
-  { id: 'line', type: 'chart', label: 'Time-Series Line', desc: 'Monthly trend line', layoutProps: { columnWidth: 6, label: 'Revenue Trend', variant: 'line-chart' as BiWidgetVariant } },
-  { id: 'donut', type: 'chart', label: 'Pie / Donut', desc: 'Category share', layoutProps: { columnWidth: 6, label: 'Category Share', variant: 'donut-chart' as BiWidgetVariant, dimension: 'category' } },
-  { id: 'grid', type: 'grid', label: 'Data Grid Table', desc: 'Detailed records grid', layoutProps: { widgetHeight: 6, label: 'Sales Grid', variant: 'data-table' as BiWidgetVariant } },
+  { id: 'kpi', type: 'chart', label: 'Big Number KPI', desc: 'Single metric summary (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Total Revenue', variant: 'kpi' as BiWidgetVariant, metric: 'revenue' } },
+  { id: 'bar', type: 'chart', label: 'Bar Chart', desc: 'Compare by dimension (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Revenue by Region', variant: 'bar-chart' as BiWidgetVariant, dimension: 'region', metric: 'revenue' } },
+  { id: 'stacked', type: 'chart', label: 'Grouped Column Chart', desc: 'Compare 2 metrics (Support)', layoutProps: { columnWidth: 6, datasetId: 'ds-support', label: 'Tickets vs Resolved', variant: 'stacked-bar' as BiWidgetVariant, dimension: 'priority', metric: 'tickets', secondaryMetric: 'resolved' } },
+  { id: 'line', type: 'chart', label: 'Time-Series Line', desc: 'Monthly trend line (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Revenue Trend', variant: 'line-chart' as BiWidgetVariant, dimension: 'month', metric: 'revenue' } },
+  { id: 'area', type: 'chart', label: 'Area Trend Chart', desc: 'Filled trend curve (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Monthly Revenue Area', variant: 'area-chart' as BiWidgetVariant, dimension: 'month', metric: 'revenue' } },
+  { id: 'donut', type: 'chart', label: 'Donut Ring Chart', desc: 'Share breakdown (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Spend by Channel', variant: 'donut-chart' as BiWidgetVariant, dimension: 'channel', metric: 'spend' } },
+  { id: 'scatter', type: 'chart', label: 'Scatter / XY Plot', desc: 'Correlation plot (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Spend vs Leads', variant: 'scatter-chart' as BiWidgetVariant, dimension: 'channel', metric: 'leads', secondaryMetric: 'spend' } },
+  { id: 'funnel', type: 'chart', label: 'Conversion Funnel', desc: 'Ranked funnel (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Leads Funnel', variant: 'funnel-chart' as BiWidgetVariant, dimension: 'channel', metric: 'leads' } },
+  { id: 'heatmap', type: 'chart', label: 'Matrix Heatmap', desc: '2D intensity grid (Support)', layoutProps: { columnWidth: 6, datasetId: 'ds-support', label: 'Support Heatmap', variant: 'heatmap' as BiWidgetVariant, dimension: 'region', columnDimension: 'category', metric: 'tickets' } },
+  { id: 'grid-sales', type: 'grid', label: 'Sales Data Grid', desc: 'Sortable/filterable table (Sales)', layoutProps: { widgetHeight: 7, datasetId: 'ds-sales', label: 'Sales Grid', variant: 'data-table' as BiWidgetVariant } },
+  { id: 'grid-mkt', type: 'grid', label: 'Marketing Campaigns Grid', desc: 'Campaign spend & ROI (Marketing)', layoutProps: { widgetHeight: 7, datasetId: 'ds-marketing', label: 'Campaigns Grid', variant: 'data-table' as BiWidgetVariant } },
+  { id: 'pivot-grid', type: 'grid', label: 'Pivot Matrix Grid', desc: 'Cross-tab totals (Sales)', layoutProps: { widgetHeight: 7, datasetId: 'ds-sales', label: 'Region × Category Pivot', variant: 'pivot-grid' as BiWidgetVariant, dimension: 'region', columnDimension: 'category', metric: 'revenue' } },
+  { id: 'kpi-grid', type: 'grid', label: 'SLA Scorecard Grid', desc: 'Progress & CSAT grid (Support)', layoutProps: { widgetHeight: 7, datasetId: 'ds-support', label: 'SLA Scorecard Grid', variant: 'kpi-grid' as BiWidgetVariant, dimension: 'priority', metric: 'tickets', secondaryMetric: 'csatPct' } },
 ];
 
 const LAYOUT_ITEMS: PaletteBlock[] = [
@@ -124,6 +164,10 @@ const DEFAULT_FILTER_CHIPS: FilterPreset[] = [
   { id: 'f-30d', label: 'dateRange: 30d', key: 'dateRange', value: '30d' },
   { id: 'f-north', label: 'region: North', key: 'region', value: 'North' },
   { id: 'f-saas', label: 'category: SaaS', key: 'category', value: 'SaaS' },
+  { id: 'f-paid', label: 'channel: Paid Search', key: 'channel', value: 'Paid Search' },
+  { id: 'f-high', label: 'priority: High', key: 'priority', value: 'High' },
+  { id: 'f-aug', label: 'month: Aug', key: 'month', value: 'Aug' },
+  { id: 'f-min', label: 'minValue: 40000', key: 'minValue', value: '40000' },
 ];
 
 @Component({

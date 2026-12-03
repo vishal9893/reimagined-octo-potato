@@ -4,7 +4,10 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, EMPTY, filter, finalize, switchMap, tap } from 'rxjs';
 import {
   AppModuleView,
+  BI_COLOR_PALETTES,
   BiFilterState,
+  ColorPaletteId,
+  getPaletteColors,
   LayoutNodeJson,
   LayoutProps,
   NodeChangeEvent,
@@ -12,11 +15,12 @@ import {
   SavedWorkspacePayload,
 } from './bi.model';
 import { DatasetStore } from './dataset.store';
-import { FilterStore } from './filter.store';
+import { DEFAULT_FILTERS, FilterStore } from './filter.store';
 import { NodeTreeStore } from './node-tree.store';
 import { DEFAULT_SECTIONS } from './sample-bi-data';
 
 const STORAGE_KEY = 'angular21_superset_sections_v1';
+const PALETTE_STORAGE_KEY = 'angular21_superset_palette_v1';
 
 @Injectable({ providedIn: 'root' })
 export class BiDashboardStore {
@@ -30,6 +34,7 @@ export class BiDashboardStore {
 
   // UI state
   readonly activeModule = signal<AppModuleView>('dashboards');
+  readonly selectedExploreDatasetId = signal<string>('ds-sales');
   readonly isEditMode = signal(false);
   readonly isFilterPanelOpen = signal(true);
   readonly isChartModalOpen = signal(false);
@@ -37,6 +42,12 @@ export class BiDashboardStore {
     (typeof localStorage !== 'undefined' && localStorage.getItem('angular21_superset_theme') === 'dark')
       ? 'dark'
       : 'light'
+  );
+  readonly colorPalette = signal<ColorPaletteId>(
+    (typeof localStorage !== 'undefined' &&
+      BI_COLOR_PALETTES.some((p) => p.id === localStorage.getItem(PALETTE_STORAGE_KEY))
+      ? (localStorage.getItem(PALETTE_STORAGE_KEY) as ColorPaletteId)
+      : 'superset')
   );
 
   // Delegated Signals (zero breaking changes for components)
@@ -51,6 +62,7 @@ export class BiDashboardStore {
 
   readonly datasets = this.datasetStore.datasets;
   readonly filters = this.filterStore.filters;
+  readonly activeFilterCount = this.filterStore.activeFilterCount;
   readonly crossFilter = this.filterStore.crossFilter;
   readonly filteredRecords = this.filterStore.filteredRecords;
   readonly dashboardFilterChips = this.filterStore.dashboardFilterChips;
@@ -72,6 +84,7 @@ export class BiDashboardStore {
   constructor() {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', this.theme());
+      this.applyPaletteCssVars(this.colorPalette());
     }
     toObservable(this._lastChange)
       .pipe(
@@ -101,6 +114,7 @@ export class BiDashboardStore {
     return {
       sections: this.tree.exportToJson(),
       filters: { ...this.filterStore.filters() },
+      colorPalette: this.colorPalette(),
       dashboardFilterChips: this.filterStore.dashboardFilterChips(),
       sectionFilterChips: this.filterStore.sectionFilterChips(),
       widgetFilterChips: this.filterStore.widgetFilterChips(),
@@ -134,6 +148,25 @@ export class BiDashboardStore {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('angular21_superset_theme', next);
     }
+  }
+
+  setColorPalette(paletteId: ColorPaletteId) {
+    this.colorPalette.set(paletteId);
+    this.applyPaletteCssVars(paletteId);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(PALETTE_STORAGE_KEY, paletteId);
+    }
+    this._lastChange.set({ action: 'update', nodeId: 'palette', parentId: null });
+  }
+
+  private applyPaletteCssVars(paletteId: ColorPaletteId) {
+    if (typeof document === 'undefined') return;
+    const colors = getPaletteColors(paletteId);
+    const root = document.documentElement.style;
+    root.setProperty('--chart-1', colors[0]);
+    root.setProperty('--chart-2', colors[1]);
+    root.setProperty('--chart-3', colors[2]);
+    root.setProperty('--chart-4', colors[3]);
   }
 
   toggleEditMode() {
@@ -179,7 +212,7 @@ export class BiDashboardStore {
     this.datasetStore.saveVirtualDataset(name, sql, rows);
   }
 
-  toggleCrossFilter(dimension: 'region' | 'category', value: string) {
+  toggleCrossFilter(dimension: string, value: string) {
     this.filterStore.toggleCrossFilter(dimension, value);
   }
 
@@ -222,14 +255,22 @@ export class BiDashboardStore {
     return this.filterStore.getRecordsForWidget(widgetId);
   }
 
+  getDatasetRowsForWidget(datasetId?: string, widgetId?: string, metricOverride?: string) {
+    return this.filterStore.getDatasetRowsForWidget(datasetId, widgetId, metricOverride);
+  }
+
   // --- Section Tabs & Tree Operations ---
 
   initFromSections(
     sections: LayoutNodeJson[],
     filters?: BiFilterState,
-    scoped?: Pick<SavedWorkspacePayload, 'dashboardFilterChips' | 'sectionFilterChips' | 'widgetFilterChips'>
+    scoped?: Pick<SavedWorkspacePayload, 'colorPalette' | 'dashboardFilterChips' | 'sectionFilterChips' | 'widgetFilterChips'>
   ) {
     const list = sections.length ? sections : structuredClone(DEFAULT_SECTIONS);
+    if (scoped?.colorPalette && BI_COLOR_PALETTES.some((p) => p.id === scoped.colorPalette)) {
+      this.colorPalette.set(scoped.colorPalette);
+      this.applyPaletteCssVars(scoped.colorPalette);
+    }
     this.tree.resetHistory();
     this.filterStore.setAll(
       filters,
@@ -243,12 +284,7 @@ export class BiDashboardStore {
 
   resetToDefault() {
     localStorage.removeItem(STORAGE_KEY);
-    this.initFromSections(structuredClone(DEFAULT_SECTIONS), {
-      dateRange: 'all',
-      region: 'all',
-      category: 'all',
-      search: '',
-    });
+    this.initFromSections(structuredClone(DEFAULT_SECTIONS), { ...DEFAULT_FILTERS });
     this.isEditMode.set(false);
     this._lastSavedAt.set(null);
     this._saveError.set(null);

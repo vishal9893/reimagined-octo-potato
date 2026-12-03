@@ -1,5 +1,6 @@
-import { Component, inject, output } from '@angular/core';
+import { Component, computed, inject, output, signal } from '@angular/core';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
+import { BI_COLOR_PALETTES, ColorPaletteId } from '../../store/bi.model';
 
 @Component({
   selector: 'app-layout-toolbar',
@@ -11,4 +12,16 @@ export class LayoutToolbarComponent {
   readonly store = inject(BiDashboardStore);
   readonly toggleJson = output<void>();
   readonly saveClicked = output<void>();
+
+  readonly palettes = BI_COLOR_PALETTES;
+  readonly paletteMenuOpen = signal(false);
+
+  readonly activePalette = computed(
+    () => this.palettes.find((p) => p.id === this.store.colorPalette()) ?? this.palettes[0]
+  );
+
+  selectPalette(id: ColorPaletteId) {
+    this.store.setColorPalette(id);
+    this.paletteMenuOpen.set(false);
+  }
 }

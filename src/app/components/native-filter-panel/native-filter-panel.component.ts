@@ -1,7 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { BiDndService, BiDropZoneDirective } from '../../dnd';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
-import { DragPayload } from '../../store/bi.model';
+import { BiFilterState, DragPayload } from '../../store/bi.model';
 
 @Component({
   selector: 'app-native-filter-panel',
@@ -16,6 +16,15 @@ export class NativeFilterPanelComponent {
 
   readonly isFilterPayload = (p: DragPayload) => p.source === 'palette-filter';
 
+  readonly datasetMatchSummary = computed(() =>
+    this.store.datasets().map((ds) => ({
+      id: ds.id,
+      name: ds.label ?? ds.name,
+      matched: this.store.getDatasetRowsForWidget(ds.id).rows.length,
+      total: ds.rows.length,
+    }))
+  );
+
   isDraggingFilter(): boolean {
     return this.dnd.draggingPayload()?.source === 'palette-filter';
   }
@@ -26,8 +35,16 @@ export class NativeFilterPanelComponent {
     }
   }
 
-  onSelect(key: 'dateRange' | 'region' | 'category', event: Event) {
+  onSelect(
+    key: 'dateRange' | 'region' | 'category' | 'month' | 'channel' | 'priority',
+    event: Event
+  ) {
     this.store.updateFilter(key, (event.target as HTMLSelectElement).value as never);
+  }
+
+  onMinValue(event: Event) {
+    const val = Number((event.target as HTMLInputElement | HTMLSelectElement).value);
+    this.store.updateFilter('minValue', Number.isNaN(val) ? 0 : val);
   }
 
   onSearch(event: Event) {

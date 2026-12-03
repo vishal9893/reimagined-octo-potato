@@ -1,6 +1,11 @@
 <aside class="filter-panel">
   <div class="panel-head">
-    <h3>Filters</h3>
+    <h3>
+      Filters
+      @if (store.activeFilterCount() > 0) {
+        <span class="chip dash-chip">{{ store.activeFilterCount() }}</span>
+      }
+    </h3>
     <button class="clear-btn" (click)="store.resetFilters()">Clear all</button>
   </div>
 
@@ -118,6 +123,23 @@
     </div>
 
     <div class="field">
+      <label>Month</label>
+      <select [value]="store.filters().month" (change)="onSelect('month', $event)">
+        <option value="all">All Months</option>
+        <option value="Jan">Jan</option>
+        <option value="Feb">Feb</option>
+        <option value="Mar">Mar</option>
+        <option value="Apr">Apr</option>
+        <option value="May">May</option>
+        <option value="Jun">Jun</option>
+        <option value="Jul">Jul</option>
+        <option value="Aug">Aug</option>
+        <option value="Sep">Sep</option>
+        <option value="Oct">Oct</option>
+      </select>
+    </div>
+
+    <div class="field">
       <label>Region</label>
       <select [value]="store.filters().region" (change)="onSelect('region', $event)">
         <option value="all">All Regions</option>
@@ -140,17 +162,56 @@
     </div>
 
     <div class="field">
+      <label>Channel</label>
+      <select [value]="store.filters().channel" (change)="onSelect('channel', $event)">
+        <option value="all">All Channels</option>
+        <option value="Enterprise">Enterprise</option>
+        <option value="Self-Serve">Self-Serve</option>
+        <option value="Partner">Partner</option>
+        <option value="Paid Search">Paid Search</option>
+        <option value="Organic">Organic</option>
+        <option value="Social">Social</option>
+        <option value="Email">Email</option>
+        <option value="Events">Events</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Priority (Support)</label>
+      <select [value]="store.filters().priority" (change)="onSelect('priority', $event)">
+        <option value="all">All Priorities</option>
+        <option value="Critical">Critical</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Min Primary Metric</label>
+      <select [value]="store.filters().minValue" (change)="onMinValue($event)">
+        <option value="0">Any Value</option>
+        <option value="100">&ge; 100</option>
+        <option value="500">&ge; 500</option>
+        <option value="30000">&ge; 30,000</option>
+        <option value="50000">&ge; 50,000</option>
+      </select>
+    </div>
+
+    <div class="field">
       <label>Search</label>
       <input
         type="text"
         [value]="store.filters().search"
-        placeholder="Month, region..."
+        placeholder="Month, region, channel..."
         (input)="onSearch($event)"
       />
     </div>
   </div>
 
   <div class="summary">
-    <strong>{{ store.filteredRecords().length }}</strong> base records matched
+    @for (ds of datasetMatchSummary(); track ds.id) {
+      <div><strong>{{ ds.matched }}</strong>/{{ ds.total }} {{ ds.name }}</div>
+    }
   </div>
 </aside>

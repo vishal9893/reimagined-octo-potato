@@ -1,31 +1,19 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { BiDataset, SalesRecord } from './bi.model';
-import { SAMPLE_SALES_DATA } from './sample-bi-data';
+import { INITIAL_DATASETS, SAMPLE_SALES_DATA } from './sample-bi-data';
 
 @Injectable({ providedIn: 'root' })
 export class DatasetStore {
-  private readonly _datasets = signal<BiDataset[]>([
-    {
-      id: 'ds-sales',
-      name: 'sales_records',
-      kind: 'physical',
-      columns: [
-        { name: 'id', type: 'string' },
-        { name: 'month', type: 'string' },
-        { name: 'daysAgo', type: 'number' },
-        { name: 'region', type: 'string' },
-        { name: 'category', type: 'string' },
-        { name: 'revenue', type: 'number' },
-        { name: 'orders', type: 'number' },
-        { name: 'growthPct', type: 'number' },
-      ],
-      rows: SAMPLE_SALES_DATA.map((r) => ({ ...r })),
-    },
-  ]);
+  private readonly _datasets = signal<BiDataset[]>(INITIAL_DATASETS);
 
   readonly datasets = this._datasets.asReadonly();
   readonly rawRecords = signal<SalesRecord[]>(SAMPLE_SALES_DATA);
   readonly recordCount = computed(() => this.rawRecords().length);
+
+  getDatasetById(datasetId?: string): BiDataset {
+    const list = this._datasets();
+    return list.find((d) => d.id === datasetId) ?? list[0];
+  }
 
   saveVirtualDataset(name: string, sql: string, rows: Record<string, string | number>[]) {
     const cols = rows.length
@@ -35,13 +23,19 @@ export class DatasetStore {
         }))
       : [];
 
+    const firstNum = cols.find((c) => c.type === 'number')?.name ?? 'revenue';
+    const firstStr = cols.find((c) => c.type === 'string')?.name ?? 'region';
+
     this._datasets.update((list) => [
       ...list,
       {
         id: crypto.randomUUID(),
         name: name.trim() || `virtual_dataset_${list.length + 1}`,
+        label: name.trim() || `Virtual Dataset ${list.length + 1}`,
         kind: 'virtual',
         sql,
+        primaryMetric: firstNum,
+        defaultDimension: firstStr,
         columns: cols,
         rows,
       },

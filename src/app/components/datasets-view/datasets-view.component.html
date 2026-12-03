@@ -19,7 +19,7 @@
             <td>{{ ds.columns.length }}</td>
             <td>{{ ds.rows.length }}</td>
             <td>
-              <button class="btn" (click)="store.activeModule.set('charts')">
+              <button class="btn" (click)="store.selectedExploreDatasetId.set(ds.id); store.activeModule.set('charts')">
                 Create Chart
               </button>
             </td>

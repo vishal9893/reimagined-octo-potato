@@ -7,7 +7,7 @@ import {
   BiWidthResizeDirective,
 } from '../../dnd';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
-import { DragPayload, NodeType } from '../../store/bi.model';
+import { BI_COLOR_PALETTES, DragPayload, NodeType } from '../../store/bi.model';
 import { BiWidgetRendererComponent } from '../bi-widget-renderer/bi-widget-renderer.component';
 
 const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -34,6 +34,7 @@ export class LayoutNodeComponent {
   readonly resizeStateChange = output<{ active: boolean; colId: string; span: number }>();
 
   readonly gridColumns = GRID_COLUMNS;
+  readonly palettes = BI_COLOR_PALETTES;
   readonly isRowResizing = signal(false);
   readonly resizingColId = signal<string | null>(null);
   readonly previewColSpan = signal<number>(6);
@@ -162,5 +163,14 @@ export class LayoutNodeComponent {
 
   onLabelChange(id: string, event: Event) {
     this.store.updateLayoutProp(id, 'label', (event.target as HTMLInputElement).value);
+  }
+
+  onWidgetPaletteChange(id: string, event: Event) {
+    const val = (event.target as HTMLSelectElement).value;
+    if (!val) {
+      this.store.deleteLayoutProp(id, 'colorPalette');
+    } else {
+      this.store.updateLayoutProp(id, 'colorPalette', val);
+    }
   }
 }
