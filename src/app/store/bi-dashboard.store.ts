@@ -36,6 +36,7 @@ export class BiDashboardStore {
   readonly activeModule = signal<AppModuleView>('dashboards');
   readonly selectedExploreDatasetId = signal<string>('ds-sales');
   readonly isEditMode = signal(false);
+  readonly isPresentMode = signal(false);
   readonly isFilterPanelOpen = signal(true);
   readonly isChartModalOpen = signal(false);
   readonly theme = signal<'light' | 'dark'>(
@@ -171,8 +172,21 @@ export class BiDashboardStore {
 
   toggleEditMode() {
     this.isEditMode.update((v) => !v);
-    if (!this.isEditMode()) {
+    if (this.isEditMode()) {
+      this.isPresentMode.set(false);
+    } else {
       this.tree.selectedNodeId.set(null);
+    }
+  }
+
+  togglePresentMode() {
+    const next = !this.isPresentMode();
+    this.isPresentMode.set(next);
+    if (next) {
+      this.isEditMode.set(false);
+      this.isFilterPanelOpen.set(false);
+    } else {
+      this.isFilterPanelOpen.set(true);
     }
   }
 

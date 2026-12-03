@@ -7,18 +7,42 @@
 
   @if (tab() === 'charts') {
     <button class="create-chart-btn" (click)="store.isChartModalOpen.set(true)">
-      + Create Chart
+      + Custom Chart Builder
     </button>
 
+    <input
+      type="text"
+      class="palette-search"
+      placeholder="Search charts &amp; grids..."
+      [value]="paletteSearch()"
+      (input)="paletteSearch.set($any($event.target).value)"
+    />
+
+    <div class="ds-pills">
+      <button [class.active]="datasetFilter() === 'all'" (click)="datasetFilter.set('all')">All</button>
+      <button [class.active]="datasetFilter() === 'ds-sales'" (click)="datasetFilter.set('ds-sales')">Sales</button>
+      <button [class.active]="datasetFilter() === 'ds-marketing'" (click)="datasetFilter.set('ds-marketing')">Mktg</button>
+      <button [class.active]="datasetFilter() === 'ds-support'" (click)="datasetFilter.set('ds-support')">Support</button>
+    </div>
+
     <div class="list">
-      @for (item of chartItems; track item.id) {
-        <div class="card" [biDraggable]="toNodePayload(item)">
-          <span class="drag-handle" title="Drag to add">&#x283F;</span>
+      @for (item of filteredChartItems(); track item.id) {
+        <div class="card" [class.is-grid]="item.type === 'grid'" [biDraggable]="toNodePayload(item)">
+          <span class="type-icon" title="Drag to canvas">{{ item.icon ?? '◈' }}</span>
           <div class="card-info">
             <div class="title">{{ item.label }}</div>
             <div class="desc">{{ item.desc }}</div>
           </div>
+          <button
+            class="quick-add-btn"
+            title="Click to add directly to dashboard"
+            (click)="quickAddBlock(item, $event)"
+          >
+            +
+          </button>
         </div>
+      } @empty {
+        <div class="empty-palette">No matching charts or grids</div>
       }
     </div>
   } @else if (tab() === 'sections') {
@@ -31,6 +55,13 @@
             <div class="title">{{ item.label }}</div>
             <div class="desc">{{ item.desc }}</div>
           </div>
+          <button
+            class="quick-add-btn"
+            title="Add section tab"
+            (click)="quickAddBlock(item, $event)"
+          >
+            +
+          </button>
         </div>
       }
     </div>

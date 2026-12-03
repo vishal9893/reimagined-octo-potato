@@ -43,8 +43,66 @@
   user-select: none;
   cursor: grab;
 }
+.card.is-grid { border-left-color: var(--chart-2); }
 .card.is-col { border-left-color: var(--dnd-col-accent); background: var(--filter-sec-soft); }
 .card.is-sec { border-left-color: var(--status-warning-border); background: var(--status-warning-soft); }
+.palette-search {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 0.78rem;
+}
+.ds-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.ds-pills button {
+  padding: 4px 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.ds-pills button.active {
+  background: var(--bg-accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.type-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent-strong);
+  flex-shrink: 0;
+}
+.card-info { flex: 1; min-width: 0; }
+.quick-add-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--accent-strong);
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.quick-add-btn:hover { background: var(--accent); color: var(--text-inverse); border-color: var(--accent); }
+.empty-palette { font-size: 0.76rem; color: var(--text-placeholder); text-align: center; padding: 12px 4px; }
 .drag-handle {
   cursor: grab;
   color: var(--text-muted);

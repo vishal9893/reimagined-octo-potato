@@ -10,6 +10,13 @@
       }
 
       <main class="canvas-col">
+        @if (store.isEditMode()) {
+          <div class="studio-guide">
+            <span class="guide-badge">Studio Edit Mode</span>
+            <span>Drag widgets or click <strong>+</strong> from the left palette &middot; Drop filter chips on Dashboard, Section, or Cards &middot; Drag edges to resize</span>
+          </div>
+        }
+
         @if (isDraggingFilter()) {
           <div
             class="scoped-filter-drop dash-drop"
@@ -72,6 +79,46 @@
           <div class="cross-filter-banner">
             <span>Cross-filter active: <strong>{{ cf.dimension }} = {{ cf.value }}</strong></span>
             <button (click)="store.crossFilter.set(null)">Clear &times;</button>
+          </div>
+        }
+
+        @if (
+          store.filters().dateRange !== 'all' ||
+          store.filters().region !== 'all' ||
+          store.filters().category !== 'all' ||
+          store.filters().month !== 'all' ||
+          store.filters().channel !== 'all' ||
+          store.filters().priority !== 'all' ||
+          store.filters().minValue > 0 ||
+          store.filters().search
+        ) {
+          <div class="inline-filter-bar global-bar">
+            <span class="bar-label">Global Filters:</span>
+            @if (store.filters().dateRange !== 'all') {
+              <span class="inline-chip dash">range: {{ store.filters().dateRange }} <button class="inline-chip-del" (click)="store.updateFilter('dateRange', 'all')">&times;</button></span>
+            }
+            @if (store.filters().month !== 'all') {
+              <span class="inline-chip dash">month: {{ store.filters().month }} <button class="inline-chip-del" (click)="store.updateFilter('month', 'all')">&times;</button></span>
+            }
+            @if (store.filters().region !== 'all') {
+              <span class="inline-chip dash">region: {{ store.filters().region }} <button class="inline-chip-del" (click)="store.updateFilter('region', 'all')">&times;</button></span>
+            }
+            @if (store.filters().category !== 'all') {
+              <span class="inline-chip dash">category: {{ store.filters().category }} <button class="inline-chip-del" (click)="store.updateFilter('category', 'all')">&times;</button></span>
+            }
+            @if (store.filters().channel !== 'all') {
+              <span class="inline-chip dash">channel: {{ store.filters().channel }} <button class="inline-chip-del" (click)="store.updateFilter('channel', 'all')">&times;</button></span>
+            }
+            @if (store.filters().priority !== 'all') {
+              <span class="inline-chip dash">priority: {{ store.filters().priority }} <button class="inline-chip-del" (click)="store.updateFilter('priority', 'all')">&times;</button></span>
+            }
+            @if (store.filters().minValue > 0) {
+              <span class="inline-chip dash">min: {{ store.filters().minValue }} <button class="inline-chip-del" (click)="store.updateFilter('minValue', 0)">&times;</button></span>
+            }
+            @if (store.filters().search) {
+              <span class="inline-chip dash">search: "{{ store.filters().search }}" <button class="inline-chip-del" (click)="store.updateFilter('search', '')">&times;</button></span>
+            }
+            <button class="clear-inline-btn" (click)="store.resetFilters()">Reset All</button>
           </div>
         }
 

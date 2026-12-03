@@ -1,6 +1,9 @@
 <header class="superset-header">
   <div class="left">
-    <span class="brand">Apache Superset BI</span>
+    <span class="brand">
+      <span class="brand-mark">&#9670;</span>
+      Superset BI <span class="brand-tag">Studio</span>
+    </span>
 
     <nav class="main-nav">
       <button [class.active]="store.activeModule() === 'dashboards'" (click)="store.activeModule.set('dashboards')">
@@ -78,6 +81,15 @@
 
       <button class="btn save-btn" title="Save &amp; show full JSON" (click)="saveClicked.emit()">
         Save
+      </button>
+
+      <button
+        class="btn"
+        [class.mode-active]="store.isPresentMode()"
+        title="Toggle full-canvas Presentation Mode"
+        (click)="store.togglePresentMode()"
+      >
+        {{ store.isPresentMode() ? 'Exit Present' : 'Present' }}
       </button>
 
       <button

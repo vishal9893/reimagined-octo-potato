@@ -13,13 +13,18 @@
   position: relative;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
+  border-radius: 10px;
   padding: 14px;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  box-shadow: 0 1px 2px var(--shadow-card);
+  box-shadow: var(--shadow-card);
+}
+.node-chart:hover, .node-grid:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
 }
 .node-chart.fixed-height, .node-grid.fixed-height { flex: 0 0 auto; }
 .node-chart.editing, .node-grid.editing { border-color: var(--dnd-widget-border); }
@@ -44,6 +49,20 @@
 .drag-handle:hover { background: var(--border-color); color: var(--text-primary); }
 .drag-handle:active { cursor: grabbing; }
 .chart-title { font-size: 0.9rem; font-weight: 700; color: var(--text-primary); }
+.ds-pill {
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.view-actions { opacity: 0.45; transition: opacity 0.18s ease; }
+.node-chart:hover .view-actions, .node-grid:hover .view-actions { opacity: 1; }
+.ghost-btn { font-size: 0.7rem; color: var(--text-secondary); }
+.ghost-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
 .type-pill { font-size: 0.68rem; text-transform: uppercase; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--border-color); }
 .label-input { border: 1px solid var(--border-strong); border-radius: 4px; padding: 3px 6px; font-size: 0.84rem; width: 100%; min-width: 0; flex: 1; }
 .node-actions { display: flex; align-items: center; gap: 4px; }

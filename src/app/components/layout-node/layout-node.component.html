@@ -27,8 +27,21 @@
             }
           } @else {
             <span class="chart-title">{{ n.layoutProps.label ?? n.id }}</span>
+            <span class="ds-pill">{{ datasetLabel(n.layoutProps.datasetId) }}</span>
           }
         </div>
+
+        @if (!store.isEditMode() && isWidget(n.type)) {
+          <div class="node-actions view-actions">
+            <button
+              class="mini-btn ghost-btn"
+              title="Export filtered rows to CSV"
+              (click)="exportWidgetCsv(n.id, n.layoutProps.datasetId, n.layoutProps.label)"
+            >
+              &#8595; CSV
+            </button>
+          </div>
+        }
 
         @if (store.isEditMode()) {
           <div class="node-actions">
@@ -57,6 +70,16 @@
               <span class="span-badge">{{ activePreviewSpan(n.layoutProps.columnWidth) }}/12</span>
             }
             @if (isWidget(n.type)) {
+              <select
+                class="palette-select"
+                title="Switch visualization type"
+                [value]="n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart')"
+                (change)="onWidgetVariantChange(n.id, $event)"
+              >
+                @for (v of variants; track v.value) {
+                  <option [value]="v.value">{{ v.label }}</option>
+                }
+              </select>
               <select
                 class="palette-select"
                 title="Widget color palette"

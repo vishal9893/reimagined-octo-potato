@@ -7,7 +7,7 @@ import {
   BiWidthResizeDirective,
 } from '../../dnd';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
-import { BI_COLOR_PALETTES, DragPayload, NodeType } from '../../store/bi.model';
+import { BI_COLOR_PALETTES, BI_WIDGET_VARIANTS, DragPayload, NodeType } from '../../store/bi.model';
 import { BiWidgetRendererComponent } from '../bi-widget-renderer/bi-widget-renderer.component';
 
 const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -35,6 +35,7 @@ export class LayoutNodeComponent {
 
   readonly gridColumns = GRID_COLUMNS;
   readonly palettes = BI_COLOR_PALETTES;
+  readonly variants = BI_WIDGET_VARIANTS;
   readonly isRowResizing = signal(false);
   readonly resizingColId = signal<string | null>(null);
   readonly previewColSpan = signal<number>(6);
@@ -172,5 +173,39 @@ export class LayoutNodeComponent {
     } else {
       this.store.updateLayoutProp(id, 'colorPalette', val);
     }
+  }
+
+  onWidgetVariantChange(id: string, event: Event) {
+    const val = (event.target as HTMLSelectElement).value;
+    if (val) {
+      this.store.updateLayoutProp(id, 'variant', val);
+    }
+  }
+
+  datasetLabel(datasetId?: unknown): string {
+    const ds = this.store.datasetStore.getDatasetById(
+      typeof datasetId === 'string' ? datasetId : undefined
+    );
+    return ds.label ?? ds.name;
+  }
+
+  exportWidgetCsv(widgetId: string, datasetId?: unknown, title?: unknown) {
+    const { dataset, rows } = this.store.getDatasetRowsForWidget(
+      typeof datasetId === 'string' ? datasetId : undefined,
+      widgetId
+    );
+    const cols = dataset.columns.map((c) => c.name);
+    const header = cols.join(',');
+    const lines = rows.map((r) =>
+      cols.map((c) => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(',')
+    );
+    const csv = [header, ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${String(title || dataset.name).toLowerCase().replace(/\s+/g, '-')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 }
