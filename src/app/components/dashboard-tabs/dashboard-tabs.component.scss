@@ -1,12 +1,12 @@
-.tabs-bar.sec-drop-ready { background: #fffbeb; border-bottom-color: #f59e0b; }
-.tabs-bar.bi-drop-over { background: #fef3c7; }
+.tabs-bar.sec-drop-ready { background: var(--status-warning-soft); border-bottom-color: var(--status-warning-border); }
+.tabs-bar.bi-drop-over { background: var(--status-warning-bg); }
 .section-drop-pill {
   padding: 6px 12px;
   margin-bottom: 4px;
-  border: 2px dashed #f59e0b;
+  border: 2px dashed var(--status-warning-border);
   border-radius: 6px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -15,25 +15,25 @@
   align-items: flex-end;
   gap: 4px;
   padding: 0 16px;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--border-color);
   margin-bottom: 14px;
   overflow-x: auto;
 }
 .tab-item {
   display: flex;
   align-items: center;
-  background: #e2e8f0;
-  border: 1px solid #cbd5e1;
+  background: var(--border-color);
+  border: 1px solid var(--border-strong);
   border-bottom: none;
   border-radius: 8px 8px 0 0;
   margin-bottom: -2px;
-  transition: background 0.15s ease;
+  transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
 }
 .tab-item.active {
-  background: #ffffff;
-  border-color: #cbd5e1;
-  border-top: 3px solid #20a7c9;
-  border-bottom: 2px solid #ffffff;
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  border-top: 3px solid var(--accent);
+  border-bottom: 2px solid var(--bg-surface);
 }
 .tab-label {
   border: none;
@@ -41,34 +41,34 @@
   padding: 9px 14px;
   font-size: 0.86rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
 }
-.tab-item.active .tab-label { color: #0f172a; }
+.tab-item.active .tab-label { color: var(--text-primary); }
 .tab-close {
   border: none;
   background: transparent;
   padding: 6px 10px 6px 2px;
   cursor: pointer;
-  color: #94a3b8;
+  color: var(--text-placeholder);
   font-size: 1rem;
   line-height: 1;
 }
-.tab-close:hover { color: #dc2626; }
+.tab-close:hover { color: var(--status-danger-hover); }
 .rename-input, .new-input {
   margin: 5px 8px;
   padding: 4px 8px;
-  border: 1px solid #20a7c9;
+  border: 1px solid var(--accent);
   border-radius: 4px;
   font-size: 0.84rem;
   width: 150px;
 }
 .add-tab { display: flex; align-items: center; gap: 4px; padding-bottom: 4px; margin-left: 4px; }
 .add-btn {
-  border: 1px dashed #94a3b8;
+  border: 1px dashed var(--text-placeholder);
   background: transparent;
-  color: #475569;
+  color: var(--text-secondary);
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 0.82rem;
@@ -76,15 +76,30 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.add-btn:hover { border-color: #20a7c9; color: #0e7490; background: #ecfeff; }
+.add-btn:hover { border-color: var(--accent); color: var(--accent-strong); background: var(--bg-accent-soft); }
 .add-confirm {
   padding: 5px 10px;
   border: none;
   border-radius: 4px;
-  background: #20a7c9;
-  color: #fff;
+  background: var(--accent);
+  color: var(--text-inverse);
   font-weight: 600;
   font-size: 0.8rem;
   cursor: pointer;
 }
-.add-cancel { border: none; background: transparent; color: #64748b; cursor: pointer; font-size: 1rem; }
+.add-cancel { border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 1rem; }
+
+.tabs-bar {
+  transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+}
+.section-drop-pill {
+  animation: smoothPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+.tabs-bar.bi-drop-over .section-drop-pill {
+  transform: scale(1.03);
+}
+@keyframes smoothPop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

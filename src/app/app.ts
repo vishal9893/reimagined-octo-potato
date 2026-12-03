@@ -39,7 +39,7 @@ export class App implements OnInit {
   readonly showJson = signal(false);
   readonly copiedMsg = signal(false);
 
-  readonly acceptNodeOnRoot = (p: DragPayload) => p.source !== 'palette-filter';
+  readonly acceptNodeOnRoot = (p: DragPayload) => p.source !== 'palette-filter' && p.type !== 'section';
   readonly acceptFilterOnly = (p: DragPayload) => p.source === 'palette-filter';
 
   isDraggingFilter(): boolean {
@@ -59,7 +59,7 @@ export class App implements OnInit {
 
   showRowInsertSlots(): boolean {
     const p = this.dnd.draggingPayload();
-    return !!p && p.source !== 'palette-filter';
+    return !!p && p.source !== 'palette-filter' && p.type !== 'section';
   }
 
   ngOnInit() {
@@ -74,15 +74,6 @@ export class App implements OnInit {
 
   onRowInsertDrop(payload: DragPayload, targetIndex: number) {
     if (payload.source === 'palette-filter') return;
-
-    if (payload.type === 'section' && payload.source === 'palette-node') {
-      if (payload.template) {
-        this.store.addSectionFromTemplate(payload.template);
-      } else {
-        this.store.createSectionTab(String(payload.layoutProps?.label ?? ''));
-      }
-      return;
-    }
 
     if (payload.type === 'row' && payload.source === 'canvas') {
       this.store.moveNode(payload.nodeId, null, targetIndex);

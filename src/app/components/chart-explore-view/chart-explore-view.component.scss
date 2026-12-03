@@ -5,8 +5,8 @@
   padding: 0 16px 24px;
 }
 .query-panel {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 16px;
   display: flex;
@@ -15,21 +15,21 @@
 }
 h2 { margin: 0 0 4px; font-size: 1rem; }
 .field { display: flex; flex-direction: column; gap: 4px; }
-label { font-size: 0.78rem; font-weight: 600; color: #475569; }
-input, select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; }
+label { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); }
+input, select { padding: 8px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 0.85rem; }
 .save-btn {
   margin-top: 8px;
   padding: 10px;
   border: none;
   border-radius: 6px;
-  background: #20a7c9;
-  color: #fff;
+  background: var(--accent);
+  color: var(--text-inverse);
   font-weight: 700;
   cursor: pointer;
 }
 .preview-panel {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 20px;
 }

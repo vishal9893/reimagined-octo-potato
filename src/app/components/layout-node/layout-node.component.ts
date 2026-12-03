@@ -123,7 +123,9 @@ export class LayoutNodeComponent {
   }
 
   toPx(widgetHeight?: number): number {
-    return widgetHeight ? Number(widgetHeight) * HEIGHT_UNIT_PX : 0;
+    if (!widgetHeight) return 0;
+    const val = Number(widgetHeight);
+    return val > 30 ? val : val * HEIGHT_UNIT_PX;
   }
 
   onHeightPreview(evt: { active: boolean; heightPx: number }) {
@@ -132,8 +134,7 @@ export class LayoutNodeComponent {
   }
 
   onHeightCommit(widgetId: string, heightPx: number) {
-    const units = Math.max(2, Math.round(heightPx / HEIGHT_UNIT_PX));
-    this.store.updateLayoutProp(widgetId, 'widgetHeight', units);
+    this.store.updateLayoutProp(widgetId, 'widgetHeight', Math.round(heightPx));
   }
 
   activePreviewSpan(savedSpan?: number): number {
@@ -141,7 +142,9 @@ export class LayoutNodeComponent {
   }
 
   activeHeightPx(widgetHeight?: number): number | null {
-    return this.previewHeightPx() ?? (widgetHeight ? Number(widgetHeight) * HEIGHT_UNIT_PX : null);
+    const preview = this.previewHeightPx();
+    if (preview !== null) return preview;
+    return widgetHeight ? this.toPx(widgetHeight) : null;
   }
 
   getColSpan(colId: string, savedSpan?: number): number {

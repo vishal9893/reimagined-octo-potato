@@ -75,7 +75,7 @@ export class BiWidgetRendererComponent {
 
   readonly dimensionSlices = computed(() => {
     const dim = this.dimension() as 'region' | 'category' | 'month';
-    const colors = ['#20a7c9', '#7c3aed', '#059669', '#f59e0b'];
+    const colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'];
     const totals = new Map<string, number>();
     let grand = 0;
     for (const r of this.records()) {

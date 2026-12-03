@@ -1,13 +1,13 @@
 .builder-palette {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #e2e8f0; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border-color); }
 .tabs button {
   border: none;
   background: transparent;
@@ -15,16 +15,16 @@
   font-weight: 600;
   font-size: 0.78rem;
   cursor: pointer;
-  color: #64748b;
+  color: var(--text-muted);
   border-bottom: 2px solid transparent;
 }
-.tabs button.active { color: #20a7c9; border-bottom-color: #20a7c9; }
+.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
 .create-chart-btn {
   width: 100%;
   padding: 8px;
-  border: 1px solid #20a7c9;
-  background: #ecfeff;
-  color: #0e7490;
+  border: 1px solid var(--accent);
+  background: var(--bg-accent-soft);
+  color: var(--accent-strong);
   border-radius: 6px;
   font-weight: 600;
   font-size: 0.84rem;
@@ -36,38 +36,47 @@
   align-items: center;
   gap: 8px;
   padding: 9px 10px;
-  border: 1px solid #cbd5e1;
-  border-left: 4px solid #20a7c9;
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--accent);
   border-radius: 6px;
-  background: #f8fafc;
+  background: var(--bg-subtle);
   user-select: none;
+  cursor: grab;
 }
-.card.is-col { border-left-color: #7c3aed; background: #f5f3ff; }
-.card.is-sec { border-left-color: #f59e0b; background: #fffbeb; }
+.card.is-col { border-left-color: var(--dnd-col-accent); background: var(--filter-sec-soft); }
+.card.is-sec { border-left-color: var(--status-warning-border); background: var(--status-warning-soft); }
 .drag-handle {
   cursor: grab;
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 1rem;
   line-height: 1;
   padding: 2px 4px;
   border-radius: 4px;
   flex-shrink: 0;
 }
-.drag-handle:hover { background: #e2e8f0; color: #0f172a; }
+.drag-handle:hover { background: var(--border-color); color: var(--text-primary); }
 .drag-handle:active { cursor: grabbing; }
 .card-info { min-width: 0; }
 .title { font-size: 0.84rem; font-weight: 600; }
-.desc { font-size: 0.72rem; color: #64748b; }
-.subhead { font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px; }
+.desc { font-size: 0.72rem; color: var(--text-muted); }
+.subhead { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 2px; }
 .chip {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1px dashed #20a7c9;
-  background: #ecfeff;
-  color: #0e7490;
+  border: 1px dashed var(--accent);
+  background: var(--bg-accent-soft);
+  color: var(--accent-strong);
   font-size: 0.76rem;
   font-weight: 600;
+}
+
+.card, .chip {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:hover, .chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
 }

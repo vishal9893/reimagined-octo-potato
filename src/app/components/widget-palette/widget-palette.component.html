@@ -12,7 +12,7 @@
 
     <div class="list">
       @for (item of chartItems; track item.id) {
-        <div class="card" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
+        <div class="card" [biDraggable]="toNodePayload(item)">
           <span class="drag-handle" title="Drag to add">&#x283F;</span>
           <div class="card-info">
             <div class="title">{{ item.label }}</div>
@@ -25,7 +25,7 @@
     <div class="subhead">Pre-Built Section Layouts</div>
     <div class="list">
       @for (item of sectionTemplates; track item.id) {
-        <div class="card is-sec" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
+        <div class="card is-sec" [biDraggable]="toNodePayload(item)">
           <span class="drag-handle" title="Drag section to dashboard">&#x283F;</span>
           <div class="card-info">
             <div class="title">{{ item.label }}</div>
@@ -37,7 +37,7 @@
   } @else {
     <div class="list">
       @for (item of layoutItems; track item.id) {
-        <div class="card is-col" [biDraggable]="toNodePayload(item)" biDragHandleSelector=".drag-handle">
+        <div class="card is-col" [biDraggable]="toNodePayload(item)">
           <span class="drag-handle" title="Drag to add">&#x283F;</span>
           <div class="card-info">
             <div class="title">{{ item.label }}</div>
@@ -52,7 +52,7 @@
     <div class="subhead">Quick Filter Chips</div>
     <div class="list">
       @for (f of filterChips; track f.id) {
-        <div class="chip" [biDraggable]="toFilterPayload(f)" biDragHandleSelector=".drag-handle">
+        <div class="chip" [biDraggable]="toFilterPayload(f)">
           <span class="drag-handle" title="Drag to filter">&#x283F;</span>
           <span>{{ f.label }}</span>
         </div>

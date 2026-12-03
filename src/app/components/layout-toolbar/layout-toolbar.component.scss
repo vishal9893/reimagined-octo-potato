@@ -5,12 +5,12 @@
   flex-wrap: wrap;
   gap: 10px;
   padding: 10px 16px;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
   margin-bottom: 10px;
 }
 .left, .right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.brand { font-weight: 800; color: #20a7c9; font-size: 1rem; margin-right: 6px; }
+.brand { font-weight: 800; color: var(--accent); font-size: 1rem; margin-right: 6px; }
 .main-nav { display: flex; gap: 4px; margin-right: 8px; }
 .main-nav button {
   border: none;
@@ -18,16 +18,16 @@
   padding: 6px 10px;
   font-weight: 600;
   font-size: 0.84rem;
-  color: #475569;
+  color: var(--text-secondary);
   border-bottom: 2px solid transparent;
   cursor: pointer;
 }
-.main-nav button.active { color: #20a7c9; border-bottom-color: #20a7c9; }
-.btn { padding: 6px 10px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
+.main-nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+.btn { padding: 6px 10px; border: 1px solid var(--border-strong); background: var(--bg-surface); border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.save-btn { background: #0f766e; border-color: #0f766e; color: #fff; }
-.mode-btn { border-color: #20a7c9; color: #0e7490; }
-.mode-btn.active { background: #20a7c9; color: #fff; }
-.badge { font-size: 0.76rem; padding: 3px 9px; border-radius: 999px; background: #f1f5f9; }
-.badge.saving { background: #fef3c7; color: #92400e; }
-.badge.saved { background: #dcfce7; color: #166534; }
+.save-btn { background: var(--save-bg); border-color: var(--save-bg); color: var(--text-inverse); }
+.mode-btn { border-color: var(--accent); color: var(--accent-strong); }
+.mode-btn.active { background: var(--accent); color: var(--text-inverse); }
+.badge { font-size: 0.76rem; padding: 3px 9px; border-radius: 999px; background: var(--bg-hover); }
+.badge.saving { background: var(--status-warning-bg); color: var(--status-warning-text); }
+.badge.saved { background: var(--status-success-bg); color: var(--status-success-text); }

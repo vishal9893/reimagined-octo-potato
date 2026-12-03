@@ -21,6 +21,15 @@ export class BiDropZoneDirective<T = unknown> {
     return this.isOver();
   }
 
+  @HostListener('dragenter', ['$event'])
+  onDragEnter(event: DragEvent) {
+    if (this.biDropDisabled()) return;
+    const payload = this.dnd.draggingPayload();
+    if (payload === null || !this.biDropAccept()(payload)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   @HostListener('dragover', ['$event'])
   onDragOver(event: DragEvent) {
     if (this.biDropDisabled()) return;

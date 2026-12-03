@@ -102,7 +102,7 @@
           }
         </div>
 
-        @if (store.activeRowIds().length === 0 && (store.isEditMode() || dnd.draggingPayload())) {
+        @if (store.activeRowIds().length === 0 && (store.isEditMode() || showRowInsertSlots())) {
           <div
             class="canvas-drop-footer"
             biDropZone

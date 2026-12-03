@@ -18,8 +18,11 @@
     </nav>
   </div>
 
+  <div class="right">
+    <button class="btn theme-btn" title="Toggle Dark / Light theme" (click)="store.toggleTheme()">
+      {{ store.theme() === 'dark' ? '☀ Light' : '☾ Dark' }}
+    </button>
   @if (store.activeModule() === 'dashboards') {
-    <div class="right">
       <button class="btn" (click)="store.isFilterPanelOpen.set(!store.isFilterPanelOpen())">
         {{ store.isFilterPanelOpen() ? 'Hide Filters' : 'Filters' }}
       </button>
@@ -52,6 +55,6 @@
       } @else if (store.lastSavedAt(); as savedAt) {
         <span class="badge saved">Saved {{ savedAt }}</span>
       }
-    </div>
   }
+  </div>
 </header>

@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Centralized Theme Token Library (Light & Dark)
+   Edit colors here once — changes reflect everywhere across the app.
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces */
+  --bg-app: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-hover: #f1f5f9;
+  --bg-pill: #e2e8f0;
+  --bg-code: #0f172a;
+  --bg-backdrop: rgba(15, 23, 42, 0.5);
+
+  /* Typography */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-placeholder: #94a3b8;
+  --text-inverse: #ffffff;
+  --text-code: #e2e8f0;
+
+  /* Borders */
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Brand & Accent */
+  --accent: #20a7c9;
+  --accent-strong: #0e7490;
+  --bg-accent-soft: #ecfeff;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --save-bg: #0f766e;
+
+  /* Semantic Status Colors */
+  --status-success-bg: #dcfce7;
+  --status-success-text: #166534;
+  --status-success-accent: #059669;
+  --status-success-soft: #ecfdf5;
+
+  --status-warning-bg: #fef3c7;
+  --status-warning-text: #92400e;
+  --status-warning-soft: #fffbeb;
+  --status-warning-border: #f59e0b;
+
+  --status-danger-text: #b91c1c;
+  --status-danger-bg: #fee2e2;
+  --status-danger-strong: #991b1b;
+  --status-danger-border: #fecaca;
+  --status-danger-hover: #dc2626;
+
+  /* Scoped Filters & Drag-and-Drop */
+  --filter-dash-bg: #dbeafe;
+  --filter-dash-text: #1e40af;
+  --filter-dash-surface: #eff6ff;
+  --filter-dash-border: #bfdbfe;
+
+  --filter-sec-bg: #ede9fe;
+  --filter-sec-text: #5b21b6;
+  --filter-sec-soft: #f5f3ff;
+  --filter-sec-border: #ddd6fe;
+
+  --dnd-col-accent: #7c3aed;
+  --dnd-col-text: #6d28d9;
+  --dnd-col-border: #c4b5fd;
+  --dnd-col-grip: #a78bfa;
+  --dnd-col-soft: rgba(124, 58, 237, 0.14);
+  --bg-col-edit: #faf5ff;
+
+  --dnd-widget-border: #67e8f9;
+  --dnd-widget-soft: #cffafe;
+  --dnd-drop-bg: #f0f9ff;
+  --dnd-drop-border: #38bdf8;
+  --dnd-drop-text: #0369a1;
+  --dnd-drop-active-bg: #bae6fd;
+  --dnd-drop-active-border: #0284c7;
+  --dnd-root-active-bg: #e0f2fe;
+  --dnd-grid-bg: rgba(32, 167, 201, 0.09);
+  --dnd-grid-border: rgba(32, 167, 201, 0.55);
+
+  /* Charts Palette */
+  --chart-1: #20a7c9;
+  --chart-2: #7c3aed;
+  --chart-3: #059669;
+  --chart-4: #f59e0b;
+
+  /* Shadows */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-modal: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+:root[data-theme='dark'] {
+  --bg-app: #0b1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1e293b;
+  --bg-hover: #263348;
+  --bg-pill: #334155;
+  --bg-code: #020617;
+  --bg-backdrop: rgba(0, 0, 0, 0.7);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-placeholder: #64748b;
+  --text-inverse: #ffffff;
+  --text-code: #e2e8f0;
+
+  --border-color: #1f2937;
+  --border-strong: #334155;
+
+  --accent: #38bdf8;
+  --accent-strong: #7dd3fc;
+  --bg-accent-soft: #083344;
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --save-bg: #0d9488;
+
+  --status-success-bg: #064e3b;
+  --status-success-text: #6ee7b7;
+  --status-success-accent: #34d399;
+  --status-success-soft: #022c22;
+
+  --status-warning-bg: #451a03;
+  --status-warning-text: #fcd34d;
+  --status-warning-soft: #271506;
+  --status-warning-border: #d97706;
+
+  --status-danger-text: #fca5a5;
+  --status-danger-bg: #450a0a;
+  --status-danger-strong: #fecaca;
+  --status-danger-border: #7f1d1d;
+  --status-danger-hover: #f87171;
+
+  --filter-dash-bg: #1e3a8a;
+  --filter-dash-text: #bfdbfe;
+  --filter-dash-surface: #172554;
+  --filter-dash-border: #1d4ed8;
+
+  --filter-sec-bg: #3b0764;
+  --filter-sec-text: #ddd6fe;
+  --filter-sec-soft: #2e1065;
+  --filter-sec-border: #5b21b6;
+
+  --dnd-col-accent: #a78bfa;
+  --dnd-col-text: #c4b5fd;
+  --dnd-col-border: #5b21b6;
+  --dnd-col-grip: #8b5cf6;
+  --dnd-col-soft: rgba(139, 92, 246, 0.2);
+  --bg-col-edit: #1e1b4b;
+
+  --dnd-widget-border: #0891b2;
+  --dnd-widget-soft: #164e63;
+  --dnd-drop-bg: #0c4a6e;
+  --dnd-drop-border: #0284c7;
+  --dnd-drop-text: #7dd3fc;
+  --dnd-drop-active-bg: #075985;
+  --dnd-drop-active-border: #38bdf8;
+  --dnd-root-active-bg: #0c4a6e;
+  --dnd-grid-bg: rgba(56, 189, 248, 0.12);
+  --dnd-grid-border: rgba(56, 189, 248, 0.5);
+
+  --chart-1: #38bdf8;
+  --chart-2: #a78bfa;
+  --chart-3: #34d399;
+  --chart-4: #fbbf24;
+
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 20px 40px rgba(0, 0, 0, 0.65);
+}

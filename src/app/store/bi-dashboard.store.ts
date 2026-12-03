@@ -33,6 +33,11 @@ export class BiDashboardStore {
   readonly isEditMode = signal(false);
   readonly isFilterPanelOpen = signal(true);
   readonly isChartModalOpen = signal(false);
+  readonly theme = signal<'light' | 'dark'>(
+    (typeof localStorage !== 'undefined' && localStorage.getItem('angular21_superset_theme') === 'dark')
+      ? 'dark'
+      : 'light'
+  );
 
   // Delegated Signals (zero breaking changes for components)
   readonly sectionIds = this.tree.sectionIds;
@@ -65,6 +70,9 @@ export class BiDashboardStore {
   readonly saveError = this._saveError.asReadonly();
 
   constructor() {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', this.theme());
+    }
     toObservable(this._lastChange)
       .pipe(
         filter((e): e is NodeChangeEvent => e !== null),
@@ -115,6 +123,17 @@ export class BiDashboardStore {
       )
       .subscribe();
     return payload;
+  }
+
+  toggleTheme() {
+    const next = this.theme() === 'light' ? 'dark' : 'light';
+    this.theme.set(next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', next);
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('angular21_superset_theme', next);
+    }
   }
 
   toggleEditMode() {
