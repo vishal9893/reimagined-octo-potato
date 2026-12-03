@@ -1,12 +1,58 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+app-layout-toolbar {
+  flex-shrink: 0;
+}
+
+app-chart-explore-view,
+app-sql-lab-view,
+app-datasets-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .studio-shell {
+  flex: 1;
+  min-height: 0;
   display: flex;
   gap: 14px;
-  padding: 0 16px 24px;
-  align-items: flex-start;
+  padding: 0 16px 14px;
+  align-items: stretch;
+  overflow: hidden;
 }
-.left-col { width: 230px; flex-shrink: 0; }
-.canvas-col { flex: 1; min-width: 0; min-height: 70vh; }
-.right-col { width: 240px; flex-shrink: 0; }
+.left-col,
+.canvas-col,
+.right-col,
+.json-panel {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.left-col::-webkit-scrollbar,
+.canvas-col::-webkit-scrollbar,
+.right-col::-webkit-scrollbar,
+.json-panel::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.left-col::-webkit-scrollbar-thumb,
+.canvas-col::-webkit-scrollbar-thumb,
+.right-col::-webkit-scrollbar-thumb,
+.json-panel::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.left-col { width: 245px; flex-shrink: 0; padding-right: 4px; }
+.canvas-col { flex: 1; min-width: 0; padding-right: 4px; padding-bottom: 16px; }
+.right-col { width: 255px; flex-shrink: 0; padding-right: 4px; }
 .canvas-drop-footer {
   margin-top: 12px;
   padding: 20px;
@@ -24,8 +70,6 @@
   color: var(--text-code);
   padding: 14px;
   border-radius: 8px;
-  overflow: auto;
-  max-height: 82vh;
 }
 .json-panel h3 { margin-top: 0; font-size: 0.9rem; color: var(--text-placeholder); }
 .json-panel pre { margin: 0; font-size: 0.78rem; }
@@ -38,8 +82,14 @@
   color: var(--text-muted);
 }
 @media (max-width: 960px) {
-  .studio-shell { flex-direction: column; }
-  .left-col, .right-col, .json-panel { width: 100%; }
+  :host { height: auto; overflow: visible; }
+  .studio-shell { flex-direction: column; overflow: visible; }
+  .left-col, .canvas-col, .right-col, .json-panel {
+    width: 100%;
+    height: auto;
+    overflow-y: visible;
+    padding-right: 0;
+  }
 }
 
 .canvas-drop-footer.active { background: var(--dnd-root-active-bg); border-color: var(--dnd-drop-active-border); color: var(--dnd-drop-text); font-weight: 700; }
