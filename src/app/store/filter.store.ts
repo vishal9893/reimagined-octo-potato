@@ -14,6 +14,72 @@ export const DEFAULT_FILTERS: BiFilterState = {
   search: '',
 };
 
+function toMaxDays(range: string): number {
+  return range === '7d' ? 7 : range === '30d' ? 30 : range === '90d' ? 90 : Infinity;
+}
+
+export function matchesGlobalAndCross(
+  r: BiDataRow,
+  f: BiFilterState,
+  metricKey: string,
+  cf: { dimension: string; value: string } | null
+): boolean {
+  const maxDays = toMaxDays(f.dateRange);
+  if (typeof r['daysAgo'] === 'number' && r['daysAgo'] > maxDays) return false;
+  if (f.region !== 'all' && 'region' in r && String(r['region']) !== f.region) return false;
+  if (f.category !== 'all' && 'category' in r && String(r['category']) !== f.category) return false;
+  if (f.month !== 'all' && 'month' in r && String(r['month']) !== f.month) return false;
+  if (f.channel !== 'all' && 'channel' in r && String(r['channel']) !== f.channel) return false;
+  if (f.priority !== 'all' && 'priority' in r && String(r['priority']) !== f.priority) return false;
+  if (Number(f.minValue) > 0 && typeof r[metricKey] === 'number' && Number(r[metricKey]) < Number(f.minValue)) {
+    return false;
+  }
+  if (cf && cf.dimension in r && String(r[cf.dimension]) !== cf.value) return false;
+
+  const query = f.search.trim().toLowerCase();
+  if (query) {
+    const matched = Object.values(r).some((v) => String(v).toLowerCase().includes(query));
+    if (!matched) return false;
+  }
+  return true;
+}
+
+export function matchesFilterChips(r: BiDataRow, chips: ScopedFilterChip[], metricKey: string): boolean {
+  return chips.every((chip) => {
+    if (chip.key === 'dateRange') {
+      if (typeof r['daysAgo'] !== 'number') return true;
+      return r['daysAgo'] <= toMaxDays(chip.value);
+    }
+    if (chip.key === 'minValue') {
+      const min = Number(chip.value);
+      if (Number.isNaN(min) || typeof r[metricKey] !== 'number') return true;
+      return Number(r[metricKey]) >= min;
+    }
+    if (chip.key === 'search') {
+      const q = chip.value.toLowerCase();
+      return Object.values(r).some((v) => String(v).toLowerCase().includes(q));
+    }
+    if (chip.key in r) {
+      return String(r[chip.key]).toLowerCase() === chip.value.toLowerCase();
+    }
+    return true;
+  });
+}
+
+export function filterDatasetRows(
+  rows: BiDataRow[],
+  filters: BiFilterState,
+  metricKey: string,
+  crossFilter: { dimension: string; value: string } | null,
+  chips: ScopedFilterChip[]
+): BiDataRow[] {
+  return rows.filter(
+    (r) =>
+      matchesGlobalAndCross(r, filters, metricKey, crossFilter) &&
+      (!chips.length || matchesFilterChips(r, chips, metricKey))
+  );
+}
+
 @Injectable({ providedIn: 'root' })
 export class FilterStore {
   private readonly datasetStore = inject(DatasetStore);
@@ -71,7 +137,7 @@ export class FilterStore {
     const cf = this.crossFilter();
     return this.datasetStore
       .rawRecords()
-      .filter((r) => this.matchesGlobalAndCross(r as unknown as BiDataRow, f, 'revenue', cf));
+      .filter((r) => matchesGlobalAndCross(r as unknown as BiDataRow, f, 'revenue', cf));
   });
 
   toggleCrossFilter(dimension: string, value: string) {
@@ -180,7 +246,7 @@ export class FilterStore {
     const base = this.filteredRecords();
     const allChips = this.collectChips(widgetId);
     if (!allChips.length) return base;
-    return base.filter((r) => this.matchesChips(r as unknown as BiDataRow, allChips, 'revenue'));
+    return base.filter((r) => matchesFilterChips(r as unknown as BiDataRow, allChips, 'revenue'));
   }
 
   getDatasetRowsForWidget(
@@ -193,15 +259,8 @@ export class FilterStore {
       metricOverride && dataset.columns.some((c) => c.name === metricOverride)
         ? metricOverride
         : dataset.primaryMetric ?? dataset.columns.find((c) => c.type === 'number')?.name ?? 'revenue';
-    const f = this._filters();
-    const cf = this.crossFilter();
     const allChips = this.collectChips(widgetId);
-
-    const rows = dataset.rows.filter(
-      (r) =>
-        this.matchesGlobalAndCross(r, f, metricKey, cf) &&
-        (!allChips.length || this.matchesChips(r, allChips, metricKey))
-    );
+    const rows = filterDatasetRows(dataset.rows, this._filters(), metricKey, this.crossFilter(), allChips);
     return { dataset, rows };
   }
 
@@ -210,57 +269,5 @@ export class FilterStore {
     const secChips = this._sectionFilterChips()[this.treeStore.activeSectionId()] ?? [];
     const widChips = widgetId ? this._widgetFilterChips()[widgetId] ?? [] : [];
     return [...dashChips, ...secChips, ...widChips];
-  }
-
-  private toMaxDays(range: string): number {
-    return range === '7d' ? 7 : range === '30d' ? 30 : range === '90d' ? 90 : Infinity;
-  }
-
-  private matchesGlobalAndCross(
-    r: BiDataRow,
-    f: BiFilterState,
-    metricKey: string,
-    cf: { dimension: string; value: string } | null
-  ): boolean {
-    const maxDays = this.toMaxDays(f.dateRange);
-    if (typeof r['daysAgo'] === 'number' && r['daysAgo'] > maxDays) return false;
-    if (f.region !== 'all' && 'region' in r && String(r['region']) !== f.region) return false;
-    if (f.category !== 'all' && 'category' in r && String(r['category']) !== f.category) return false;
-    if (f.month !== 'all' && 'month' in r && String(r['month']) !== f.month) return false;
-    if (f.channel !== 'all' && 'channel' in r && String(r['channel']) !== f.channel) return false;
-    if (f.priority !== 'all' && 'priority' in r && String(r['priority']) !== f.priority) return false;
-    if (Number(f.minValue) > 0 && typeof r[metricKey] === 'number' && Number(r[metricKey]) < Number(f.minValue)) {
-      return false;
-    }
-    if (cf && cf.dimension in r && String(r[cf.dimension]) !== cf.value) return false;
-
-    const query = f.search.trim().toLowerCase();
-    if (query) {
-      const matched = Object.values(r).some((v) => String(v).toLowerCase().includes(query));
-      if (!matched) return false;
-    }
-    return true;
-  }
-
-  private matchesChips(r: BiDataRow, chips: ScopedFilterChip[], metricKey: string): boolean {
-    return chips.every((chip) => {
-      if (chip.key === 'dateRange') {
-        if (typeof r['daysAgo'] !== 'number') return true;
-        return r['daysAgo'] <= this.toMaxDays(chip.value);
-      }
-      if (chip.key === 'minValue') {
-        const min = Number(chip.value);
-        if (Number.isNaN(min) || typeof r[metricKey] !== 'number') return true;
-        return Number(r[metricKey]) >= min;
-      }
-      if (chip.key === 'search') {
-        const q = chip.value.toLowerCase();
-        return Object.values(r).some((v) => String(v).toLowerCase().includes(q));
-      }
-      if (chip.key in r) {
-        return String(r[chip.key]).toLowerCase() === chip.value.toLowerCase();
-      }
-      return true;
-    });
   }
 }

@@ -83,6 +83,10 @@
         Save
       </button>
 
+      <button class="btn publish-btn" title="Publish current JSON and open /publish view" (click)="publishDashboard()">
+        Publish &rarr;
+      </button>
+
       <button
         class="btn"
         [class.mode-active]="store.isPresentMode()"

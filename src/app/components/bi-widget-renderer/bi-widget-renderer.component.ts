@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
-import { getPaletteColors, hexToRgba } from '../../store/bi.model';
+import { BiDataRow, getPaletteColors, hexToRgba } from '../../store/bi.model';
 
 const AVG_METRICS = new Set(['growthPct', 'growth', 'roiPct', 'csatPct', 'avgHours']);
 const CURRENCY_METRICS = new Set(['revenue', 'spend']);
@@ -26,6 +26,9 @@ export class BiWidgetRendererComponent {
   readonly columnDimension = input<string>('category');
   readonly colorPalette = input<string | undefined>(undefined);
   readonly text = input<string>('');
+  readonly externalRows = input<BiDataRow[] | undefined>(undefined);
+  readonly externalCrossFilter = input<{ dimension: string; value: string } | null | undefined>(undefined);
+  readonly crossFilterToggle = output<{ dimension: string; value: string }>();
 
   readonly paletteColors = computed(() =>
     getPaletteColors(this.colorPalette() || this.store.colorPalette())
@@ -76,9 +79,11 @@ export class BiWidgetRendererComponent {
     return alt?.name ?? 'category';
   });
 
-  readonly records = computed(
-    () => this.store.getDatasetRowsForWidget(this.datasetId(), this.widgetId(), this.resolvedMetric()).rows
-  );
+  readonly records = computed(() => {
+    const ext = this.externalRows();
+    if (ext !== undefined) return ext;
+    return this.store.getDatasetRowsForWidget(this.datasetId(), this.widgetId(), this.resolvedMetric()).rows;
+  });
 
   readonly tableColumns = computed(() =>
     this.dataset()
@@ -129,6 +134,10 @@ export class BiWidgetRendererComponent {
   }
 
   onCrossFilter(dim: string, value: string) {
+    if (this.externalRows() !== undefined) {
+      this.crossFilterToggle.emit({ dimension: dim, value });
+      return;
+    }
     this.store.toggleCrossFilter(dim, value);
   }
 
@@ -141,7 +150,7 @@ export class BiWidgetRendererComponent {
   }
 
   isCrossFiltered(dim: string, value: string): boolean {
-    const cf = this.store.crossFilter();
+    const cf = this.externalRows() !== undefined ? this.externalCrossFilter() : this.store.crossFilter();
     return cf?.dimension === dim && cf.value === value;
   }
 

@@ -1,0 +1,280 @@
+<header class="pub-header">
+  <div class="pub-left">
+    <a class="back-link" routerLink="/">&larr; Back to Studio</a>
+    <span class="pub-brand">&#9670; Superset BI</span>
+    <span class="pub-badge">Published View</span>
+    @if (publishStore.publishedAt(); as ts) {
+      <span class="pub-time">Updated {{ ts }}</span>
+    }
+  </div>
+
+  <div class="pub-right">
+    <select
+      class="pub-select"
+      title="Color palette"
+      [value]="publishStore.colorPalette()"
+      (change)="onPaletteChange($event)"
+    >
+      @for (p of palettes; track p.id) {
+        <option [value]="p.id">{{ p.name }}</option>
+      }
+    </select>
+
+    <button class="btn" (click)="studioStore.toggleTheme()">
+      {{ studioStore.theme() === 'dark' ? '☀ Light' : '☾ Dark' }}
+    </button>
+
+    <button class="btn" (click)="showFilters.set(!showFilters())">
+      {{ showFilters() ? 'Hide Filters' : 'Show Filters' }}
+      @if (publishStore.activeFilterCount() > 0) {
+        ({{ publishStore.activeFilterCount() }})
+      }
+    </button>
+
+    <button class="btn" (click)="syncFromStudio()" title="Reload latest saved dashboard from Studio">
+      Sync Studio
+    </button>
+
+    <label class="btn upload-btn" title="Load dashboard from a JSON file">
+      Upload JSON
+      <input type="file" accept=".json,application/json" hidden (change)="onFileUpload($event)" />
+    </label>
+
+    <button
+      class="btn primary"
+      [class.active]="showJsonEditor()"
+      (click)="toggleJsonPanel()"
+    >
+      &#123; &#125; JSON View / Paste
+    </button>
+  </div>
+</header>
+
+<div class="pub-workspace">
+  <main class="pub-canvas">
+    <nav class="pub-tabs" role="tablist" aria-label="Published dashboard sections">
+      @for (tab of publishStore.tabs(); track tab.id) {
+        <button
+          class="pub-tab"
+          [class.active]="tab.id === publishStore.activeSectionId()"
+          (click)="publishStore.setSection(tab.id)"
+        >
+          {{ tab.title }}
+        </button>
+      }
+    </nav>
+
+    @if (showFilters()) {
+      <section class="pub-filter-bar">
+        <div class="f-item">
+          <label>Range</label>
+          <select [value]="publishStore.filters().dateRange" (change)="onFilterSelect('dateRange', $event)">
+            <option value="all">All Time</option>
+            <option value="90d">Last 90d</option>
+            <option value="30d">Last 30d</option>
+            <option value="7d">Last 7d</option>
+          </select>
+        </div>
+
+        <div class="f-item">
+          <label>Month</label>
+          <select [value]="publishStore.filters().month" (change)="onFilterSelect('month', $event)">
+            <option value="all">All</option>
+            <option value="Jan">Jan</option>
+            <option value="Feb">Feb</option>
+            <option value="Mar">Mar</option>
+            <option value="Apr">Apr</option>
+            <option value="May">May</option>
+            <option value="Jun">Jun</option>
+            <option value="Jul">Jul</option>
+            <option value="Aug">Aug</option>
+            <option value="Sep">Sep</option>
+            <option value="Oct">Oct</option>
+          </select>
+        </div>
+
+        <div class="f-item">
+          <label>Region</label>
+          <select [value]="publishStore.filters().region" (change)="onFilterSelect('region', $event)">
+            <option value="all">All</option>
+            <option value="North">North</option>
+            <option value="South">South</option>
+            <option value="East">East</option>
+            <option value="West">West</option>
+          </select>
+        </div>
+
+        <div class="f-item">
+          <label>Category</label>
+          <select [value]="publishStore.filters().category" (change)="onFilterSelect('category', $event)">
+            <option value="all">All</option>
+            <option value="SaaS">SaaS</option>
+            <option value="Cloud">Cloud</option>
+            <option value="Services">Services</option>
+            <option value="Hardware">Hardware</option>
+          </select>
+        </div>
+
+        <div class="f-item">
+          <label>Channel</label>
+          <select [value]="publishStore.filters().channel" (change)="onFilterSelect('channel', $event)">
+            <option value="all">All</option>
+            <option value="Enterprise">Enterprise</option>
+            <option value="Self-Serve">Self-Serve</option>
+            <option value="Partner">Partner</option>
+            <option value="Paid Search">Paid Search</option>
+            <option value="Organic">Organic</option>
+            <option value="Social">Social</option>
+            <option value="Email">Email</option>
+            <option value="Events">Events</option>
+          </select>
+        </div>
+
+        <div class="f-item">
+          <label>Priority</label>
+          <select [value]="publishStore.filters().priority" (change)="onFilterSelect('priority', $event)">
+            <option value="all">All</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+
+        <div class="f-item">
+          <label>Min Value</label>
+          <select [value]="publishStore.filters().minValue" (change)="onFilterSelect('minValue', $event)">
+            <option value="0">Any</option>
+            <option value="100">&ge; 100</option>
+            <option value="500">&ge; 500</option>
+            <option value="30000">&ge; 30,000</option>
+            <option value="50000">&ge; 50,000</option>
+          </select>
+        </div>
+
+        <div class="f-item grow">
+          <label>Search</label>
+          <input
+            type="text"
+            placeholder="Filter rows..."
+            [value]="publishStore.filters().search"
+            (input)="onSearch($event)"
+          />
+        </div>
+
+        <button class="reset-btn" (click)="publishStore.resetFilters()">Reset</button>
+
+        <div class="scoped-add-row">
+          <span class="scoped-add-lbl">+ Scoped Filter:</span>
+          <select [value]="newChipScope()" (change)="newChipScope.set($any($event.target).value)">
+            <option value="dashboard">Dashboard</option>
+            <option value="section">Active Section</option>
+          </select>
+          <select [value]="newChipKey()" (change)="newChipKey.set($any($event.target).value)">
+            <option value="region">region</option>
+            <option value="category">category</option>
+            <option value="dateRange">dateRange</option>
+            <option value="month">month</option>
+            <option value="channel">channel</option>
+            <option value="priority">priority</option>
+            <option value="minValue">minValue</option>
+            <option value="search">search</option>
+          </select>
+          <input
+            type="text"
+            placeholder="Value (e.g. North)"
+            [value]="newChipValue()"
+            (input)="newChipValue.set($any($event.target).value)"
+            (keydown.enter)="addScopedFilter()"
+          />
+          <button class="reset-btn" (click)="addScopedFilter()">+ Apply</button>
+        </div>
+      </section>
+    }
+
+    @if (publishStore.crossFilter(); as cf) {
+      <div class="pub-cross-banner">
+        <span>Cross-filter: <strong>{{ cf.dimension }} = {{ cf.value }}</strong></span>
+        <button (click)="publishStore.crossFilter.set(null)">Clear &times;</button>
+      </div>
+    }
+
+    @if (publishStore.dashboardFilterChips().length > 0 || publishStore.activeSectionChips().length > 0) {
+      <div class="pub-scoped-chips">
+        @for (c of publishStore.dashboardFilterChips(); track c.id) {
+          <div class="chip dash">
+            <span>Dashboard · {{ c.key }}:</span>
+            <input
+              class="chip-input"
+              [value]="c.value"
+              (change)="publishStore.updateScopedChipValue('dashboard', c.id, $any($event.target).value)"
+            />
+            <button
+              class="chip-del"
+              title="Remove dashboard filter"
+              (click)="publishStore.removeScopedChip('dashboard', c.id)"
+            >
+              &times;
+            </button>
+          </div>
+        }
+        @for (c of publishStore.activeSectionChips(); track c.id) {
+          <div class="chip sec">
+            <span>Section · {{ c.key }}:</span>
+            <input
+              class="chip-input"
+              [value]="c.value"
+              (change)="publishStore.updateScopedChipValue('section', c.id, $any($event.target).value)"
+            />
+            <button
+              class="chip-del"
+              title="Remove section filter"
+              (click)="publishStore.removeScopedChip('section', c.id)"
+            >
+              &times;
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="pub-rows">
+      @for (row of publishStore.activeRows(); track row.id) {
+        <app-publish-node [node]="row" />
+      } @empty {
+        <div class="pub-empty">
+          No rows found in this section JSON. Open <strong>&#123; &#125; JSON View / Paste</strong> to load valid dashboard JSON.
+        </div>
+      }
+    </div>
+  </main>
+
+  @if (showJsonEditor()) {
+    <aside class="pub-json-drawer">
+      <div class="json-head">
+        <h3>Dashboard JSON Source</h3>
+        <button class="close-btn" (click)="showJsonEditor.set(false)">&times;</button>
+      </div>
+      <p class="json-hint">
+        Paste a full <code>&#123; "sections": [...] &#125;</code> payload or a raw sections array and click <strong>Apply JSON</strong> to render the dashboard.
+      </p>
+
+      @if (publishStore.parseError(); as err) {
+        <div class="json-error">{{ err }}</div>
+      }
+
+      <textarea
+        class="json-textarea"
+        [value]="draftJson()"
+        (input)="draftJson.set($any($event.target).value)"
+        spellcheck="false"
+      ></textarea>
+
+      <div class="json-footer">
+        <button class="btn primary" (click)="applyDraftJson()">Apply JSON</button>
+        <button class="btn" (click)="copyJson()">{{ copied() ? 'Copied!' : 'Copy' }}</button>
+        <button class="btn" (click)="loadSample()">Load Sample</button>
+      </div>
+    </aside>
+  }
+</div>
