@@ -13,6 +13,14 @@ interface PaletteBlock {
   template?: LayoutNodeJson;
 }
 
+interface FilterPreset {
+  id: string;
+  label: string;
+  key: keyof BiFilterState;
+  value: string;
+  custom?: boolean;
+}
+
 const SECTION_TEMPLATES: PaletteBlock[] = [
   {
     id: 'sec-exec',
@@ -112,10 +120,10 @@ const LAYOUT_ITEMS: PaletteBlock[] = [
   { id: 'col-12', type: 'column', label: 'Column (12/12)', desc: 'Span 12 of 12 cols', layoutProps: { columnWidth: 12 } },
 ];
 
-const FILTER_CHIPS: { id: string; label: string; key: keyof BiFilterState; value: string }[] = [
-  { id: 'f-30d', label: 'Last 30 Days', key: 'dateRange', value: '30d' },
-  { id: 'f-north', label: 'Region: North', key: 'region', value: 'North' },
-  { id: 'f-saas', label: 'Category: SaaS', key: 'category', value: 'SaaS' },
+const DEFAULT_FILTER_CHIPS: FilterPreset[] = [
+  { id: 'f-30d', label: 'dateRange: 30d', key: 'dateRange', value: '30d' },
+  { id: 'f-north', label: 'region: North', key: 'region', value: 'North' },
+  { id: 'f-saas', label: 'category: SaaS', key: 'category', value: 'SaaS' },
 ];
 
 @Component({
@@ -131,7 +139,27 @@ export class WidgetPaletteComponent {
   readonly chartItems = CHART_ITEMS;
   readonly sectionTemplates = SECTION_TEMPLATES;
   readonly layoutItems = LAYOUT_ITEMS;
-  readonly filterChips = FILTER_CHIPS;
+
+  readonly filterChips = signal<FilterPreset[]>(DEFAULT_FILTER_CHIPS);
+  readonly customKey = signal<keyof BiFilterState>('region');
+  readonly customValue = signal('East');
+
+  createCustomFilter() {
+    const key = this.customKey();
+    const val = this.customValue().trim();
+    if (!val) return;
+
+    const id = `custom-${crypto.randomUUID().slice(0, 6)}`;
+    this.filterChips.update((list) => [
+      ...list,
+      { id, key, value: val, label: `${key}: ${val}`, custom: true },
+    ]);
+    this.customValue.set('');
+  }
+
+  removePaletteFilter(id: string) {
+    this.filterChips.update((list) => list.filter((f) => f.id !== id));
+  }
 
   toNodePayload(item: PaletteBlock): DragPayload {
     return {

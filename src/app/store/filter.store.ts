@@ -125,6 +125,33 @@ export class FilterStore {
     }
   }
 
+  updateScopedChipValue(
+    level: 'dashboard' | 'section' | 'widget',
+    chipId: string,
+    nextValue: string,
+    targetId?: string
+  ) {
+    const patchList = (list: ScopedFilterChip[]) =>
+      list.map((c) =>
+        c.id === chipId ? { ...c, value: nextValue, label: `${c.key}: ${nextValue}` } : c
+      );
+
+    if (level === 'dashboard') {
+      this._dashboardFilterChips.update(patchList);
+    } else if (level === 'section') {
+      const secId = targetId || this.treeStore.activeSectionId();
+      this._sectionFilterChips.update((m) => ({
+        ...m,
+        [secId]: patchList(m[secId] ?? []),
+      }));
+    } else if (level === 'widget' && targetId) {
+      this._widgetFilterChips.update((m) => ({
+        ...m,
+        [targetId]: patchList(m[targetId] ?? []),
+      }));
+    }
+  }
+
   removeScopedChip(level: 'dashboard' | 'section' | 'widget', chipId: string, targetId?: string) {
     if (level === 'dashboard') {
       this._dashboardFilterChips.update((l) => l.filter((c) => c.id !== chipId));

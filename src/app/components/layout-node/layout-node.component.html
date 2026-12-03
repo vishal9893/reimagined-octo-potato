@@ -77,13 +77,15 @@
         @if (widgetChips(n.id).length > 0) {
           <div class="inline-chips">
             @for (chip of widgetChips(n.id); track chip.id) {
-              <button
-                class="inline-chip wid"
-                title="Remove widget filter"
-                (click)="store.removeScopedFilterChip('widget', chip.id, n.id)"
-              >
-                {{ chip.label }} &times;
-              </button>
+              <div class="inline-chip wid">
+                <span>{{ chip.key }}:</span>
+                <input
+                  class="inline-chip-input"
+                  [value]="chip.value"
+                  (change)="store.updateScopedFilterChipValue('widget', chip.id, $any($event.target).value, n.id)"
+                />
+                <button class="inline-chip-del" title="Remove widget filter" (click)="store.removeScopedFilterChip('widget', chip.id, n.id)">&times;</button>
+              </div>
             }
           </div>
         }

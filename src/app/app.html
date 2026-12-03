@@ -25,12 +25,15 @@
           <div class="inline-filter-bar dash-bar">
             <span class="bar-label">Dashboard Filters:</span>
             @for (chip of store.dashboardFilterChips(); track chip.id) {
-              <button
-                class="inline-chip dash"
-                (click)="store.removeScopedFilterChip('dashboard', chip.id)"
-              >
-                {{ chip.label }} &times;
-              </button>
+              <div class="inline-chip dash">
+                <span>{{ chip.key }}:</span>
+                <input
+                  class="inline-chip-input"
+                  [value]="chip.value"
+                  (change)="store.updateScopedFilterChipValue('dashboard', chip.id, $any($event.target).value)"
+                />
+                <button class="inline-chip-del" (click)="store.removeScopedFilterChip('dashboard', chip.id)">&times;</button>
+              </div>
             }
           </div>
         }
@@ -41,12 +44,15 @@
           <div class="inline-filter-bar sec-bar">
             <span class="bar-label">Section Filters:</span>
             @for (chip of store.activeSectionFilterChips(); track chip.id) {
-              <button
-                class="inline-chip sec"
-                (click)="store.removeScopedFilterChip('section', chip.id)"
-              >
-                {{ chip.label }} &times;
-              </button>
+              <div class="inline-chip sec">
+                <span>{{ chip.key }}:</span>
+                <input
+                  class="inline-chip-input"
+                  [value]="chip.value"
+                  (change)="store.updateScopedFilterChipValue('section', chip.id, $any($event.target).value)"
+                />
+                <button class="inline-chip-del" (click)="store.removeScopedFilterChip('section', chip.id)">&times;</button>
+              </div>
             }
           </div>
         }

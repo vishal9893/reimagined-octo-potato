@@ -203,6 +203,16 @@ export class BiDashboardStore {
     this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
   }
 
+  updateScopedFilterChipValue(
+    level: 'dashboard' | 'section' | 'widget',
+    chipId: string,
+    nextValue: string,
+    targetId?: string
+  ) {
+    this.filterStore.updateScopedChipValue(level, chipId, nextValue, targetId);
+    this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null });
+  }
+
   removeScopedFilterChip(level: 'dashboard' | 'section' | 'widget', chipId: string, targetId?: string) {
     this.filterStore.removeScopedChip(level, chipId, targetId);
     this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null });

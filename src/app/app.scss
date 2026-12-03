@@ -126,3 +126,15 @@
   from { opacity: 0; transform: scaleY(0.92); }
   to { opacity: 1; transform: scaleY(1); }
 }
+
+.inline-chip { display: inline-flex; align-items: center; gap: 4px; }
+.inline-chip-input {
+  width: 68px;
+  padding: 1px 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  font-size: 0.72rem;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.inline-chip-del { border: none; background: transparent; color: inherit; cursor: pointer; font-weight: 700; padding: 0 2px; }

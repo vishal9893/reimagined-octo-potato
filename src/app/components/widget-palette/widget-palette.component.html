@@ -49,12 +49,39 @@
   }
 
   <div class="filter-presets">
-    <div class="subhead">Quick Filter Chips</div>
+    <div class="subhead">Custom &amp; Quick Filters</div>
+
+    <div class="custom-filter-form">
+      <select [value]="customKey()" (change)="customKey.set($any($event.target).value)">
+        <option value="region">region</option>
+        <option value="category">category</option>
+        <option value="dateRange">dateRange</option>
+        <option value="search">search</option>
+      </select>
+      <input
+        type="text"
+        placeholder="Value (e.g. East, 7d)"
+        [value]="customValue()"
+        (input)="customValue.set($any($event.target).value)"
+        (keydown.enter)="createCustomFilter()"
+      />
+      <button class="add-filter-btn" (click)="createCustomFilter()">+ Create</button>
+    </div>
+
     <div class="list">
-      @for (f of filterChips; track f.id) {
+      @for (f of filterChips(); track f.id) {
         <div class="chip" [biDraggable]="toFilterPayload(f)">
-          <span class="drag-handle" title="Drag to filter">&#x283F;</span>
-          <span>{{ f.label }}</span>
+          <span class="drag-handle" title="Drag to dashboard, section, or widget">&#x283F;</span>
+          <span class="chip-text">{{ f.label }}</span>
+          @if (f.custom) {
+            <button
+              class="chip-del"
+              title="Delete custom filter"
+              (click)="removePaletteFilter(f.id)"
+            >
+              &times;
+            </button>
+          }
         </div>
       }
     </div>

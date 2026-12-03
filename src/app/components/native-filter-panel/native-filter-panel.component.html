@@ -18,13 +18,21 @@
     }
     <div class="chips-wrap">
       @for (chip of store.dashboardFilterChips(); track chip.id) {
-        <button
-          class="chip dash-chip"
-          (click)="store.removeScopedFilterChip('dashboard', chip.id)"
-          title="Remove dashboard filter"
-        >
-          {{ chip.label }} &times;
-        </button>
+        <div class="editable-chip dash-chip">
+          <span class="c-key">{{ chip.key }}:</span>
+          <input
+            class="c-input"
+            [value]="chip.value"
+            (change)="store.updateScopedFilterChipValue('dashboard', chip.id, $any($event.target).value)"
+          />
+          <button
+            class="c-del"
+            (click)="store.removeScopedFilterChip('dashboard', chip.id)"
+            title="Remove dashboard filter"
+          >
+            &times;
+          </button>
+        </div>
       } @empty {
         <span class="none">No dashboard chips</span>
       }
@@ -45,13 +53,21 @@
     }
     <div class="chips-wrap">
       @for (chip of store.activeSectionFilterChips(); track chip.id) {
-        <button
-          class="chip sec-chip"
-          (click)="store.removeScopedFilterChip('section', chip.id)"
-          title="Remove section filter"
-        >
-          {{ chip.label }} &times;
-        </button>
+        <div class="editable-chip sec-chip">
+          <span class="c-key">{{ chip.key }}:</span>
+          <input
+            class="c-input"
+            [value]="chip.value"
+            (change)="store.updateScopedFilterChipValue('section', chip.id, $any($event.target).value)"
+          />
+          <button
+            class="c-del"
+            (click)="store.removeScopedFilterChip('section', chip.id)"
+            title="Remove section filter"
+          >
+            &times;
+          </button>
+        </div>
       } @empty {
         <span class="none">No section chips</span>
       }
@@ -66,13 +82,21 @@
         <div class="widget-name">{{ entry.widgetLabel }}</div>
         <div class="chips-wrap">
           @for (chip of entry.chips; track chip.id) {
-            <button
-              class="chip wid-chip"
-              (click)="store.removeScopedFilterChip('widget', chip.id, entry.widgetId)"
-              title="Remove widget filter"
-            >
-              {{ chip.label }} &times;
-            </button>
+            <div class="editable-chip wid-chip">
+              <span class="c-key">{{ chip.key }}:</span>
+              <input
+                class="c-input"
+                [value]="chip.value"
+                (change)="store.updateScopedFilterChipValue('widget', chip.id, $any($event.target).value, entry.widgetId)"
+              />
+              <button
+                class="c-del"
+                (click)="store.removeScopedFilterChip('widget', chip.id, entry.widgetId)"
+                title="Remove widget filter"
+              >
+                &times;
+              </button>
+            </div>
           }
         </div>
       </div>
