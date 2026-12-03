@@ -101,7 +101,9 @@
   cursor: pointer;
   flex-shrink: 0;
 }
-.quick-add-btn:hover { background: var(--accent); color: var(--text-inverse); border-color: var(--accent); }
+.quick-add-btn:hover,
+.quick-add-btn.active { background: var(--accent); color: var(--text-inverse); border-color: var(--accent); }
+.chip-add { width: 19px; height: 19px; font-size: 0.78rem; border-radius: 999px; }
 .empty-palette { font-size: 0.76rem; color: var(--text-placeholder); text-align: center; padding: 12px 4px; }
 .drag-handle {
   cursor: grab;

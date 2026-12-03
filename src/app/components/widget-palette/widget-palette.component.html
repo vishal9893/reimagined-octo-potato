@@ -35,8 +35,11 @@
           </div>
           <button
             class="quick-add-btn"
-            title="Click to add directly to dashboard"
-            (click)="quickAddBlock(item, $event)"
+            [class.active]="placementKey() === item.id"
+            title="Hover or click to choose grid target"
+            (mouseenter)="openNodePlacement(item, $event, false)"
+            (mouseleave)="scheduleClosePlacement()"
+            (click)="openNodePlacement(item, $event, true)"
           >
             +
           </button>
@@ -58,7 +61,7 @@
           <button
             class="quick-add-btn"
             title="Add section tab"
-            (click)="quickAddBlock(item, $event)"
+            (click)="openNodePlacement(item, $event, true)"
           >
             +
           </button>
@@ -112,8 +115,29 @@
               &times;
             </button>
           }
+          <button
+            class="quick-add-btn chip-add"
+            [class.active]="placementKey() === f.id"
+            title="Hover or click to apply filter to dashboard, section, or widget"
+            (mouseenter)="openFilterPlacement(f, $event, false)"
+            (mouseleave)="scheduleClosePlacement()"
+            (click)="openFilterPlacement(f, $event, true)"
+          >
+            +
+          </button>
         </div>
       }
     </div>
   </div>
 </aside>
+
+@if (placementItem(); as pItem) {
+  <app-grid-target-popover
+    [item]="pItem"
+    [topPx]="popoverTop()"
+    [leftPx]="popoverLeft()"
+    (mouseEntered)="cancelClosePlacement()"
+    (mouseLeft)="scheduleClosePlacement()"
+    (completed)="closePlacement()"
+  />
+}

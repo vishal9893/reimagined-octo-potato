@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { BiDraggableDirective } from '../../dnd';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
 import {
@@ -9,6 +9,7 @@ import {
   LayoutNodeJson,
   LayoutProps,
 } from '../../store/bi.model';
+import { GridTargetPopoverComponent, PlacementTargetItem } from './grid-target-popover.component';
 export type { DragPayload } from '../../store/bi.model';
 
 interface PaletteBlock {
@@ -181,7 +182,7 @@ const DEFAULT_FILTER_CHIPS: FilterPreset[] = [
 @Component({
   selector: 'app-widget-palette',
   standalone: true,
-  imports: [BiDraggableDirective],
+  imports: [BiDraggableDirective, GridTargetPopoverComponent],
   templateUrl: './widget-palette.component.html',
   styleUrl: './widget-palette.component.scss',
 })
@@ -196,6 +197,12 @@ export class WidgetPaletteComponent {
   readonly paletteSearch = signal('');
   readonly datasetFilter = signal<'all' | 'ds-sales' | 'ds-marketing' | 'ds-support'>('all');
 
+  readonly placementItem = signal<PlacementTargetItem | null>(null);
+  readonly placementKey = signal<string | null>(null);
+  readonly popoverTop = signal(80);
+  readonly popoverLeft = signal(260);
+  private closeTimer: ReturnType<typeof setTimeout> | null = null;
+
   readonly filteredChartItems = computed(() => {
     const q = this.paletteSearch().trim().toLowerCase();
     const ds = this.datasetFilter();
@@ -206,15 +213,77 @@ export class WidgetPaletteComponent {
     });
   });
 
-  quickAddBlock(item: PaletteBlock, event: Event) {
+  openNodePlacement(item: PaletteBlock, event: Event, toggle = false) {
     event.stopPropagation();
     if (item.type === 'section' && item.template) {
-      this.store.addSectionFromTemplate(item.template);
+      if (toggle) this.store.addSectionFromTemplate(item.template);
       return;
     }
-    if (item.type === 'chart' || item.type === 'grid') {
-      this.store.addChartToDashboard(item.type, { ...item.layoutProps });
+    if (item.type !== 'chart' && item.type !== 'grid') return;
+
+    if (toggle && this.placementKey() === item.id) {
+      this.closePlacement();
+      return;
     }
+    this.openPopover(
+      item.id,
+      { kind: 'node', nodeType: item.type, label: item.label, layoutProps: { ...item.layoutProps } },
+      event.currentTarget as HTMLElement | null
+    );
+  }
+
+  openFilterPlacement(f: FilterPreset, event: Event, toggle = false) {
+    event.stopPropagation();
+    if (toggle && this.placementKey() === f.id) {
+      this.closePlacement();
+      return;
+    }
+    this.openPopover(
+      f.id,
+      { kind: 'filter', label: f.label, filterKey: f.key, filterValue: f.value },
+      event.currentTarget as HTMLElement | null
+    );
+  }
+
+  private openPopover(key: string, payload: PlacementTargetItem, anchorEl: HTMLElement | null) {
+    this.cancelClosePlacement();
+    if (anchorEl && typeof window !== 'undefined') {
+      const rect = anchorEl.getBoundingClientRect();
+      const left = Math.min(rect.right + 10, window.innerWidth - 392);
+      const top = Math.max(12, Math.min(rect.top - 16, window.innerHeight - 430));
+      this.popoverLeft.set(left);
+      this.popoverTop.set(top);
+    }
+    this.placementKey.set(key);
+    this.placementItem.set(payload);
+  }
+
+  scheduleClosePlacement() {
+    this.cancelClosePlacement();
+    this.closeTimer = setTimeout(() => this.closePlacement(), 180);
+  }
+
+  cancelClosePlacement() {
+    if (this.closeTimer !== null) {
+      clearTimeout(this.closeTimer);
+      this.closeTimer = null;
+    }
+  }
+
+  closePlacement() {
+    this.cancelClosePlacement();
+    this.placementItem.set(null);
+    this.placementKey.set(null);
+  }
+
+  @HostListener('document:click')
+  onDocClick() {
+    if (this.placementItem()) this.closePlacement();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    this.closePlacement();
   }
 
   readonly filterChips = signal<FilterPreset[]>(DEFAULT_FILTER_CHIPS);

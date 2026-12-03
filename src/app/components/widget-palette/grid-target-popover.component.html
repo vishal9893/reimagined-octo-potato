@@ -1,0 +1,145 @@
+<div
+  class="grid-popover"
+  [style.top.px]="topPx()"
+  [style.left.px]="leftPx()"
+  (mouseenter)="mouseEntered.emit()"
+  (mouseleave)="mouseLeft.emit()"
+  (click)="$event.stopPropagation()"
+>
+  <header class="pop-head">
+    <div class="pop-title">
+      <span class="pop-badge">{{ item().kind === 'filter' ? 'Filter' : 'Place' }}</span>
+      <span class="pop-name">{{ item().label }}</span>
+    </div>
+    <button class="pop-close" title="Close" (click)="completed.emit()">&times;</button>
+  </header>
+
+  <div class="pop-sub">
+    {{
+      item().kind === 'filter'
+        ? 'Select scope or click any widget in the grid:'
+        : 'Click any + slot between rows, columns, or widgets:'
+    }}
+  </div>
+
+  @if (item().kind === 'filter') {
+    <div class="scope-targets">
+      <button class="scope-btn dash" (click)="applyFilter('dashboard')">
+        + Dashboard (All Sections)
+      </button>
+      <button class="scope-btn sec" (click)="applyFilter('section')">
+        + Section: {{ activeSectionTitle() }}
+      </button>
+    </div>
+  }
+
+  <div class="mini-canvas">
+    @if (item().kind === 'node' && gridPreviewRows().length > 0) {
+      <button class="mini-row-insert" (click)="addNodeAsNewRowAt(0)">
+        + Insert New Row at Top
+      </button>
+    }
+
+    @for (row of gridPreviewRows(); track row.id; let rIdx = $index) {
+      <div class="mini-row">
+        <div class="mini-row-head">
+          <span>Row {{ row.index }}</span>
+          @if (item().kind === 'node') {
+            <span class="mini-row-hint">Click + between cols or inside a col</span>
+          }
+        </div>
+
+        <div class="mini-cols-strip">
+          @if (item().kind === 'node') {
+            <button
+              class="mini-col-insert"
+              title="Insert new column at start of Row {{ row.index }}"
+              (click)="addNodeAsNewColumnAt(row.id, 0)"
+            >
+              +
+            </button>
+          }
+
+          @for (col of row.cols; track col.id; let cIdx = $index) {
+            <div
+              class="mini-col"
+              [class.clickable-col]="item().kind === 'node'"
+              [style.flex]="col.span + ' 1 0'"
+              [title]="item().kind === 'node' ? 'Click to add at bottom of Col ' + col.index : ''"
+              (click)="item().kind === 'node' ? addNodeToColumn(col.id) : null"
+            >
+              <div class="mini-col-meta">
+                <span>Col {{ col.index }}</span>
+                <span>{{ col.span }}/12</span>
+              </div>
+
+              @if (item().kind === 'filter') {
+                <div class="mini-widgets">
+                  @for (w of col.widgets; track w.id) {
+                    <button
+                      class="mini-widget-btn"
+                      title="Apply filter to {{ w.label }}"
+                      (click)="applyFilter('widget', w.id); $event.stopPropagation()"
+                    >
+                      + {{ w.label }}
+                    </button>
+                  } @empty {
+                    <span class="mini-empty">Empty col</span>
+                  }
+                </div>
+              } @else {
+                <div class="mini-widgets">
+                  @for (w of col.widgets; track w.id; let wIdx = $index) {
+                    <button
+                      class="mini-widget-insert"
+                      title="Insert above {{ w.label }}"
+                      (click)="addNodeToColumn(col.id, wIdx); $event.stopPropagation()"
+                    >
+                      +
+                    </button>
+                    <span class="mini-widget-pill">{{ w.label }}</span>
+                  }
+                  <button
+                    class="mini-widget-insert bottom-slot"
+                    title="Add at bottom of Col {{ col.index }}"
+                    (click)="addNodeToColumn(col.id, col.widgets.length); $event.stopPropagation()"
+                  >
+                    {{ col.widgets.length === 0 ? '+ Add here' : '+' }}
+                  </button>
+                </div>
+              }
+            </div>
+
+            @if (item().kind === 'node') {
+              <button
+                class="mini-col-insert"
+                [title]="'Insert new column after Col ' + col.index"
+                (click)="addNodeAsNewColumnAt(row.id, cIdx + 1)"
+              >
+                +
+              </button>
+            }
+          } @empty {
+            @if (item().kind === 'filter') {
+              <div class="mini-empty-row">Empty row</div>
+            }
+          }
+        </div>
+      </div>
+
+      @if (item().kind === 'node' && rIdx < gridPreviewRows().length - 1) {
+        <button class="mini-row-insert" (click)="addNodeAsNewRowAt(rIdx + 1)">
+          + Insert Row Between {{ row.index }} &amp; {{ row.index + 1 }}
+        </button>
+      }
+    } @empty {
+      <div class="mini-empty-canvas">No rows in active section yet.</div>
+    }
+  </div>
+
+  @if (item().kind === 'node') {
+    <button class="new-row-btn" (click)="addNodeAsNewRowAt(gridPreviewRows().length)">
+      + Create New Row at Bottom
+    </button>
+  }
+</div>
