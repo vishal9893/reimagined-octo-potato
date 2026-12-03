@@ -1,4 +1,5 @@
 import { Component, inject, input, output, signal } from '@angular/core';
+import { exportRowsToCsv } from '../../core/utils/csv-export.util';
 import {
   BiDndService,
   BiDraggableDirective,
@@ -194,18 +195,10 @@ export class LayoutNodeComponent {
       typeof datasetId === 'string' ? datasetId : undefined,
       widgetId
     );
-    const cols = dataset.columns.map((c) => c.name);
-    const header = cols.join(',');
-    const lines = rows.map((r) =>
-      cols.map((c) => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(',')
+    exportRowsToCsv(
+      rows,
+      dataset.columns.map((c) => c.name),
+      String(title || dataset.name)
     );
-    const csv = [header, ...lines].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${String(title || dataset.name).toLowerCase().replace(/\s+/g, '-')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 }

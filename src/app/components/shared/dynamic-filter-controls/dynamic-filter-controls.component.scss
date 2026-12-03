@@ -1,0 +1,55 @@
+.dyn-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dyn-filters.horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.f-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dyn-filters.horizontal .f-field.grow {
+  flex: 1;
+  min-width: 140px;
+}
+
+label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.dyn-filters.horizontal label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+select,
+input {
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font-size: 0.8rem;
+  background: var(--bg-surface);
+}
+
+.reset-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}

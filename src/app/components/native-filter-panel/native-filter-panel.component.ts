@@ -2,11 +2,12 @@ import { Component, computed, inject } from '@angular/core';
 import { BiDndService, BiDropZoneDirective } from '../../dnd';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
 import { BiFilterState, DragPayload } from '../../store/bi.model';
+import { DynamicFilterControlsComponent } from '../shared/dynamic-filter-controls/dynamic-filter-controls.component';
 
 @Component({
   selector: 'app-native-filter-panel',
   standalone: true,
-  imports: [BiDropZoneDirective],
+  imports: [BiDropZoneDirective, DynamicFilterControlsComponent],
   templateUrl: './native-filter-panel.component.html',
   styleUrl: './native-filter-panel.component.scss',
 })
@@ -35,19 +36,7 @@ export class NativeFilterPanelComponent {
     }
   }
 
-  onSelect(
-    key: 'dateRange' | 'region' | 'category' | 'month' | 'channel' | 'priority',
-    event: Event
-  ) {
-    this.store.updateFilter(key, (event.target as HTMLSelectElement).value as never);
-  }
-
-  onMinValue(event: Event) {
-    const val = Number((event.target as HTMLInputElement | HTMLSelectElement).value);
-    this.store.updateFilter('minValue', Number.isNaN(val) ? 0 : val);
-  }
-
-  onSearch(event: Event) {
-    this.store.updateFilter('search', (event.target as HTMLInputElement).value);
+  onDynamicFilterChange(evt: { key: keyof BiFilterState; value: string | number }) {
+    this.store.updateFilter(evt.key, evt.value as never);
   }
 }

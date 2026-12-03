@@ -82,41 +82,19 @@
           </div>
         }
 
-        @if (
-          store.filters().dateRange !== 'all' ||
-          store.filters().region !== 'all' ||
-          store.filters().category !== 'all' ||
-          store.filters().month !== 'all' ||
-          store.filters().channel !== 'all' ||
-          store.filters().priority !== 'all' ||
-          store.filters().minValue > 0 ||
-          store.filters().search
-        ) {
+        @if (activeGlobalPills().length > 0) {
           <div class="inline-filter-bar global-bar">
             <span class="bar-label">Global Filters:</span>
-            @if (store.filters().dateRange !== 'all') {
-              <span class="inline-chip dash">range: {{ store.filters().dateRange }} <button class="inline-chip-del" (click)="store.updateFilter('dateRange', 'all')">&times;</button></span>
-            }
-            @if (store.filters().month !== 'all') {
-              <span class="inline-chip dash">month: {{ store.filters().month }} <button class="inline-chip-del" (click)="store.updateFilter('month', 'all')">&times;</button></span>
-            }
-            @if (store.filters().region !== 'all') {
-              <span class="inline-chip dash">region: {{ store.filters().region }} <button class="inline-chip-del" (click)="store.updateFilter('region', 'all')">&times;</button></span>
-            }
-            @if (store.filters().category !== 'all') {
-              <span class="inline-chip dash">category: {{ store.filters().category }} <button class="inline-chip-del" (click)="store.updateFilter('category', 'all')">&times;</button></span>
-            }
-            @if (store.filters().channel !== 'all') {
-              <span class="inline-chip dash">channel: {{ store.filters().channel }} <button class="inline-chip-del" (click)="store.updateFilter('channel', 'all')">&times;</button></span>
-            }
-            @if (store.filters().priority !== 'all') {
-              <span class="inline-chip dash">priority: {{ store.filters().priority }} <button class="inline-chip-del" (click)="store.updateFilter('priority', 'all')">&times;</button></span>
-            }
-            @if (store.filters().minValue > 0) {
-              <span class="inline-chip dash">min: {{ store.filters().minValue }} <button class="inline-chip-del" (click)="store.updateFilter('minValue', 0)">&times;</button></span>
-            }
-            @if (store.filters().search) {
-              <span class="inline-chip dash">search: "{{ store.filters().search }}" <button class="inline-chip-del" (click)="store.updateFilter('search', '')">&times;</button></span>
+            @for (pill of activeGlobalPills(); track pill.key) {
+              <span class="inline-chip dash">
+                {{ pill.label }}
+                <button
+                  class="inline-chip-del"
+                  (click)="store.updateFilter(pill.key, $any(pill.defaultValue))"
+                >
+                  &times;
+                </button>
+              </span>
             }
             <button class="clear-inline-btn" (click)="store.resetFilters()">Reset All</button>
           </div>

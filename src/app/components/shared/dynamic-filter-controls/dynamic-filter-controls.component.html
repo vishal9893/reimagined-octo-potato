@@ -1,0 +1,28 @@
+<div class="dyn-filters" [class.horizontal]="layout() === 'horizontal'">
+  @for (def of definitions; track def.key) {
+    <div class="f-field" [class.grow]="def.controlType === 'text'">
+      <label>{{ def.label }}</label>
+      @if (def.controlType === 'text') {
+        <input
+          type="text"
+          [placeholder]="def.placeholder ?? ''"
+          [value]="filters()[def.key]"
+          (input)="onControlChange(def.key, def.controlType, $event)"
+        />
+      } @else {
+        <select
+          [value]="filters()[def.key]"
+          (change)="onControlChange(def.key, def.controlType, $event)"
+        >
+          @for (opt of def.options ?? []; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      }
+    </div>
+  }
+
+  @if (showReset()) {
+    <button class="reset-btn" (click)="resetClicked.emit()">Reset</button>
+  }
+</div>

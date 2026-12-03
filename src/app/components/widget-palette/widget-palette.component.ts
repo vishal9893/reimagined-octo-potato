@@ -1,7 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { BiDraggableDirective } from '../../dnd';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
-import { BiFilterState, BiWidgetVariant, DragPayload, LayoutNodeJson, LayoutProps } from '../../store/bi.model';
+import {
+  BI_FILTER_DEFINITIONS,
+  BiFilterState,
+  BiWidgetVariant,
+  DragPayload,
+  LayoutNodeJson,
+  LayoutProps,
+} from '../../store/bi.model';
 export type { DragPayload } from '../../store/bi.model';
 
 interface PaletteBlock {
@@ -184,6 +191,7 @@ export class WidgetPaletteComponent {
   readonly chartItems = CHART_ITEMS;
   readonly sectionTemplates = SECTION_TEMPLATES;
   readonly layoutItems = LAYOUT_ITEMS;
+  readonly filterDefs = BI_FILTER_DEFINITIONS;
 
   readonly paletteSearch = signal('');
   readonly datasetFilter = signal<'all' | 'ds-sales' | 'ds-marketing' | 'ds-support'>('all');

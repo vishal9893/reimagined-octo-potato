@@ -1,77 +1,32 @@
+export {
+  BI_FILTER_DEFINITIONS,
+  createDefaultFilters,
+  type BiDataRow,
+  type BiFilterState,
+  type FilterDefinition,
+  type FilterOption,
+} from '../core/registries/filter.registry';
+export {
+  BI_COLOR_PALETTES,
+  getPaletteColors,
+  hexToRgba,
+  type BiColorPalette,
+  type ColorPaletteId,
+} from '../core/registries/palette.registry';
+export {
+  BI_WIDGET_VARIANTS,
+  isGridVariant,
+  type BiWidgetVariant,
+  type WidgetVariantDefinition,
+} from '../core/registries/widget.registry';
+
+import type { BiDataRow, BiFilterState } from '../core/registries/filter.registry';
+import type { ColorPaletteId } from '../core/registries/palette.registry';
+import type { BiWidgetVariant } from '../core/registries/widget.registry';
+
 export type AppModuleView = 'dashboards' | 'charts' | 'sqllab' | 'datasets';
 
 export type NodeType = 'section' | 'header' | 'row' | 'column' | 'chart' | 'grid';
-
-export type BiWidgetVariant =
-  | 'kpi'
-  | 'bar-chart'
-  | 'stacked-bar'
-  | 'line-chart'
-  | 'area-chart'
-  | 'donut-chart'
-  | 'scatter-chart'
-  | 'funnel-chart'
-  | 'heatmap'
-  | 'data-table'
-  | 'pivot-grid'
-  | 'kpi-grid';
-
-export const BI_WIDGET_VARIANTS: { value: BiWidgetVariant; label: string; isGrid?: boolean }[] = [
-  { value: 'kpi', label: 'Big Number KPI' },
-  { value: 'bar-chart', label: 'Bar Chart' },
-  { value: 'stacked-bar', label: 'Grouped Column Chart' },
-  { value: 'line-chart', label: 'Time-Series Line' },
-  { value: 'area-chart', label: 'Area Trend Chart' },
-  { value: 'donut-chart', label: 'Pie / Donut Ring' },
-  { value: 'scatter-chart', label: 'Scatter / XY Plot' },
-  { value: 'funnel-chart', label: 'Conversion Funnel' },
-  { value: 'heatmap', label: 'Matrix Heatmap' },
-  { value: 'data-table', label: 'Data Grid Table', isGrid: true },
-  { value: 'pivot-grid', label: 'Pivot Matrix Grid', isGrid: true },
-  { value: 'kpi-grid', label: 'Scorecard KPI Grid', isGrid: true },
-];
-
-export type ColorPaletteId =
-  | 'superset'
-  | 'ocean'
-  | 'sunset'
-  | 'forest'
-  | 'royal'
-  | 'monochrome';
-
-export interface BiColorPalette {
-  id: ColorPaletteId;
-  name: string;
-  colors: string[];
-}
-
-export const BI_COLOR_PALETTES: BiColorPalette[] = [
-  { id: 'superset', name: 'Superset Classic', colors: ['#20a7c9', '#7c3aed', '#059669', '#f59e0b', '#ec4899', '#14b8a6'] },
-  { id: 'ocean', name: 'Ocean Breeze', colors: ['#0284c7', '#06b6d4', '#3b82f6', '#6366f1', '#0ea5e9', '#14b8a6'] },
-  { id: 'sunset', name: 'Sunset Coral', colors: ['#f97316', '#ef4444', '#eab308', '#ec4899', '#f59e0b', '#fb7185'] },
-  { id: 'forest', name: 'Emerald Forest', colors: ['#059669', '#10b981', '#84cc16', '#0d9488', '#22c55e', '#14b8a6'] },
-  { id: 'royal', name: 'Royal Violet', colors: ['#7c3aed', '#a855f7', '#ec4899', '#6366f1', '#8b5cf6', '#d946ef'] },
-  { id: 'monochrome', name: 'Slate Monochrome', colors: ['#334155', '#475569', '#64748b', '#94a3b8', '#0f172a', '#cbd5e1'] },
-];
-
-export function getPaletteColors(paletteId?: string): string[] {
-  return (BI_COLOR_PALETTES.find((p) => p.id === paletteId) ?? BI_COLOR_PALETTES[0]).colors;
-}
-
-export function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace('#', '');
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-  const num = parseInt(full, 16);
-  if (Number.isNaN(num)) return `rgba(32, 167, 201, ${alpha})`;
-  const r = (num >> 16) & 255;
-  const g = (num >> 8) & 255;
-  const b = num & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-export function isGridVariant(variant: string): boolean {
-  return variant === 'data-table' || variant === 'pivot-grid' || variant === 'kpi-grid';
-}
 
 export type BiMetric =
   | 'revenue'
@@ -136,17 +91,6 @@ export interface NodeChangeEvent {
   parentId: string | null;
 }
 
-export interface BiFilterState {
-  dateRange: '7d' | '30d' | '90d' | 'all';
-  region: string;
-  category: string;
-  month: string;
-  channel: string;
-  priority: string;
-  minValue: number;
-  search: string;
-}
-
 export type DragPayload =
   | {
       source: 'palette-node';
@@ -178,8 +122,6 @@ export interface SalesRecord {
   orders: number;
   growthPct: number;
 }
-
-export type BiDataRow = Record<string, string | number>;
 
 export interface BiDataset {
   id: string;

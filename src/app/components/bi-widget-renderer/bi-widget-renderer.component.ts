@@ -1,11 +1,18 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  AVG_METRICS,
+  aggregateDimensionBars,
+  aggregateStackedBars,
+  buildDonutSlices,
+  buildLineCoordinates,
+  buildMatrixGrid,
+  buildScatterPoints,
+  buildScorecardRows,
+  formatMetricValue,
+} from '../../core/utils/widget-aggregators.util';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
 import { BiDataRow, getPaletteColors, hexToRgba } from '../../store/bi.model';
-
-const AVG_METRICS = new Set(['growthPct', 'growth', 'roiPct', 'csatPct', 'avgHours']);
-const CURRENCY_METRICS = new Set(['revenue', 'spend']);
-const PCT_METRICS = new Set(['growthPct', 'growth', 'roiPct', 'csatPct']);
 
 @Component({
   selector: 'app-bi-widget-renderer',
@@ -155,16 +162,7 @@ export class BiWidgetRendererComponent {
   }
 
   formatVal(val: number, metricName = this.resolvedMetric()): string {
-    if (CURRENCY_METRICS.has(metricName)) {
-      return '$' + Math.round(val).toLocaleString('en-US');
-    }
-    if (PCT_METRICS.has(metricName)) {
-      return `${val.toFixed(1)}%`;
-    }
-    if (metricName === 'avgHours') {
-      return `${val.toFixed(1)}h`;
-    }
-    return Math.round(val).toLocaleString('en-US');
+    return formatMetricValue(val, metricName);
   }
 
   formatCell(val: string | number | undefined, col: string): string {
@@ -186,69 +184,20 @@ export class BiWidgetRendererComponent {
     };
   });
 
-  readonly dimensionBars = computed(() => {
-    const dim = this.resolvedDimension();
-    const met = this.resolvedMetric();
-    const isAvg = AVG_METRICS.has(met);
-    const totals = new Map<string, { sum: number; count: number }>();
+  readonly dimensionBars = computed(() =>
+    aggregateDimensionBars(this.records(), this.resolvedDimension(), this.resolvedMetric())
+  );
 
-    for (const r of this.records()) {
-      const key = String(r[dim] ?? 'Other');
-      const cur = totals.get(key) ?? { sum: 0, count: 0 };
-      cur.sum += Number(r[met] ?? 0);
-      cur.count += 1;
-      totals.set(key, cur);
-    }
+  readonly stackedBars = computed(() =>
+    aggregateStackedBars(
+      this.records(),
+      this.resolvedDimension(),
+      this.resolvedMetric(),
+      this.resolvedSecondaryMetric()
+    )
+  );
 
-    const entries = Array.from(totals.entries()).map(([label, agg]) => ({
-      label,
-      value: isAvg ? agg.sum / agg.count : agg.sum,
-    }));
-    const max = Math.max(...entries.map((e) => e.value), 1);
-    return entries.map((e) => ({ ...e, pct: (e.value / max) * 100 }));
-  });
-
-  readonly stackedBars = computed(() => {
-    const dim = this.resolvedDimension();
-    const m1 = this.resolvedMetric();
-    const m2 = this.resolvedSecondaryMetric();
-    const grouped = new Map<string, { v1: number; v2: number }>();
-
-    for (const r of this.records()) {
-      const key = String(r[dim] ?? 'Other');
-      const cur = grouped.get(key) ?? { v1: 0, v2: 0 };
-      cur.v1 += Number(r[m1] ?? 0);
-      cur.v2 += Number(r[m2] ?? 0);
-      grouped.set(key, cur);
-    }
-
-    const items = Array.from(grouped.entries()).map(([label, v]) => ({ label, ...v }));
-    const max = Math.max(...items.flatMap((i) => [i.v1, i.v2]), 1);
-    return items.map((i) => ({
-      ...i,
-      h1: (i.v1 / max) * 100,
-      h2: (i.v2 / max) * 100,
-    }));
-  });
-
-  readonly lineCoords = computed(() => {
-    const list = this.records();
-    if (list.length < 2) return [];
-    const met = this.resolvedMetric();
-    const vals = list.map((r) => Number(r[met] ?? 0));
-    const max = Math.max(...vals, 1);
-    const min = Math.min(...vals, 0);
-    const span = Math.max(max - min, 1);
-    return list.map((r, i) => {
-      const val = Number(r[met] ?? 0);
-      return {
-        label: String(r['month'] ?? r['id'] ?? i + 1),
-        value: val,
-        x: 16 + (i * 268) / (list.length - 1),
-        y: 92 - ((val - min) / span) * 74,
-      };
-    });
-  });
+  readonly lineCoords = computed(() => buildLineCoordinates(this.records(), this.resolvedMetric()));
 
   readonly linePoints = computed(() => this.lineCoords().map((p) => `${p.x},${p.y}`).join(' '));
 
@@ -259,37 +208,9 @@ export class BiWidgetRendererComponent {
     return `${linePart} L ${pts[pts.length - 1].x} 98 L ${pts[0].x} 98 Z`;
   });
 
-  readonly dimensionSlices = computed(() => {
-    const dim = this.resolvedDimension();
-    const met = this.resolvedMetric();
-    const totals = new Map<string, number>();
-    let grand = 0;
-
-    for (const r of this.records()) {
-      const key = String(r[dim] ?? 'Other');
-      const val = Number(r[met] ?? 0);
-      totals.set(key, (totals.get(key) ?? 0) + val);
-      grand += val;
-    }
-
-    const colors = this.paletteColors();
-    const circumference = 2 * Math.PI * 34;
-    let offset = 0;
-    return Array.from(totals.entries()).map(([label, val], idx) => {
-      const pct = grand ? (val / grand) * 100 : 0;
-      const dash = (pct / 100) * circumference;
-      const slice = {
-        label,
-        val,
-        pct,
-        color: colors[idx % colors.length],
-        dashArray: `${dash} ${circumference}`,
-        dashOffset: -offset,
-      };
-      offset += dash;
-      return slice;
-    });
-  });
+  readonly dimensionSlices = computed(() =>
+    buildDonutSlices(this.records(), this.resolvedDimension(), this.resolvedMetric(), this.paletteColors())
+  );
 
   readonly donutTotal = computed(() => {
     const met = this.resolvedMetric();
@@ -297,33 +218,15 @@ export class BiWidgetRendererComponent {
     return this.formatVal(sum, met);
   });
 
-  readonly scatterPoints = computed(() => {
-    const list = this.records();
-    const dim = this.resolvedDimension();
-    const yMet = this.resolvedMetric();
-    const xMet = this.resolvedSecondaryMetric();
-    const maxX = Math.max(...list.map((r) => Number(r[xMet] ?? 0)), 1);
-    const maxY = Math.max(...list.map((r) => Number(r[yMet] ?? 0)), 1);
-    const dimKeys = Array.from(new Set(list.map((r) => String(r[dim] ?? 'Other'))));
-
-    const colors = this.paletteColors();
-    return list.map((r, i) => {
-      const xv = Number(r[xMet] ?? 0);
-      const yv = Number(r[yMet] ?? 0);
-      const dimVal = String(r[dim] ?? 'Other');
-      const cIdx = dimKeys.indexOf(dimVal);
-      return {
-        id: String(r['id'] ?? i),
-        label: dimVal,
-        month: String(r['month'] ?? ''),
-        xv,
-        yv,
-        cx: 24 + (xv / maxX) * 252,
-        cy: 95 - (yv / maxY) * 76,
-        color: colors[cIdx % colors.length],
-      };
-    });
-  });
+  readonly scatterPoints = computed(() =>
+    buildScatterPoints(
+      this.records(),
+      this.resolvedDimension(),
+      this.resolvedMetric(),
+      this.resolvedSecondaryMetric(),
+      this.paletteColors()
+    )
+  );
 
   readonly funnelStages = computed(() => {
     const colors = this.paletteColors();
@@ -337,44 +240,14 @@ export class BiWidgetRendererComponent {
     }));
   });
 
-  readonly heatmapMatrix = computed(() => {
-    const rowDim = this.resolvedDimension();
-    const colDim = this.resolvedColumnDimension();
-    const met = this.resolvedMetric();
-    const rowsSet = new Set<string>();
-    const colsSet = new Set<string>();
-    const cellMap = new Map<string, number>();
-
-    for (const r of this.records()) {
-      const rk = String(r[rowDim] ?? 'Other');
-      const ck = String(r[colDim] ?? 'Other');
-      rowsSet.add(rk);
-      colsSet.add(ck);
-      const key = `${rk}::${ck}`;
-      cellMap.set(key, (cellMap.get(key) ?? 0) + Number(r[met] ?? 0));
-    }
-
-    const rowKeys = Array.from(rowsSet);
-    const colKeys = Array.from(colsSet);
-    const maxVal = Math.max(...cellMap.values(), 1);
-
-    return {
-      rowDim,
-      colDim,
-      colKeys,
-      rows: rowKeys.map((rk) => ({
-        rowKey: rk,
-        cells: colKeys.map((ck) => {
-          const val = cellMap.get(`${rk}::${ck}`) ?? 0;
-          return {
-            colKey: ck,
-            val,
-            intensity: val > 0 ? 0.14 + (val / maxVal) * 0.76 : 0.04,
-          };
-        }),
-      })),
-    };
-  });
+  readonly heatmapMatrix = computed(() =>
+    buildMatrixGrid(
+      this.records(),
+      this.resolvedDimension(),
+      this.resolvedColumnDimension(),
+      this.resolvedMetric()
+    )
+  );
 
   readonly pivotMatrix = computed(() => {
     const hm = this.heatmapMatrix();
@@ -389,35 +262,12 @@ export class BiWidgetRendererComponent {
     return { ...hm, rows, colTotals, grandTotal };
   });
 
-  readonly scorecardRows = computed(() => {
-    const dim = this.resolvedDimension();
-    const m1 = this.resolvedMetric();
-    const m2 = this.resolvedSecondaryMetric();
-    const isAvg1 = AVG_METRICS.has(m1);
-    const isAvg2 = AVG_METRICS.has(m2);
-    const map = new Map<string, { count: number; s1: number; s2: number }>();
-
-    for (const r of this.records()) {
-      const key = String(r[dim] ?? 'Other');
-      const cur = map.get(key) ?? { count: 0, s1: 0, s2: 0 };
-      cur.count += 1;
-      cur.s1 += Number(r[m1] ?? 0);
-      cur.s2 += Number(r[m2] ?? 0);
-      map.set(key, cur);
-    }
-
-    const list = Array.from(map.entries()).map(([label, a]) => ({
-      label,
-      count: a.count,
-      v1: isAvg1 ? a.s1 / a.count : a.s1,
-      v2: isAvg2 ? a.s2 / a.count : a.s2,
-    }));
-    const max1 = Math.max(...list.map((i) => i.v1), 1);
-    return {
-      dim,
-      m1,
-      m2,
-      rows: list.map((i) => ({ ...i, pct: (i.v1 / max1) * 100 })),
-    };
-  });
+  readonly scorecardRows = computed(() =>
+    buildScorecardRows(
+      this.records(),
+      this.resolvedDimension(),
+      this.resolvedMetric(),
+      this.resolvedSecondaryMetric()
+    )
+  );
 }

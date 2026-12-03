@@ -23,36 +23,49 @@ export class SqlLabViewComponent {
 
   runQuery() {
     const query = this.sql().trim();
-    const baseRows = this.store.datasets()[0]?.rows ?? [];
+    const fromMatch = query.match(/FROM\s+(\w+)/i);
+    const tableName = fromMatch?.[1]?.toLowerCase();
+    const ds =
+      this.store.datasets().find((d) => d.name.toLowerCase() === tableName) ??
+      this.store.datasets()[0];
+    const baseRows = ds?.rows ?? [];
 
-    // Lightweight in-browser SQL evaluator supporting GROUP BY region/category/month
     const groupMatch = query.match(/GROUP\s+BY\s+(\w+)/i);
-    if (groupMatch) {
+    if (groupMatch && ds) {
       const dim = groupMatch[1];
-      const grouped = new Map<string, { revenue: number; orders: number; count: number }>();
+      const numCols = ds.columns
+        .filter((c) => c.type === 'number' && c.name !== 'daysAgo')
+        .slice(0, 2)
+        .map((c) => c.name);
+      const grouped = new Map<string, Record<string, number>>();
+
       for (const r of baseRows) {
         const key = String(r[dim] ?? 'Unknown');
-        const cur = grouped.get(key) ?? { revenue: 0, orders: 0, count: 0 };
-        cur.revenue += Number(r['revenue'] ?? 0);
-        cur.orders += Number(r['orders'] ?? 0);
-        cur.count += 1;
+        const cur = grouped.get(key) ?? { records: 0 };
+        for (const col of numCols) {
+          cur[col] = (cur[col] ?? 0) + Number(r[col] ?? 0);
+        }
+        cur['records'] = (cur['records'] ?? 0) + 1;
         grouped.set(key, cur);
       }
-      const out = Array.from(grouped.entries()).map(([k, v]) => ({
-        [dim]: k,
-        total_revenue: v.revenue,
-        total_orders: v.orders,
-        records: v.count,
-      }));
+
+      const out = Array.from(grouped.entries()).map(([k, v]) => {
+        const row: Record<string, string | number> = { [dim]: k };
+        for (const col of numCols) {
+          row[`total_${col}`] = Math.round(v[col] ?? 0);
+        }
+        row['records'] = v['records'];
+        return row;
+      });
       this.results.set(out);
       this.resultCols.set(out.length ? Object.keys(out[0]) : []);
-      this.statusMsg.set(`Returned ${out.length} grouped rows.`);
+      this.statusMsg.set(`Returned ${out.length} grouped rows from ${ds.name}.`);
       return;
     }
 
     this.results.set(baseRows);
     this.resultCols.set(baseRows.length ? Object.keys(baseRows[0]) : []);
-    this.statusMsg.set(`Returned ${baseRows.length} rows.`);
+    this.statusMsg.set(`Returned ${baseRows.length} rows from ${ds?.name ?? 'dataset'}.`);
   }
 
   saveDataset() {

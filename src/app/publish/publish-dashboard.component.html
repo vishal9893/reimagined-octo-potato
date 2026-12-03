@@ -66,103 +66,13 @@
 
     @if (showFilters()) {
       <section class="pub-filter-bar">
-        <div class="f-item">
-          <label>Range</label>
-          <select [value]="publishStore.filters().dateRange" (change)="onFilterSelect('dateRange', $event)">
-            <option value="all">All Time</option>
-            <option value="90d">Last 90d</option>
-            <option value="30d">Last 30d</option>
-            <option value="7d">Last 7d</option>
-          </select>
-        </div>
-
-        <div class="f-item">
-          <label>Month</label>
-          <select [value]="publishStore.filters().month" (change)="onFilterSelect('month', $event)">
-            <option value="all">All</option>
-            <option value="Jan">Jan</option>
-            <option value="Feb">Feb</option>
-            <option value="Mar">Mar</option>
-            <option value="Apr">Apr</option>
-            <option value="May">May</option>
-            <option value="Jun">Jun</option>
-            <option value="Jul">Jul</option>
-            <option value="Aug">Aug</option>
-            <option value="Sep">Sep</option>
-            <option value="Oct">Oct</option>
-          </select>
-        </div>
-
-        <div class="f-item">
-          <label>Region</label>
-          <select [value]="publishStore.filters().region" (change)="onFilterSelect('region', $event)">
-            <option value="all">All</option>
-            <option value="North">North</option>
-            <option value="South">South</option>
-            <option value="East">East</option>
-            <option value="West">West</option>
-          </select>
-        </div>
-
-        <div class="f-item">
-          <label>Category</label>
-          <select [value]="publishStore.filters().category" (change)="onFilterSelect('category', $event)">
-            <option value="all">All</option>
-            <option value="SaaS">SaaS</option>
-            <option value="Cloud">Cloud</option>
-            <option value="Services">Services</option>
-            <option value="Hardware">Hardware</option>
-          </select>
-        </div>
-
-        <div class="f-item">
-          <label>Channel</label>
-          <select [value]="publishStore.filters().channel" (change)="onFilterSelect('channel', $event)">
-            <option value="all">All</option>
-            <option value="Enterprise">Enterprise</option>
-            <option value="Self-Serve">Self-Serve</option>
-            <option value="Partner">Partner</option>
-            <option value="Paid Search">Paid Search</option>
-            <option value="Organic">Organic</option>
-            <option value="Social">Social</option>
-            <option value="Email">Email</option>
-            <option value="Events">Events</option>
-          </select>
-        </div>
-
-        <div class="f-item">
-          <label>Priority</label>
-          <select [value]="publishStore.filters().priority" (change)="onFilterSelect('priority', $event)">
-            <option value="all">All</option>
-            <option value="Critical">Critical</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
-          </select>
-        </div>
-
-        <div class="f-item">
-          <label>Min Value</label>
-          <select [value]="publishStore.filters().minValue" (change)="onFilterSelect('minValue', $event)">
-            <option value="0">Any</option>
-            <option value="100">&ge; 100</option>
-            <option value="500">&ge; 500</option>
-            <option value="30000">&ge; 30,000</option>
-            <option value="50000">&ge; 50,000</option>
-          </select>
-        </div>
-
-        <div class="f-item grow">
-          <label>Search</label>
-          <input
-            type="text"
-            placeholder="Filter rows..."
-            [value]="publishStore.filters().search"
-            (input)="onSearch($event)"
-          />
-        </div>
-
-        <button class="reset-btn" (click)="publishStore.resetFilters()">Reset</button>
+        <app-dynamic-filter-controls
+          layout="horizontal"
+          [filters]="publishStore.filters()"
+          [showReset]="true"
+          (filterChange)="onDynamicFilterChange($event)"
+          (resetClicked)="publishStore.resetFilters()"
+        />
 
         <div class="scoped-add-row">
           <span class="scoped-add-lbl">+ Scoped Filter:</span>
@@ -171,14 +81,9 @@
             <option value="section">Active Section</option>
           </select>
           <select [value]="newChipKey()" (change)="newChipKey.set($any($event.target).value)">
-            <option value="region">region</option>
-            <option value="category">category</option>
-            <option value="dateRange">dateRange</option>
-            <option value="month">month</option>
-            <option value="channel">channel</option>
-            <option value="priority">priority</option>
-            <option value="minValue">minValue</option>
-            <option value="search">search</option>
+            @for (def of filterDefs; track def.key) {
+              <option [value]="def.key">{{ def.key }}</option>
+            }
           </select>
           <input
             type="text"

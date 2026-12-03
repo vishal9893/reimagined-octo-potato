@@ -1,21 +1,27 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { BiDataRow, BiDataset, BiFilterState, ScopedFilterChip } from './bi.model';
+import {
+  BI_FILTER_DEFINITIONS,
+  BiDataRow,
+  BiDataset,
+  BiFilterState,
+  ScopedFilterChip,
+  createDefaultFilters,
+} from './bi.model';
 import { DatasetStore } from './dataset.store';
 import { NodeTreeStore } from './node-tree.store';
 
-export const DEFAULT_FILTERS: BiFilterState = {
-  dateRange: 'all',
-  region: 'all',
-  category: 'all',
-  month: 'all',
-  channel: 'all',
-  priority: 'all',
-  minValue: 0,
-  search: '',
-};
+export const DEFAULT_FILTERS: BiFilterState = createDefaultFilters();
 
-function toMaxDays(range: string): number {
-  return range === '7d' ? 7 : range === '30d' ? 30 : range === '90d' ? 90 : Infinity;
+export function countActiveFilters(
+  filters: BiFilterState,
+  crossFilter: { dimension: string; value: string } | null,
+  extraChipsCount = 0
+): number {
+  let count = extraChipsCount + (crossFilter ? 1 : 0);
+  for (const def of BI_FILTER_DEFINITIONS) {
+    if (def.isActive(filters[def.key])) count++;
+  }
+  return count;
 }
 
 export function matchesGlobalAndCross(
@@ -24,44 +30,18 @@ export function matchesGlobalAndCross(
   metricKey: string,
   cf: { dimension: string; value: string } | null
 ): boolean {
-  const maxDays = toMaxDays(f.dateRange);
-  if (typeof r['daysAgo'] === 'number' && r['daysAgo'] > maxDays) return false;
-  if (f.region !== 'all' && 'region' in r && String(r['region']) !== f.region) return false;
-  if (f.category !== 'all' && 'category' in r && String(r['category']) !== f.category) return false;
-  if (f.month !== 'all' && 'month' in r && String(r['month']) !== f.month) return false;
-  if (f.channel !== 'all' && 'channel' in r && String(r['channel']) !== f.channel) return false;
-  if (f.priority !== 'all' && 'priority' in r && String(r['priority']) !== f.priority) return false;
-  if (Number(f.minValue) > 0 && typeof r[metricKey] === 'number' && Number(r[metricKey]) < Number(f.minValue)) {
-    return false;
+  for (const def of BI_FILTER_DEFINITIONS) {
+    if (!def.matchRow(r, f[def.key], metricKey)) return false;
   }
   if (cf && cf.dimension in r && String(r[cf.dimension]) !== cf.value) return false;
-
-  const query = f.search.trim().toLowerCase();
-  if (query) {
-    const matched = Object.values(r).some((v) => String(v).toLowerCase().includes(query));
-    if (!matched) return false;
-  }
   return true;
 }
 
 export function matchesFilterChips(r: BiDataRow, chips: ScopedFilterChip[], metricKey: string): boolean {
   return chips.every((chip) => {
-    if (chip.key === 'dateRange') {
-      if (typeof r['daysAgo'] !== 'number') return true;
-      return r['daysAgo'] <= toMaxDays(chip.value);
-    }
-    if (chip.key === 'minValue') {
-      const min = Number(chip.value);
-      if (Number.isNaN(min) || typeof r[metricKey] !== 'number') return true;
-      return Number(r[metricKey]) >= min;
-    }
-    if (chip.key === 'search') {
-      const q = chip.value.toLowerCase();
-      return Object.values(r).some((v) => String(v).toLowerCase().includes(q));
-    }
-    if (chip.key in r) {
-      return String(r[chip.key]).toLowerCase() === chip.value.toLowerCase();
-    }
+    const def = BI_FILTER_DEFINITIONS.find((d) => d.key === chip.key);
+    if (def?.matchChip) return def.matchChip(r, chip.value, metricKey);
+    if (chip.key in r) return String(r[chip.key]).toLowerCase() === chip.value.toLowerCase();
     return true;
   });
 }
@@ -85,7 +65,7 @@ export class FilterStore {
   private readonly datasetStore = inject(DatasetStore);
   private readonly treeStore = inject(NodeTreeStore);
 
-  private readonly _filters = signal<BiFilterState>({ ...DEFAULT_FILTERS });
+  private readonly _filters = signal<BiFilterState>(createDefaultFilters());
   readonly filters = this._filters.asReadonly();
   readonly crossFilter = signal<{ dimension: string; value: string } | null>(null);
 
@@ -115,22 +95,13 @@ export class FilterStore {
       });
   });
 
-  readonly activeFilterCount = computed(() => {
-    const f = this._filters();
-    let count = 0;
-    if (f.dateRange !== 'all') count++;
-    if (f.region !== 'all') count++;
-    if (f.category !== 'all') count++;
-    if (f.month !== 'all') count++;
-    if (f.channel !== 'all') count++;
-    if (f.priority !== 'all') count++;
-    if (Number(f.minValue) > 0) count++;
-    if (f.search.trim()) count++;
-    if (this.crossFilter()) count++;
-    count += this._dashboardFilterChips().length;
-    count += this.activeSectionFilterChips().length;
-    return count;
-  });
+  readonly activeFilterCount = computed(() =>
+    countActiveFilters(
+      this._filters(),
+      this.crossFilter(),
+      this._dashboardFilterChips().length + this.activeSectionFilterChips().length
+    )
+  );
 
   readonly filteredRecords = computed(() => {
     const f = this._filters();
@@ -159,14 +130,14 @@ export class FilterStore {
     secChips?: Record<string, ScopedFilterChip[]>,
     widChips?: Record<string, ScopedFilterChip[]>
   ) {
-    if (filters) this._filters.set({ ...DEFAULT_FILTERS, ...filters });
+    if (filters) this._filters.set({ ...createDefaultFilters(), ...filters });
     this._dashboardFilterChips.set(dashChips ?? []);
     this._sectionFilterChips.set(secChips ?? {});
     this._widgetFilterChips.set(widChips ?? {});
   }
 
   resetAll() {
-    this._filters.set({ ...DEFAULT_FILTERS });
+    this._filters.set(createDefaultFilters());
     this._dashboardFilterChips.set([]);
     this._sectionFilterChips.set({});
     this._widgetFilterChips.set({});

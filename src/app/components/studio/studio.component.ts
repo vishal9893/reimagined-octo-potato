@@ -1,8 +1,8 @@
 import { JsonPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { BiDndService, BiDropZoneDirective } from '../../dnd';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
-import { DragPayload, SavedWorkspacePayload } from '../../store/bi.model';
+import { BI_FILTER_DEFINITIONS, DragPayload, SavedWorkspacePayload } from '../../store/bi.model';
 import { DEFAULT_SECTIONS } from '../../store/sample-bi-data';
 import { ChartBuilderModalComponent } from '../chart-builder-modal/chart-builder-modal.component';
 import { ChartExploreViewComponent } from '../chart-explore-view/chart-explore-view.component';
@@ -41,6 +41,15 @@ export class StudioComponent implements OnInit {
 
   readonly acceptNodeOnRoot = (p: DragPayload) => p.source !== 'palette-filter' && p.type !== 'section';
   readonly acceptFilterOnly = (p: DragPayload) => p.source === 'palette-filter';
+
+  readonly activeGlobalPills = computed(() => {
+    const f = this.store.filters();
+    return BI_FILTER_DEFINITIONS.filter((def) => def.isActive(f[def.key])).map((def) => ({
+      key: def.key,
+      label: `${def.shortLabel}: ${f[def.key]}`,
+      defaultValue: def.defaultValue,
+    }));
+  });
 
   isDraggingFilter(): boolean {
     return this.dnd.draggingPayload()?.source === 'palette-filter';

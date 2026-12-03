@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { BiWidgetRendererComponent } from '../components/bi-widget-renderer/bi-widget-renderer.component';
+import { exportRowsToCsv } from '../core/utils/csv-export.util';
 import { LayoutNodeJson, NodeType } from '../store/bi.model';
 import { PublishStore } from './publish.store';
 
@@ -37,17 +38,10 @@ export class PublishNodeComponent {
   exportCsv() {
     const n = this.node();
     const { dataset, rows } = this.widgetData();
-    const cols = dataset.columns.map((c) => c.name);
-    const header = cols.join(',');
-    const lines = rows.map((r) =>
-      cols.map((c) => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(',')
+    exportRowsToCsv(
+      rows,
+      dataset.columns.map((c) => c.name),
+      String(n.layoutProps?.label || dataset.name)
     );
-    const blob = new Blob([[header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${String(n.layoutProps?.label || dataset.name).toLowerCase().replace(/\s+/g, '-')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 }
