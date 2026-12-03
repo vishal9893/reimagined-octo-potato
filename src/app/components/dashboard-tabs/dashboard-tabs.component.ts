@@ -1,12 +1,25 @@
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDropList,
+  moveItemInArray,
+} from '@angular/cdk/drag-drop';
 import { Component, inject, signal } from '@angular/core';
 import { BiDndService, BiDropZoneDirective } from '../../dnd';
-import { DragPayload } from '../../store/bi.model';
 import { BiDashboardStore } from '../../store/bi-dashboard.store';
+import { DragPayload } from '../../store/bi.model';
+
+interface DraftTab {
+  id: string;
+  headerId: string | null;
+  title: string;
+}
 
 @Component({
   selector: 'app-dashboard-tabs',
   standalone: true,
-  imports: [BiDropZoneDirective],
+  imports: [BiDropZoneDirective, CdkDropList, CdkDrag, CdkDragHandle],
   templateUrl: './dashboard-tabs.component.html',
   styleUrl: './dashboard-tabs.component.scss',
 })
@@ -35,6 +48,8 @@ export class DashboardTabsComponent {
   readonly editingId = signal<string | null>(null);
   readonly isAdding = signal(false);
   readonly newName = signal('');
+  readonly showArrangeModal = signal(false);
+  readonly draftTabs = signal<DraftTab[]>([]);
 
   startRename(id: string) {
     this.store.switchSectionTab(id);
@@ -55,5 +70,37 @@ export class DashboardTabsComponent {
     this.store.createSectionTab(this.newName());
     this.newName.set('');
     this.isAdding.set(false);
+  }
+
+  openArrangeModal() {
+    this.draftTabs.set(this.store.tabs().map((t) => ({ ...t })));
+    this.showArrangeModal.set(true);
+  }
+
+  closeArrangeModal() {
+    this.showArrangeModal.set(false);
+  }
+
+  onTabDrop(event: CdkDragDrop<DraftTab[]>) {
+    this.draftTabs.update((list) => {
+      const next = [...list];
+      moveItemInArray(next, event.previousIndex, event.currentIndex);
+      return next;
+    });
+  }
+
+  nudgeTab(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    this.draftTabs.update((list) => {
+      if (target < 0 || target >= list.length) return list;
+      const next = [...list];
+      moveItemInArray(next, index, target);
+      return next;
+    });
+  }
+
+  applyArrangeOrder() {
+    this.store.reorderSectionTabs(this.draftTabs().map((t) => t.id));
+    this.showArrangeModal.set(false);
   }
 }

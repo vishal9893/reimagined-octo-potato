@@ -211,6 +211,21 @@ export class NodeTreeStore {
     return true;
   }
 
+  reorderSections(orderedIds: string[]): boolean {
+    const current = this._sectionIds();
+    const validSet = new Set(current);
+    const next = orderedIds.filter((id) => validSet.has(id));
+    for (const id of current) {
+      if (!next.includes(id)) next.push(id);
+    }
+    if (next.length === current.length && next.every((id, i) => id === current[i])) {
+      return false;
+    }
+    this.recordHistory();
+    this._sectionIds.set(next);
+    return true;
+  }
+
   // --- Node Tree CRUD ---
 
   addNode(

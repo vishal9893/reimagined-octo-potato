@@ -336,6 +336,12 @@ export class BiDashboardStore {
     }
   }
 
+  reorderSectionTabs(orderedIds: string[]) {
+    if (this.tree.reorderSections(orderedIds)) {
+      this._lastChange.set({ action: 'section', nodeId: 'reorder', parentId: null });
+    }
+  }
+
   selectNode(id: string) {
     return this.tree.selectNode(id);
   }

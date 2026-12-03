@@ -65,5 +65,70 @@
     } @else {
       <button class="add-btn" (click)="isAdding.set(true)">+ New Section</button>
     }
+
+    @if (store.tabs().length > 1) {
+      <button
+        class="arrange-btn"
+        title="Arrange section tab order"
+        (click)="openArrangeModal()"
+      >
+        &#8645; Arrange Tabs
+      </button>
+    }
   </div>
 </div>
+
+@if (showArrangeModal()) {
+  <div class="arrange-backdrop" (click)="closeArrangeModal()">
+    <div class="arrange-modal" (click)="$event.stopPropagation()">
+      <header class="arrange-head">
+        <div>
+          <h3>Arrange Dashboard Tabs</h3>
+          <span class="arrange-sub">Drag and drop tabs to reorder, then click Apply.</span>
+        </div>
+        <button class="arrange-close" (click)="closeArrangeModal()">&times;</button>
+      </header>
+
+      <div
+        class="arrange-list"
+        cdkDropList
+        [cdkDropListData]="draftTabs()"
+        (cdkDropListDropped)="onTabDrop($event)"
+      >
+        @for (t of draftTabs(); track t.id; let i = $index) {
+          <div class="arrange-item" cdkDrag [class.is-active]="t.id === store.activeSectionId()">
+            <span class="arrange-handle" cdkDragHandle title="Drag to reorder">&#x283F;</span>
+            <span class="arrange-num">{{ i + 1 }}</span>
+            <span class="arrange-title">{{ t.title }}</span>
+            @if (t.id === store.activeSectionId()) {
+              <span class="active-tag">Active</span>
+            }
+            <div class="nudge-btns">
+              <button
+                class="nudge-btn"
+                title="Move up"
+                [disabled]="i === 0"
+                (click)="nudgeTab(i, -1)"
+              >
+                &uarr;
+              </button>
+              <button
+                class="nudge-btn"
+                title="Move down"
+                [disabled]="i === draftTabs().length - 1"
+                (click)="nudgeTab(i, 1)"
+              >
+                &darr;
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <footer class="arrange-foot">
+        <button class="foot-btn" (click)="closeArrangeModal()">Cancel</button>
+        <button class="foot-btn primary" (click)="applyArrangeOrder()">Apply Order</button>
+      </footer>
+    </div>
+  </div>
+}
