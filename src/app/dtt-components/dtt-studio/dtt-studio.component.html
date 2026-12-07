@@ -124,13 +124,6 @@
           </div>
         }
 
-        @if (store.isEditMode()) {
-          <div class="studio-guide">
-            <span class="guide-badge">Studio Edit Mode</span>
-            <span>Drag widgets or click <strong>+</strong> from the left palette &middot; Drop beside cards for side-by-side layout &middot; Drop filter chips on Dashboard, Section, or Cards &middot; Drag edges to resize</span>
-          </div>
-        }
-
         @if (isDraggingFilter()) {
           <div
             class="scoped-filter-drop dash-drop"
@@ -298,11 +291,6 @@
         </aside>
       }
 
-      @if (store.isEditMode() && store.selectedNode()) {
-        @defer (when !!store.selectedNode()) {
-          <dtt-property-inspector />
-        }
-      }
     </div>
     }
   }
@@ -324,6 +312,16 @@
       <dtt-datasets-view />
     }
   }
+}
+
+@if (store.activeModule() === 'dashboards' && store.isEditMode() && store.selectedNode()) {
+  @defer (when !!store.selectedNode()) {
+    <dtt-property-inspector />
+  }
+}
+
+@if (saveToast()) {
+  <div class="save-toast" role="status">Dashboard saved</div>
 }
 
 @if (store.isChartModalOpen()) {

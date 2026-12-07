@@ -96,9 +96,81 @@
   background: var(--accent-strong);
 }
 
-.upload-btn {
-  display: inline-flex;
+.btn.active-btn {
+  border-color: var(--accent);
+  background: var(--bg-accent-soft);
+  color: var(--accent-strong);
+}
+
+.icon-btn { min-width: 30px; justify-content: center; }
+
+.count-pill {
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.more-menu-wrap { position: relative; }
+.more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 248px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 1000;
+}
+.menu-section-lbl {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 6px 8px 3px;
+}
+.menu-item, .menu-inline-row {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+}
+.menu-item:hover { background: var(--bg-hover); }
+.menu-hint { font-size: 0.72rem; color: var(--text-muted); }
+.menu-inline-row { cursor: default; }
+.menu-inline-row select { padding: 3px 6px; border-radius: 5px; border: 1px solid var(--border-strong); font-size: 0.74rem; max-width: 132px; }
+.menu-sep { height: 1px; background: var(--border-color); margin: 4px 0; }
+
+.pub-fs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-card);
 }
 
 .pub-workspace {
@@ -413,7 +485,7 @@
 }
 
 @media print {
-  .pub-header, .pub-json-drawer, .pub-filter-bar {
+  .pub-header, .pub-json-drawer, .pub-filter-bar, .pub-fs-bar {
     display: none !important;
   }
   :host, .pub-workspace, .pub-canvas {

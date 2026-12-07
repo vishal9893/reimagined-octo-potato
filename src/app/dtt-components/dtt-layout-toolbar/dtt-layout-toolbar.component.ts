@@ -1,4 +1,4 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PublishStore } from '../../dtt-publish/dtt-publish.store';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
@@ -21,8 +21,34 @@ export class LayoutToolbarComponent {
   readonly palettes = DTT_COLOR_PALETTES;
   readonly refreshOptions = AUTO_REFRESH_OPTIONS;
   readonly paletteMenuOpen = signal(false);
+  readonly moreMenuOpen = signal(false);
+  readonly editingDashTitle = signal(false);
   readonly showVersionsModal = signal(false);
   readonly versionLabel = signal('');
+
+  commitDashboardRename(event: Event) {
+    const val = (event.target as HTMLInputElement).value;
+    this.store.renameActiveDashboard(val);
+    this.editingDashTitle.set(false);
+  }
+
+  @HostListener('document:click')
+  onDocumentClick() {
+    this.paletteMenuOpen.set(false);
+    this.moreMenuOpen.set(false);
+  }
+
+  toggleMoreMenu(event: Event) {
+    event.stopPropagation();
+    this.moreMenuOpen.update((v) => !v);
+    this.paletteMenuOpen.set(false);
+  }
+
+  togglePaletteMenu(event: Event) {
+    event.stopPropagation();
+    this.paletteMenuOpen.update((v) => !v);
+    this.moreMenuOpen.set(false);
+  }
 
   readonly activePalette = computed(
     () => this.palettes.find((p) => p.id === this.store.colorPalette()) ?? this.palettes[0]
@@ -34,10 +60,16 @@ export class LayoutToolbarComponent {
   }
 
   publishDashboard() {
+    this.moreMenuOpen.set(false);
     const payload = this.store.saveNow();
     const dashId = this.store.activeDashboardId();
     this.publishStore.publishPayload(payload, dashId ?? undefined);
     this.router.navigate(dashId ? ['/publish', dashId] : ['/publish']);
+  }
+
+  openVersionsModal() {
+    this.moreMenuOpen.set(false);
+    this.showVersionsModal.set(true);
   }
 
   onAutoRefreshChange(event: Event) {

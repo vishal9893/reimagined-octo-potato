@@ -13,34 +13,21 @@
       <div class="node-header">
         <div class="node-title">
           @if (store.isEditMode()) {
-            @if (n.type !== 'column') {
-              <span class="drag-handle" title="Drag to move">&#x283F;</span>
-            }
-            <span class="type-pill">{{ n.name }}</span>
-            <button
-              class="mini-btn"
-              [class.active-inspect]="store.selectedNodeId() === n.id"
-              title="Open Property Inspector"
-              (click)="store.selectNodeForEdit(store.selectedNodeId() === n.id ? null : n.id)"
-            >
-              &#9881;
-            </button>
-            @if (isWidget(n.type)) {
-              <input
-                class="label-input"
-                [value]="n.layoutProps.label ?? n.id"
-                placeholder="Title..."
-                (change)="onPropChange(n.id, 'label', $event)"
-              />
-            }
+            <span class="drag-handle" title="Drag to reorder">&#x283F;</span>
+            <input
+              class="label-input"
+              [value]="n.layoutProps.label ?? n.id"
+              placeholder="Card title..."
+              (change)="onPropChange(n.id, 'label', $event)"
+            />
           } @else {
             <span class="chart-title">{{ n.layoutProps.label ?? n.id }}</span>
             <span class="ds-pill">{{ datasetLabel(n.layoutProps.datasetId) }}</span>
           }
         </div>
 
-        @if (!store.isEditMode() && isWidget(n.type)) {
-          <div class="node-actions view-actions">
+        @if (!store.isEditMode()) {
+          <div class="node-actions view-actions" [class.busy]="store.isWidgetRefreshing(n.id)">
             @if (n.layoutProps.refreshIntervalSec; as rSec) {
               <span class="widget-ref-time" title="Auto-refresh interval">&#x27F3; {{ rSec }}s</span>
             }
@@ -50,7 +37,47 @@
             <button
               class="mini-btn ghost-btn"
               [disabled]="store.isWidgetRefreshing(n.id)"
-              title="Refresh only this widget's data"
+              title="Refresh widget data"
+              (click)="store.refreshWidgetData(n.id, $any(n.layoutProps.datasetId))"
+            >
+              <span [class.spin-icon]="store.isWidgetRefreshing(n.id)">&#x21bb;</span>
+            </button>
+            <button
+              class="mini-btn ghost-btn"
+              title="Expand full-screen"
+              (click)="store.openWidgetFocus(n.id)"
+            >
+              &#x2922;
+            </button>
+            <button
+              class="mini-btn ghost-btn"
+              title="Export PNG"
+              (click)="exportWidgetPng($event, n.id, n.layoutProps.label)"
+            >
+              PNG
+            </button>
+            <button
+              class="mini-btn ghost-btn"
+              title="Export CSV"
+              (click)="exportWidgetCsv(n.id, n.layoutProps.datasetId, n.layoutProps.label)"
+            >
+              CSV
+            </button>
+          </div>
+        } @else {
+          <div class="node-actions edit-actions">
+            <button
+              class="mini-btn ghost-btn"
+              [class.active-inspect]="store.selectedNodeId() === n.id"
+              title="Customize chart &amp; layout properties"
+              (click)="store.selectNodeForEdit(store.selectedNodeId() === n.id ? null : n.id)"
+            >
+              &#9881;
+            </button>
+            <button
+              class="mini-btn ghost-btn"
+              [disabled]="store.isWidgetRefreshing(n.id)"
+              title="Refresh widget data"
               (click)="store.refreshWidgetData(n.id, $any(n.layoutProps.datasetId))"
             >
               <span [class.spin-icon]="store.isWidgetRefreshing(n.id)">&#x21bb;</span>
@@ -64,129 +91,18 @@
             </button>
             <button
               class="mini-btn ghost-btn"
-              title="Export chart as PNG"
-              (click)="exportWidgetPng($event, n.id, n.layoutProps.label)"
-            >
-              PNG
-            </button>
-            <button
-              class="mini-btn ghost-btn"
-              title="Export filtered rows to CSV"
-              (click)="exportWidgetCsv(n.id, n.layoutProps.datasetId, n.layoutProps.label)"
-            >
-              &#8595; CSV
-            </button>
-          </div>
-        }
-
-        @if (store.isEditMode()) {
-          <div class="node-actions">
-            @if (n.type === 'row') {
-              <button
-                class="mini-btn"
-                title="Move row up"
-                [disabled]="isFirstRow(n.id)"
-                (click)="store.moveRowByOffset(n.id, -1)"
-              >
-                &uarr;
-              </button>
-              <button
-                class="mini-btn"
-                title="Move row down"
-                [disabled]="isLastRow(n.id)"
-                (click)="store.moveRowByOffset(n.id, 1)"
-              >
-                &darr;
-              </button>
-              <button class="mini-btn" (click)="store.addNode(n.id, 'column', { columnWidth: 4 })">
-                + Col
-              </button>
-            }
-            @if (n.type === 'column') {
-              <span class="span-badge">{{ activePreviewSpan(n.layoutProps.columnWidth) }}/12</span>
-            }
-            @for (prop of headerActionProps(n.type); track prop.key) {
-              @if (prop.editorType === 'variant') {
-                <select
-                  class="palette-select"
-                  [title]="prop.label"
-                  [value]="n.layoutProps[prop.key] ?? (n.type === 'grid' ? 'data-table' : 'bar-chart')"
-                  (change)="onPropChange(n.id, prop.key, $event, prop.editorType)"
-                >
-                  @for (v of variants; track v.value) {
-                    <option [value]="v.value">{{ v.label }}</option>
-                  }
-                </select>
-              } @else if (prop.editorType === 'palette') {
-                <select
-                  class="palette-select"
-                  [title]="prop.label"
-                  [value]="n.layoutProps[prop.key] ?? ''"
-                  (change)="onPropChange(n.id, prop.key, $event, prop.editorType)"
-                >
-                  <option value="">Dashboard Palette</option>
-                  @for (p of palettes; track p.id) {
-                    <option [value]="p.id">{{ p.name }}</option>
-                  }
-                </select>
-              } @else if (prop.editorType === 'select' && prop.options) {
-                <select
-                  class="palette-select"
-                  [title]="prop.label"
-                  [value]="n.layoutProps[prop.key] ?? prop.defaultValue ?? ''"
-                  (change)="onPropChange(n.id, prop.key, $event, prop.editorType)"
-                >
-                  @for (opt of prop.options; track opt.value) {
-                    <option [value]="opt.value">{{ opt.label }}</option>
-                  }
-                </select>
-              } @else {
-                <input
-                  class="label-input"
-                  [type]="prop.editorType === 'number' ? 'number' : 'text'"
-                  [title]="prop.label"
-                  [placeholder]="prop.placeholder ?? prop.label"
-                  [value]="n.layoutProps[prop.key] ?? prop.defaultValue ?? ''"
-                  (change)="onPropChange(n.id, prop.key, $event, prop.editorType)"
-                />
-              }
-            }
-            @if (isWidget(n.type) && activeHeightPx(n.layoutProps.widgetHeight)) {
-              <span class="height-badge">{{ activeHeightPx(n.layoutProps.widgetHeight) }}px</span>
-            }
-            <button
-              class="mini-btn"
-              [class.active-inspect]="store.selectedNodeId() === n.id"
-              title="Open Property Inspector"
-              (click)="store.selectNodeForEdit(store.selectedNodeId() === n.id ? null : n.id)"
-            >
-              &#9881;
-            </button>
-            @if (isWidget(n.type)) {
-              <button
-                class="mini-btn"
-                [disabled]="store.isWidgetRefreshing(n.id)"
-                title="Refresh only this widget's data"
-                (click)="store.refreshWidgetData(n.id, $any(n.layoutProps.datasetId))"
-              >
-                <span [class.spin-icon]="store.isWidgetRefreshing(n.id)">&#x21bb;</span>
-              </button>
-              <button
-                class="mini-btn"
-                title="Expand widget full-screen"
-                (click)="store.openWidgetFocus(n.id)"
-              >
-                &#x2922;
-              </button>
-            }
-            <button
-              class="mini-btn"
-              title="Clone {{ n.type }}"
+              title="Duplicate card"
               (click)="store.cloneNode(n.id)"
             >
               &#x2398;
             </button>
-            <button class="mini-btn danger" (click)="store.deleteNode(n.id)">&times;</button>
+            <button
+              class="mini-btn ghost-btn danger"
+              title="Remove card"
+              (click)="store.deleteNode(n.id)"
+            >
+              &times;
+            </button>
           </div>
         }
       </div>
@@ -281,7 +197,6 @@
                   <dtt-layout-node
                     class="cell-node"
                     [nodeId]="childId"
-                    [previewSpan]="resizingColId() === childId ? previewColSpan() : null"
                   />
 
                   @if (last && showRowDropSuggestion()) {

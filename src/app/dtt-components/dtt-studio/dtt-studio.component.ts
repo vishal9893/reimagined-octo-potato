@@ -52,9 +52,11 @@ export class StudioComponent implements OnInit {
 
   readonly showJson = signal(false);
   readonly copiedMsg = signal(false);
+  readonly saveToast = signal(false);
   readonly newTabTitle = signal('');
   readonly newDashTitle = signal('');
   private nativeFullscreenActive = false;
+  private saveToastTimer: ReturnType<typeof setTimeout> | null = null;
 
   createNewDashboard(mode: 'blank' | 'sample', explicitId?: string) {
     if (mode === 'blank') {
@@ -162,7 +164,13 @@ export class StudioComponent implements OnInit {
 
   onSaveClick() {
     this.store.saveNow();
-    this.showJson.set(true);
+    this.triggerSaveToast();
+  }
+
+  private triggerSaveToast() {
+    this.saveToast.set(true);
+    if (this.saveToastTimer) clearTimeout(this.saveToastTimer);
+    this.saveToastTimer = setTimeout(() => this.saveToast.set(false), 2000);
   }
 
   copyFullJson() {
@@ -236,6 +244,7 @@ export class StudioComponent implements OnInit {
       event.preventDefault();
       if (this.store.activeDashboardId() && (!this.store.isDraftDashboard() || this.store.hasWidgets())) {
         this.store.saveNow();
+        this.triggerSaveToast();
       }
       return;
     }

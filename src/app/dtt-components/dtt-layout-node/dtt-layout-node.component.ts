@@ -10,11 +10,8 @@ import {
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import {
   DEFAULT_COLUMN_SPAN,
-  DTT_COLOR_PALETTES,
-  DTT_WIDGET_VARIANTS,
   DragPayload,
   NodeType,
-  getEditableHeaderProps,
   toWidgetHeightPx,
 } from '../../dtt-store/dtt.model';
 import { DttWidgetRendererComponent } from '../dtt-widget-renderer/dtt-widget-renderer.component';
@@ -38,11 +35,8 @@ export class LayoutNodeComponent {
   readonly store = inject(DttDashboardStore);
   readonly dnd = inject(DttDndService<DragPayload>);
   readonly nodeId = input.required<string>();
-  readonly previewSpan = input<number | null>(null);
 
   readonly gridColumns = GRID_COLUMNS;
-  readonly palettes = DTT_COLOR_PALETTES;
-  readonly variants = DTT_WIDGET_VARIANTS;
   readonly isRowResizing = signal(false);
   readonly resizingColId = signal<string | null>(null);
   readonly previewColSpan = signal<number>(6);
@@ -156,10 +150,6 @@ export class LayoutNodeComponent {
     this.store.updateLayoutProp(widgetId, 'widgetHeight', Math.round(heightPx));
   }
 
-  activePreviewSpan(savedSpan?: number): number {
-    return this.previewSpan() ?? Number(savedSpan ?? DEFAULT_COLUMN_SPAN);
-  }
-
   activeHeightPx(widgetHeight?: number): number | null {
     const preview = this.previewHeightPx();
     if (preview !== null) return preview;
@@ -177,10 +167,6 @@ export class LayoutNodeComponent {
     this.isRowResizing.set(evt.active);
     this.resizingColId.set(evt.active ? evt.colId : null);
     this.previewColSpan.set(evt.span);
-  }
-
-  headerActionProps(nodeType: NodeType) {
-    return getEditableHeaderProps(nodeType).filter((d) => d.key !== 'label');
   }
 
   onPropChange(id: string, key: string, event: Event, editorType = 'text') {

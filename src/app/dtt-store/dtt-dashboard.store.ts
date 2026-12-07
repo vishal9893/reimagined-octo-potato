@@ -174,6 +174,16 @@ export class DttDashboardStore {
     return true;
   }
 
+  renameActiveDashboard(title: string): void {
+    const clean = title.trim();
+    const id = this.activeDashboardId();
+    if (!clean || !id) return;
+    this.activeDashboardTitle.set(clean);
+    if (!this.isDraftDashboard()) {
+      this.catalog.renameDashboard(id, clean);
+    }
+  }
+
   // --- Theme & Modes ---
 
   toggleTheme(): void {
@@ -502,6 +512,10 @@ export class DttDashboardStore {
       this.addNode(colId, source.type, { ...source.layoutProps });
     } else {
       this.moveNode(source.nodeId, colId, 0);
+    }
+
+    if (targetRowId !== null) {
+      this.tree.rebalanceRowColumns(targetRowId);
     }
   }
 

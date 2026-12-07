@@ -1,14 +1,14 @@
+@if (!isFullscreen()) {
 <header class="pub-header">
   <div class="pub-left">
-    <a class="back-link" routerLink="/">&larr; All / + New</a>
+    <a class="back-link" routerLink="/">&larr; All</a>
     @if (publishStore.activeDashboardId(); as dashId) {
-      <a class="back-link" [routerLink]="['/dashboard', dashId]">Edit in Studio</a>
       <span class="pub-brand">{{ publishStore.activeDashboardTitle() }}</span>
       <code class="pub-id-chip">#{{ dashId }}</code>
     } @else {
       <span class="pub-brand">&#9670; Superset Dtt</span>
     }
-    <span class="pub-badge">Published View</span>
+    <span class="pub-badge">Published</span>
     @if (publishStore.lastRefreshedAt(); as rts) {
       <span class="pub-time">Data {{ rts }}</span>
     } @else if (publishStore.publishedAt(); as ts) {
@@ -17,25 +17,10 @@
   </div>
 
   <div class="pub-right">
-    <select
-      class="pub-select"
-      title="Color palette"
-      [value]="publishStore.colorPalette()"
-      (change)="onPaletteChange($event)"
-    >
-      @for (p of palettes; track p.id) {
-        <option [value]="p.id">{{ p.name }}</option>
-      }
-    </select>
-
-    <button class="btn" (click)="studioStore.toggleTheme()">
-      @if (studioStore.theme() === 'dark') { &#9728; Light } @else { &#9790; Dark }
-    </button>
-
-    <button class="btn" (click)="showFilters.set(!showFilters())">
-      {{ showFilters() ? 'Hide Filters' : 'Show Filters' }}
+    <button class="btn" [class.active-btn]="showFilters()" (click)="showFilters.set(!showFilters())">
+      Filters
       @if (publishStore.activeFilterCount() > 0) {
-        ({{ publishStore.activeFilterCount() }})
+        <span class="count-pill">{{ publishStore.activeFilterCount() }}</span>
       }
     </button>
 
@@ -45,45 +30,107 @@
       title="Refresh all widgets with latest separate data"
       (click)="publishStore.refreshDashboardData()"
     >
-      {{ publishStore.isRefreshingData() ? 'Refreshing...' : '&#x21bb; Refresh Data' }}
+      {{ publishStore.isRefreshingData() ? 'Refreshing...' : '&#x21bb; Refresh' }}
     </button>
-
-    <select
-      class="pub-select"
-      title="Dashboard auto-refresh interval"
-      [value]="publishStore.autoRefreshSec()"
-      (change)="onAutoRefreshChange($event)"
-    >
-      @for (opt of refreshOptions; track opt.value) {
-        <option [value]="opt.value">{{ opt.label }}</option>
-      }
-    </select>
-
-    <button class="btn" title="Print / Export PDF" (click)="printDashboard()">
-      Print
-    </button>
-
-    <button class="btn" (click)="syncFromStudio()" title="Reload latest saved dashboard from Studio">
-      Sync Studio
-    </button>
-
-    <label class="btn upload-btn" title="Load dashboard from a JSON file">
-      Upload JSON
-      <input type="file" accept=".json,application/json" hidden (change)="onFileUpload($event)" />
-    </label>
 
     <button
-      class="btn primary"
-      [class.active]="showJsonEditor()"
-      (click)="toggleJsonPanel()"
+      class="btn icon-btn"
+      title="Full screen dashboard (Esc to exit)"
+      (click)="toggleFullscreen()"
     >
-      &#123; &#125; JSON View / Paste
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4" />
+      </svg>
     </button>
+
+    @if (publishStore.activeDashboardId(); as dashId) {
+      <a class="btn primary" [routerLink]="['/dashboard', dashId]">Edit in Studio</a>
+    }
+
+    <div class="more-menu-wrap" (click)="$event.stopPropagation()">
+      <button
+        class="btn icon-btn"
+        [class.active-btn]="moreMenuOpen()"
+        title="More options"
+        (click)="toggleMoreMenu($event)"
+      >
+        &#x22EF;
+      </button>
+
+      @if (moreMenuOpen()) {
+        <div class="more-menu">
+          <div class="menu-section-lbl">Appearance &amp; Refresh</div>
+          <button class="menu-item" (click)="studioStore.toggleTheme()">
+            <span>Theme</span>
+            <span class="menu-hint">{{ studioStore.theme() === 'dark' ? '&#9728; Light' : '&#9790; Dark' }}</span>
+          </button>
+          <label class="menu-inline-row">
+            <span>Palette</span>
+            <select [value]="publishStore.colorPalette()" (change)="onPaletteChange($event)">
+              @for (p of palettes; track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="menu-inline-row">
+            <span>Auto-Refresh</span>
+            <select [value]="publishStore.autoRefreshSec()" (change)="onAutoRefreshChange($event)">
+              @for (opt of refreshOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </label>
+
+          <div class="menu-sep"></div>
+          <div class="menu-section-lbl">Data &amp; Export</div>
+          <button class="menu-item" (click)="syncFromStudio(); moreMenuOpen.set(false)">
+            <span>Sync from Studio</span>
+          </button>
+          <button class="menu-item" (click)="toggleJsonPanel(); moreMenuOpen.set(false)">
+            <span>{{ showJsonEditor() ? 'Hide JSON View' : 'JSON View / Paste' }}</span>
+          </button>
+          <label class="menu-item upload-row">
+            <span>Upload JSON File</span>
+            <input type="file" accept=".json,application/json" hidden (change)="onFileUpload($event); moreMenuOpen.set(false)" />
+          </label>
+          <button class="menu-item" (click)="printDashboard(); moreMenuOpen.set(false)">
+            <span>Print / Export PDF</span>
+          </button>
+        </div>
+      }
+    </div>
   </div>
 </header>
+}
 
-<div class="pub-workspace">
+<div class="pub-workspace" [class.fullscreen]="isFullscreen()">
   <main class="pub-canvas">
+    @if (isFullscreen()) {
+      <div class="pub-fs-bar">
+        <div class="pub-left">
+          <span class="pub-brand">{{ publishStore.activeDashboardTitle() }}</span>
+          @if (publishStore.activeDashboardId(); as dashId) {
+            <code class="pub-id-chip">#{{ dashId }}</code>
+          }
+          @if (publishStore.lastRefreshedAt(); as rts) {
+            <span class="pub-time">Data {{ rts }}</span>
+          }
+        </div>
+        <div class="pub-right">
+          <button class="btn" (click)="showFilters.set(!showFilters())">
+            {{ showFilters() ? 'Hide Filters' : 'Filters' }}
+          </button>
+          <button
+            class="btn"
+            [disabled]="publishStore.isRefreshingData()"
+            (click)="publishStore.refreshDashboardData()"
+          >
+            {{ publishStore.isRefreshingData() ? 'Refreshing...' : '&#x21bb; Refresh' }}
+          </button>
+          <button class="btn primary" (click)="exitFullscreen()">&#x2715; Exit Full Screen (Esc)</button>
+        </div>
+      </div>
+    }
     <nav class="pub-tabs" role="tablist" aria-label="Published dashboard sections">
       @for (tab of publishStore.tabs(); track tab.id) {
         <button

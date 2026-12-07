@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
@@ -37,8 +37,64 @@ export class PublishDashboardComponent implements OnInit {
   readonly filterDefs = DTT_FILTER_DEFINITIONS;
   readonly showJsonEditor = signal(false);
   readonly showFilters = signal(true);
+  readonly isFullscreen = signal(false);
+  readonly moreMenuOpen = signal(false);
   readonly draftJson = signal(this.publishStore.rawJsonText());
   readonly copied = signal(false);
+  private nativeFullscreenActive = false;
+
+  @HostListener('document:click')
+  onDocClick() {
+    this.moreMenuOpen.set(false);
+  }
+
+  toggleMoreMenu(event: Event) {
+    event.stopPropagation();
+    this.moreMenuOpen.update((v) => !v);
+  }
+
+  toggleFullscreen() {
+    if (this.isFullscreen()) {
+      this.exitFullscreen();
+    } else {
+      this.isFullscreen.set(true);
+      this.moreMenuOpen.set(false);
+      this.showFilters.set(false);
+      if (typeof document !== 'undefined' && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => undefined);
+      }
+    }
+  }
+
+  exitFullscreen() {
+    this.isFullscreen.set(false);
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => undefined);
+    }
+  }
+
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange() {
+    const isNativeFs = typeof document !== 'undefined' && !!document.fullscreenElement;
+    if (isNativeFs) {
+      this.nativeFullscreenActive = true;
+    } else if (this.nativeFullscreenActive) {
+      this.nativeFullscreenActive = false;
+      if (this.isFullscreen()) this.exitFullscreen();
+    }
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    if (this.publishStore.focusedWidgetNode()) {
+      this.publishStore.closeWidgetFocus();
+      return;
+    }
+    if (this.isFullscreen()) {
+      this.exitFullscreen();
+    }
+  }
 
   ngOnInit() {
     this.routeParams$.subscribe(([params, query]) => {

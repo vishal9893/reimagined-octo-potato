@@ -474,6 +474,20 @@ export class NodeTreeStore {
     this.nodeMap.delete(id);
   }
 
+  rebalanceRowColumns(rowId: string): void {
+    const row = this.nodeMap.get(rowId)?.();
+    if (!row || row.type !== 'row' || row.childIds.length === 0) return;
+    const count = row.childIds.length;
+    const base = Math.max(1, Math.floor(12 / count));
+    const rem = Math.max(0, 12 - base * count);
+    row.childIds.forEach((colId, idx) => {
+      const width = base + (idx < rem ? 1 : 0);
+      this.getOrCreateSignal(colId).update((col) =>
+        col ? { ...col, layoutProps: { ...col.layoutProps, columnWidth: width } } : col
+      );
+    });
+  }
+
   private pruneEmptyContainers(containerId: string | null) {
     let currId = containerId;
     while (currId !== null) {
@@ -481,6 +495,7 @@ export class NodeTreeStore {
       if (!node || (node.type !== 'column' && node.type !== 'row') || node.childIds.length > 0) {
         break;
       }
+      const removedType = node.type;
       const parentId = node.parentId;
       if (parentId !== null) {
         this.getOrCreateSignal(parentId).update((p) =>
@@ -490,6 +505,13 @@ export class NodeTreeStore {
       this.removeSubtree(currId);
       if (this.selectedNodeId() === currId) {
         this.selectedNodeId.set(null);
+      }
+      if (removedType === 'column' && parentId !== null) {
+        const parentRow = this.nodeMap.get(parentId)?.();
+        if (parentRow && parentRow.type === 'row' && parentRow.childIds.length > 0) {
+          this.rebalanceRowColumns(parentId);
+          break;
+        }
       }
       currId = parentId;
     }

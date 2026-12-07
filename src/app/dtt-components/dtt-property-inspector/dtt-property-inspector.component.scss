@@ -1,14 +1,18 @@
 .inspector-drawer {
-  width: 280px;
-  flex-shrink: 0;
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  width: 290px;
+  max-width: calc(100vw - 32px);
   background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 110px);
+  max-height: calc(100dvh - 82px);
   overflow: hidden;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-modal);
+  z-index: 800;
 }
 
 .ins-head {

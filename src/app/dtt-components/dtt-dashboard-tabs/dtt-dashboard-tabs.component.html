@@ -34,29 +34,31 @@
         </button>
       }
 
-      <button
-        class="tab-save"
-        title="Save this section as reusable template"
-        (click)="openSaveSectionModal(tab.id, tab.title)"
-      >
-        &#9734;
-      </button>
+      <span class="tab-actions" [class.edit-visible]="store.isEditMode() && tab.id === store.activeSectionId()">
+        <button
+          class="tab-save"
+          title="Save this section as reusable template"
+          (click)="openSaveSectionModal(tab.id, tab.title)"
+        >
+          &#9734;
+        </button>
 
-      <button
-        class="tab-clone"
-        title="Clone this section tab"
-        (click)="store.cloneSectionTab(tab.id)"
-      >
-        &#x2398;
-      </button>
+        <button
+          class="tab-clone"
+          title="Clone this section tab"
+          (click)="store.cloneSectionTab(tab.id)"
+        >
+          &#x2398;
+        </button>
 
-      <button
-        class="tab-close"
-        title="Delete tab"
-        (click)="confirmDeleteTab(tab.id, tab.title)"
-      >
-        &times;
-      </button>
+        <button
+          class="tab-close"
+          title="Delete tab"
+          (click)="confirmDeleteTab(tab.id, tab.title)"
+        >
+          &times;
+        </button>
+      </span>
     </div>
   }
 
@@ -82,7 +84,7 @@
       </button>
     }
 
-    @if (store.tabs().length > 0) {
+    @if (store.isEditMode() && store.tabs().length > 0) {
       <button
         class="arrange-btn"
         title="Save active section to reusable Sections Library"
@@ -92,7 +94,7 @@
       </button>
     }
 
-    @if (store.tabs().length > 1) {
+    @if (store.isEditMode() && store.tabs().length > 1) {
       <button
         class="arrange-btn"
         title="Arrange section tab order"

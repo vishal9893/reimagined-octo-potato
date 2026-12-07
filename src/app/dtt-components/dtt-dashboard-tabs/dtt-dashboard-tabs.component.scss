@@ -46,6 +46,20 @@
   white-space: nowrap;
 }
 .tab-item.active .tab-label { color: var(--text-primary); }
+.tab-actions {
+  display: inline-flex;
+  align-items: center;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.18s ease, opacity 0.16s ease;
+}
+.tab-item:hover .tab-actions,
+.tab-item:focus-within .tab-actions,
+.tab-actions.edit-visible {
+  max-width: 96px;
+  opacity: 1;
+}
 .tab-save,
 .tab-clone {
   border: none;

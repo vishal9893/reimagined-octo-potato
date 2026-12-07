@@ -329,28 +329,6 @@ dtt-datasets-view {
 }
 .inline-chip-del { border: none; background: transparent; color: inherit; cursor: pointer; font-weight: 700; padding: 0 2px; }
 
-.studio-guide {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 7px 12px;
-  margin-bottom: 10px;
-  border-radius: 8px;
-  background: var(--bg-accent-soft);
-  border: 1px solid var(--dnd-widget-border);
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-}
-.guide-badge {
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--text-inverse);
-}
 .cross-filter-banner,
 .refresh-error-banner {
   display: flex;
@@ -413,8 +391,21 @@ dtt-datasets-view {
 .fs-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .fs-exit-btn { border: 1px solid var(--primary); background: var(--primary); color: var(--text-inverse); }
 .fs-exit-btn:hover { background: var(--primary-hover); }
+.save-toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1100;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--save-bg);
+  color: var(--text-inverse);
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-modal);
+}
 @media print {
-  dtt-layout-toolbar, dtt-widget-palette, dtt-native-filter-panel, dtt-property-inspector, .left-col, .right-col, .json-panel, .studio-guide, .canvas-drop-footer, .fullscreen-bar {
+  dtt-layout-toolbar, dtt-widget-palette, dtt-native-filter-panel, dtt-property-inspector, .left-col, .right-col, .json-panel, .canvas-drop-footer, .fullscreen-bar, .save-toast {
     display: none !important;
   }
   :host, .studio-shell, .canvas-col {
