@@ -1,9 +1,58 @@
+@if (config().subtitle; as sub) {
+  <div class="widget-subtitle">{{ sub }}</div>
+}
+
+@if (variant() !== 'kpi' && widgetId()) {
+  <div class="drill-bar">
+    @if (drillSteps().length > 0) {
+      <div class="drill-crumbs">
+        <button class="crumb-btn" (click)="onDrillCrumbClick(-1)">All</button>
+        @for (step of drillSteps(); track step.dimension; let i = $index) {
+          <span class="crumb-sep">&rsaquo;</span>
+          <button
+            class="crumb-btn"
+            [class.active]="i === drillSteps().length - 1"
+            (click)="onDrillCrumbClick(i)"
+          >
+            {{ step.dimension }}: {{ step.value }}
+          </button>
+        }
+        <button class="crumb-clear" title="Clear drill-down" (click)="onDrillCrumbClick(-1)">&times;</button>
+      </div>
+    } @else {
+      <span class="drill-dim-hint">By {{ resolvedDimension() }}</span>
+    }
+
+    <button
+      class="mode-toggle"
+      [title]="interactionMode() === 'drill' ? 'Click switches to Cross-Filter mode' : 'Click switches to Drill-Down mode'"
+      (click)="interactionMode.set(interactionMode() === 'drill' ? 'cross' : 'drill')"
+    >
+      {{ interactionMode() === 'drill' ? 'Drill' : 'Cross' }}
+    </button>
+  </div>
+}
+
 @switch (variant()) {
   @case ('kpi') {
     <div class="kpi-box">
-      <div class="kpi-value" [style.color]="paletteColors()[0]">
+      <div
+        class="kpi-value"
+        [class.kpi-good]="kpiSummary().alertStatus === 'good'"
+        [class.kpi-alert]="kpiSummary().alertStatus === 'alert'"
+        [style.color]="kpiSummary().alertStatus ? null : paletteColors()[0]"
+      >
         {{ kpiSummary().formatted }}
       </div>
+      @if (kpiSummary().targetText; as tText) {
+        <div
+          class="kpi-alert-pill"
+          [class.good]="kpiSummary().alertStatus === 'good'"
+          [class.alert]="kpiSummary().alertStatus === 'alert'"
+        >
+          {{ tText }}
+        </div>
+      }
       <div class="kpi-sub">{{ kpiSummary().subtitle }}</div>
     </div>
   }
@@ -376,7 +425,7 @@
               (click)="onTableRowClick(row)"
             >
               @for (col of tableColumns(); track col) {
-                <td [class.num]="typeof row[col] === 'number'">{{ formatCell(row[col], col) }}</td>
+                <td [class]="cellAlertClass(row[col], col)">{{ formatCell(row[col], col) }}</td>
               }
             </tr>
           } @empty {

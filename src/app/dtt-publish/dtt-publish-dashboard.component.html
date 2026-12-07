@@ -48,6 +48,21 @@
       {{ publishStore.isRefreshingData() ? 'Refreshing...' : '&#x21bb; Refresh Data' }}
     </button>
 
+    <select
+      class="pub-select"
+      title="Dashboard auto-refresh interval"
+      [value]="publishStore.autoRefreshSec()"
+      (change)="onAutoRefreshChange($event)"
+    >
+      @for (opt of refreshOptions; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+
+    <button class="btn" title="Print / Export PDF" (click)="printDashboard()">
+      Print
+    </button>
+
     <button class="btn" (click)="syncFromStudio()" title="Reload latest saved dashboard from Studio">
       Sync Studio
     </button>
@@ -207,3 +222,42 @@
     </aside>
   }
 </div>
+
+@if (publishStore.focusedWidgetNode(); as fn) {
+  <div class="focus-backdrop" (click)="publishStore.closeWidgetFocus()">
+    <div class="focus-modal" (click)="$event.stopPropagation()">
+      <header class="focus-head">
+        <div>
+          <h3>{{ fn.layoutProps?.label ?? fn.id }}</h3>
+          <span class="focus-sub">Full-Screen Published View</span>
+        </div>
+        <div class="focus-actions">
+          <button
+            class="btn"
+            [disabled]="publishStore.isWidgetRefreshing(fn.id)"
+            (click)="publishStore.refreshWidgetData(fn.id, fn.layoutProps?.datasetId)"
+          >
+            &#x21bb; {{ publishStore.isWidgetRefreshing(fn.id) ? 'Refreshing...' : 'Refresh' }}
+          </button>
+          <button class="btn" (click)="exportFocusedPng($event, fn)">PNG</button>
+          <button class="btn" (click)="exportFocusedCsv(fn)">&#8595; CSV</button>
+          <button class="btn" (click)="publishStore.closeWidgetFocus()">&times;</button>
+        </div>
+      </header>
+      <div class="focus-body">
+        <dtt-widget-renderer
+          [widgetId]="fn.id"
+          [nodeType]="fn.type"
+          [layoutProps]="fn.layoutProps"
+          [colorPalette]="fn.layoutProps?.colorPalette ?? publishStore.colorPalette()"
+          [externalRows]="publishStore.getRowsForWidget(fn).rows"
+          [externalCrossFilter]="publishStore.crossFilter()"
+          [externalDrillSteps]="publishStore.getWidgetDrillSteps(fn.id)"
+          (crossFilterToggle)="publishStore.toggleCrossFilter($event.dimension, $event.value)"
+          (drillPush)="publishStore.pushWidgetDrill(fn.id, $event.dimension, $event.value)"
+          (drillPop)="publishStore.popWidgetDrillTo(fn.id, $event)"
+        />
+      </div>
+    </div>
+  </div>
+}

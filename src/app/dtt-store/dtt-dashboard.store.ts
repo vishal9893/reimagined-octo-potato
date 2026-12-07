@@ -1,6 +1,6 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
-import { DashboardCatalogStore } from './dtt-catalog.store';
+import { DashboardCatalogStore, DashboardVersionEntry } from './dtt-catalog.store';
 import { DatasetStore } from './dtt-dataset.store';
 import { DEFAULT_FILTERS, FilterStore } from './dtt-filter.store';
 import { NodeTreeStore } from './dtt-node-tree.store';
@@ -47,6 +47,10 @@ export class DttDashboardStore {
   readonly isPresentMode = signal(false);
   readonly isFilterPanelOpen = signal(true);
   readonly isChartModalOpen = signal(false);
+  readonly focusedWidgetId = signal<string | null>(null);
+  readonly autoRefreshSec = signal<number>(0);
+  private readonly destroyRef = inject(DestroyRef);
+  private autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
 
   // Delegated Signals
   readonly theme = this.themeStore.theme;
@@ -65,6 +69,14 @@ export class DttDashboardStore {
   readonly canRedo = this.tree.canRedo;
   readonly savedSections = this.sectionLibrary.savedSections;
   readonly hasWidgets = computed(() => hasAnyWidgetInNodes(this.tree.exportToJson()));
+  readonly focusedWidgetNode = computed(() => {
+    const id = this.focusedWidgetId();
+    return id ? this.tree.selectNode(id)() ?? null : null;
+  });
+  readonly activeDashboardVersions = computed<DashboardVersionEntry[]>(() => {
+    const dashId = this.activeDashboardId();
+    return dashId ? this.catalog.getById(dashId)?.versions ?? [] : [];
+  });
 
   readonly datasets = this.datasetStore.datasets;
   readonly isRefreshingData = this.datasetStore.isRefreshing;
@@ -77,10 +89,14 @@ export class DttDashboardStore {
   readonly widgetFilterChips = this.filterStore.widgetFilterChips;
   readonly activeSectionFilterChips = this.filterStore.activeSectionFilterChips;
   readonly activeWidgetFiltersList = this.filterStore.activeWidgetFiltersList;
+  readonly widgetDrillStack = this.filterStore.widgetDrillStack;
 
   private readonly _lastChange = signal<NodeChangeEvent | null>(null);
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.autoRefreshTimer) clearInterval(this.autoRefreshTimer);
+    });
     this.persistence.bindAutoSave(this._lastChange, () => ({
       dashboardId: this.activeDashboardId(),
       dashboardTitle: this.activeDashboardTitle(),
@@ -186,6 +202,50 @@ export class DttDashboardStore {
     this.tree.selectedNodeId.set(id);
   }
 
+  openWidgetFocus(id: string): void {
+    this.focusedWidgetId.set(id);
+  }
+
+  closeWidgetFocus(): void {
+    this.focusedWidgetId.set(null);
+  }
+
+  setAutoRefresh(seconds: number): void {
+    const sec = Math.max(0, Number(seconds) || 0);
+    this.autoRefreshSec.set(sec);
+    if (this.autoRefreshTimer) {
+      clearInterval(this.autoRefreshTimer);
+      this.autoRefreshTimer = null;
+    }
+    if (sec > 0 && typeof window !== 'undefined') {
+      this.autoRefreshTimer = setInterval(() => this.refreshDashboardData(), sec * 1000);
+    }
+  }
+
+  saveVersionSnapshot(label?: string): DashboardVersionEntry | null {
+    const dashId = this.activeDashboardId();
+    if (!dashId) return null;
+    return this.catalog.saveVersion(dashId, this.getFullWorkspacePayload(), label);
+  }
+
+  restoreVersionSnapshot(versionId: string): boolean {
+    const dashId = this.activeDashboardId();
+    const version = this.activeDashboardVersions().find((v) => v.versionId === versionId);
+    if (!dashId || !version) return false;
+    this.initFromSections(
+      structuredClone(version.payload.sections ?? []),
+      version.payload.filters,
+      version.payload
+    );
+    this.catalog.saveDashboard(dashId, this.getFullWorkspacePayload(), this.activeDashboardTitle());
+    return true;
+  }
+
+  deleteVersionSnapshot(versionId: string): void {
+    const dashId = this.activeDashboardId();
+    if (dashId) this.catalog.deleteVersion(dashId, versionId);
+  }
+
   // --- Unified Property Mutation ---
 
   updateLayoutProp(id: string, key: string, value: unknown): void {
@@ -257,6 +317,18 @@ export class DttDashboardStore {
 
   getDatasetRowsForWidget(datasetId?: string, widgetId?: string, metricOverride?: string) {
     return this.filterStore.getDatasetRowsForWidget(datasetId, widgetId, metricOverride);
+  }
+
+  getWidgetDrillSteps(widgetId: string) {
+    return this.filterStore.getWidgetDrillSteps(widgetId);
+  }
+
+  pushWidgetDrill(widgetId: string, dimension: string, value: string): void {
+    this.filterStore.pushWidgetDrill(widgetId, dimension, value);
+  }
+
+  popWidgetDrillTo(widgetId: string, stepIndex: number): void {
+    this.filterStore.popWidgetDrillTo(widgetId, stepIndex);
   }
 
   // --- Section Tabs & Tree Operations ---

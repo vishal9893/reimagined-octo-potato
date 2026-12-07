@@ -1,11 +1,12 @@
 import { JsonPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
+import { exportRowsToCsv, exportWidgetAsPng } from '../../dtt-core/dtt-utils/dtt-csv-export.util';
 import { DttDndService, DttDropZoneDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
-import { DTT_FILTER_DEFINITIONS, DragPayload } from '../../dtt-store/dtt.model';
+import { DTT_FILTER_DEFINITIONS, DragPayload, FlatNode } from '../../dtt-store/dtt.model';
 import { ChartBuilderModalComponent } from '../dtt-chart-builder-modal/dtt-chart-builder-modal.component';
 import { ChartExploreViewComponent } from '../dtt-chart-explore-view/dtt-chart-explore-view.component';
 import { DashboardTabsComponent } from '../dtt-dashboard-tabs/dtt-dashboard-tabs.component';
@@ -13,8 +14,10 @@ import { DatasetsViewComponent } from '../dtt-datasets-view/dtt-datasets-view.co
 import { LayoutNodeComponent } from '../dtt-layout-node/dtt-layout-node.component';
 import { LayoutToolbarComponent } from '../dtt-layout-toolbar/dtt-layout-toolbar.component';
 import { NativeFilterPanelComponent } from '../dtt-native-filter-panel/dtt-native-filter-panel.component';
+import { PropertyInspectorComponent } from '../dtt-property-inspector/dtt-property-inspector.component';
 import { SqlLabViewComponent } from '../dtt-sql-lab-view/dtt-sql-lab-view.component';
 import { WidgetPaletteComponent } from '../dtt-widget-palette/dtt-widget-palette.component';
+import { DttWidgetRendererComponent } from '../dtt-widget-renderer/dtt-widget-renderer.component';
 
 @Component({
   selector: 'dtt-studio',
@@ -32,6 +35,8 @@ import { WidgetPaletteComponent } from '../dtt-widget-palette/dtt-widget-palette
     ChartExploreViewComponent,
     SqlLabViewComponent,
     DatasetsViewComponent,
+    PropertyInspectorComponent,
+    DttWidgetRendererComponent,
   ],
   templateUrl: './dtt-studio.component.html',
   styleUrl: './dtt-studio.component.scss',
@@ -173,5 +178,58 @@ export class StudioComponent implements OnInit {
 
   onRootCanvasDrop(payload: DragPayload) {
     this.onRowInsertDrop(payload, this.store.activeRowIds().length);
+  }
+
+  exportFocusedCsv(fn: FlatNode) {
+    const { dataset, rows } = this.store.getDatasetRowsForWidget(
+      typeof fn.layoutProps.datasetId === 'string' ? fn.layoutProps.datasetId : undefined,
+      fn.id
+    );
+    exportRowsToCsv(
+      rows,
+      dataset.columns.map((c) => c.name),
+      String(fn.layoutProps.label || dataset.name)
+    );
+  }
+
+  exportFocusedPng(event: Event, fn: FlatNode) {
+    const card = (event.currentTarget as HTMLElement | null)?.closest('.focus-modal') as HTMLElement | null;
+    exportWidgetAsPng(card?.querySelector('.focus-body') ?? card, String(fn.layoutProps.label || fn.id), String(fn.layoutProps.label || 'Chart'));
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onGlobalKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      if (this.store.focusedWidgetId()) {
+        this.store.closeWidgetFocus();
+        return;
+      }
+      if (this.store.selectedNodeId()) {
+        this.store.selectNodeForEdit(null);
+      }
+      return;
+    }
+
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (!ctrl) return;
+
+    if (event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      if (this.store.activeDashboardId() && (!this.store.isDraftDashboard() || this.store.hasWidgets())) {
+        this.store.saveNow();
+      }
+      return;
+    }
+
+    const tag = (document.activeElement?.tagName ?? '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
+      event.preventDefault();
+      this.store.undo();
+    } else if (event.key.toLowerCase() === 'y' || (event.key.toLowerCase() === 'z' && event.shiftKey)) {
+      event.preventDefault();
+      this.store.redo();
+    }
   }
 }

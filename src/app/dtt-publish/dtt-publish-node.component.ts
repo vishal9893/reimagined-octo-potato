@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { DttWidgetRendererComponent } from '../dtt-components/dtt-widget-renderer/dtt-widget-renderer.component';
-import { exportRowsToCsv } from '../dtt-core/dtt-utils/dtt-csv-export.util';
+import { exportRowsToCsv, exportWidgetAsPng } from '../dtt-core/dtt-utils/dtt-csv-export.util';
 import { LayoutNodeJson, NodeType, clampColumnSpan, toWidgetHeightPx } from '../dtt-store/dtt.model';
 import { PublishStore } from './dtt-publish.store';
 
@@ -41,5 +41,11 @@ export class PublishNodeComponent {
       dataset.columns.map((c) => c.name),
       String(n.layoutProps?.label || dataset.name)
     );
+  }
+
+  exportPng(event: Event) {
+    const n = this.node();
+    const card = (event.currentTarget as HTMLElement | null)?.closest('.pub-widget-card') as HTMLElement | null;
+    exportWidgetAsPng(card, String(n.layoutProps?.label || n.id), String(n.layoutProps?.label || 'Chart'));
   }
 }

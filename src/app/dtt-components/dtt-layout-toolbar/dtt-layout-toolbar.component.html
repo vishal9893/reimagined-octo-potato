@@ -96,6 +96,30 @@
         {{ store.isRefreshingData() ? 'Refreshing...' : 'Refresh' }}
       </button>
 
+      <select
+        class="btn auto-select"
+        title="Dashboard auto-refresh interval"
+        [value]="store.autoRefreshSec()"
+        (change)="onAutoRefreshChange($event)"
+      >
+        @for (opt of refreshOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+
+      <button
+        class="btn"
+        [disabled]="store.isDraftDashboard()"
+        title="Dashboard version snapshots"
+        (click)="showVersionsModal.set(true)"
+      >
+        Versions ({{ store.activeDashboardVersions().length }})
+      </button>
+
+      <button class="btn" title="Print / Export PDF" (click)="printDashboard()">
+        Print
+      </button>
+
       <button class="btn" title="Reset dashboards to default" (click)="store.resetToDefault()">
         Reset
       </button>
@@ -150,3 +174,45 @@
   }
   </div>
 </header>
+
+@if (showVersionsModal()) {
+  <div class="ver-backdrop" (click)="showVersionsModal.set(false)">
+    <div class="ver-modal" (click)="$event.stopPropagation()">
+      <header class="ver-head">
+        <div>
+          <h3>Dashboard Version History</h3>
+          <span class="ver-sub">Save checkpoints or restore an earlier layout state.</span>
+        </div>
+        <button class="ver-close" (click)="showVersionsModal.set(false)">&times;</button>
+      </header>
+
+      <div class="ver-create">
+        <input
+          type="text"
+          placeholder="Snapshot label (e.g. Before KPI Reorg)"
+          [value]="versionLabel()"
+          (input)="versionLabel.set($any($event.target).value)"
+          (keydown.enter)="saveVersion()"
+        />
+        <button class="btn save-btn" (click)="saveVersion()">+ Save Snapshot</button>
+      </div>
+
+      <div class="ver-list">
+        @for (v of store.activeDashboardVersions(); track v.versionId) {
+          <div class="ver-item">
+            <div class="ver-info">
+              <strong>{{ v.label }}</strong>
+              <span>{{ v.savedAt }} &middot; {{ v.payload.sections.length }} tabs</span>
+            </div>
+            <div class="ver-actions">
+              <button class="btn" (click)="restoreVersion(v.versionId)">Restore</button>
+              <button class="btn danger-btn" (click)="store.deleteVersionSnapshot(v.versionId)">&times;</button>
+            </div>
+          </div>
+        } @empty {
+          <div class="ver-empty">No saved versions yet. Save a checkpoint above.</div>
+        }
+      </div>
+    </div>
+  </div>
+}

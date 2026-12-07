@@ -7,11 +7,37 @@ import { generateId } from './dtt-id-generator.util';
 
 export type DttFilterScopeLevel = 'dashboard' | 'section' | 'widget';
 
+export interface DttDrillStep {
+  dimension: string;
+  value: string;
+}
+
 export interface ScopedFilterChip {
   id: string;
   key: keyof DttFilterState;
   value: string;
   label: string;
+}
+
+export function resolveNextDrillDimension(
+  columns: readonly { name: string; type: 'string' | 'number' }[],
+  baseDimension: string,
+  steps: readonly DttDrillStep[]
+): string | null {
+  const stringCols = columns
+    .filter((c) => c.type === 'string' && c.name !== 'id')
+    .map((c) => c.name);
+  if (!stringCols.length) return null;
+  const preferredOrder = ['region', 'category', 'channel', 'priority', 'month'];
+  const ordered = [
+    ...preferredOrder.filter((d) => stringCols.includes(d)),
+    ...stringCols.filter((d) => !preferredOrder.includes(d)),
+  ];
+  const used = new Set(steps.map((s) => s.dimension));
+  if (!used.has(baseDimension) && stringCols.includes(baseDimension)) {
+    return baseDimension;
+  }
+  return ordered.find((d) => !used.has(d)) ?? null;
 }
 
 export function countActiveFilters(
@@ -59,12 +85,15 @@ export function filterDatasetRows(
   filters: DttFilterState,
   metricKey: string,
   crossFilter: { dimension: string; value: string } | null,
-  chips: ScopedFilterChip[]
+  chips: ScopedFilterChip[],
+  drillSteps: DttDrillStep[] = []
 ): DttDataRow[] {
   return rows.filter(
     (r) =>
       matchesGlobalAndCross(r, filters, metricKey, crossFilter) &&
-      (!chips.length || matchesFilterChips(r, chips, metricKey))
+      (!chips.length || matchesFilterChips(r, chips, metricKey)) &&
+      (!drillSteps.length ||
+        drillSteps.every((step) => !(step.dimension in r) || String(r[step.dimension]) === step.value))
   );
 }
 

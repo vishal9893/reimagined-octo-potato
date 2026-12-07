@@ -4,11 +4,18 @@ export const AVG_METRICS = new Set(['growthPct', 'growth', 'roiPct', 'csatPct', 
 export const CURRENCY_METRICS = new Set(['revenue', 'spend']);
 export const PCT_METRICS = new Set(['growthPct', 'growth', 'roiPct', 'csatPct']);
 
-export function formatMetricValue(val: number, metricName: string): string {
-  if (CURRENCY_METRICS.has(metricName)) return '$' + Math.round(val).toLocaleString('en-US');
-  if (PCT_METRICS.has(metricName)) return `${val.toFixed(1)}%`;
-  if (metricName === 'avgHours') return `${val.toFixed(1)}h`;
-  return Math.round(val).toLocaleString('en-US');
+export function formatMetricValue(val: number, metricName: string, decimals?: number): string {
+  const hasCustomDec = decimals !== undefined && !Number.isNaN(decimals);
+  if (CURRENCY_METRICS.has(metricName)) {
+    return hasCustomDec
+      ? '$' + val.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+      : '$' + Math.round(val).toLocaleString('en-US');
+  }
+  if (PCT_METRICS.has(metricName)) return `${val.toFixed(hasCustomDec ? decimals : 1)}%`;
+  if (metricName === 'avgHours') return `${val.toFixed(hasCustomDec ? decimals : 1)}h`;
+  return hasCustomDec
+    ? val.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    : Math.round(val).toLocaleString('en-US');
 }
 
 export function aggregateDimensionBars(rows: DttDataRow[], dim: string, metric: string) {

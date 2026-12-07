@@ -75,6 +75,7 @@
 .palette-select { font-size: 0.72rem; padding: 2px 5px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-surface); color: var(--text-primary); max-width: 118px; }
 .mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .mini-btn.danger { color: var(--status-danger-text); border-color: var(--status-danger-border); }
+.mini-btn.active-inspect { border-color: var(--accent); background: var(--bg-accent-soft); color: var(--accent-strong); }
 
 .row-wrapper { position: relative; }
 .grid-overlay {

@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import {
   countActiveFilters,
   filterDatasetRows,
@@ -16,6 +16,7 @@ import {
   ColorPaletteId,
   DttDataRow,
   DttDataset,
+  DttDrillStep,
   DttFilterScopeLevel,
   DttFilterState,
   LayoutNodeJson,
@@ -47,6 +48,28 @@ export class PublishStore {
   readonly publishedAt = signal<string | null>(null);
   readonly isRefreshingData = this.datasetStore.isRefreshing;
   readonly lastRefreshedAt = this.datasetStore.lastRefreshedAt;
+  readonly autoRefreshSec = signal<number>(0);
+  readonly focusedNodeId = signal<string | null>(null);
+  private readonly _widgetDrillStack = signal<Record<string, DttDrillStep[]>>({});
+  readonly widgetDrillStack = this._widgetDrillStack.asReadonly();
+  private readonly destroyRef = inject(DestroyRef);
+  private autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
+
+  readonly focusedWidgetNode = computed<LayoutNodeJson | null>(() => {
+    const id = this.focusedNodeId();
+    if (!id) return null;
+    const findNode = (nodes: LayoutNodeJson[]): LayoutNodeJson | null => {
+      for (const n of nodes) {
+        if (n.id === id) return n;
+        if (n.widgets?.length) {
+          const hit = findNode(n.widgets);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    };
+    return findNode(this.sections());
+  });
 
   readonly tabs = computed(() =>
     this.sections().map((sec) => {
@@ -80,6 +103,9 @@ export class PublishStore {
   );
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.autoRefreshTimer) clearInterval(this.autoRefreshTimer);
+    });
     this.loadInitial();
   }
 
@@ -340,6 +366,53 @@ export class PublishStore {
     return this.datasetStore.widgetRefreshedAt()[widgetId] ?? null;
   }
 
+  setAutoRefresh(seconds: number): void {
+    const sec = Math.max(0, Number(seconds) || 0);
+    this.autoRefreshSec.set(sec);
+    if (this.autoRefreshTimer) {
+      clearInterval(this.autoRefreshTimer);
+      this.autoRefreshTimer = null;
+    }
+    if (sec > 0 && typeof window !== 'undefined') {
+      this.autoRefreshTimer = setInterval(() => this.refreshDashboardData(), sec * 1000);
+    }
+  }
+
+  openWidgetFocus(id: string): void {
+    this.focusedNodeId.set(id);
+  }
+
+  closeWidgetFocus(): void {
+    this.focusedNodeId.set(null);
+  }
+
+  getWidgetDrillSteps(widgetId: string): DttDrillStep[] {
+    return this._widgetDrillStack()[widgetId] ?? [];
+  }
+
+  pushWidgetDrill(widgetId: string, dimension: string, value: string): void {
+    this._widgetDrillStack.update((map) => {
+      const current = map[widgetId] ?? [];
+      const existingIdx = current.findIndex((s) => s.dimension === dimension);
+      if (existingIdx !== -1 && current[existingIdx].value === value) return map;
+      const next =
+        existingIdx !== -1
+          ? [...current.slice(0, existingIdx), { dimension, value }]
+          : [...current, { dimension, value }];
+      return { ...map, [widgetId]: next };
+    });
+  }
+
+  popWidgetDrillTo(widgetId: string, stepIndex: number): void {
+    this._widgetDrillStack.update((map) => {
+      if (stepIndex < 0) {
+        const { [widgetId]: _, ...rest } = map;
+        return rest;
+      }
+      return { ...map, [widgetId]: (map[widgetId] ?? []).slice(0, stepIndex + 1) };
+    });
+  }
+
   getRowsForWidget(node: LayoutNodeJson): { dataset: DttDataset; rows: DttDataRow[] } {
     const { dataset, rows: sourceRows } = this.datasetStore.getRowsForWidget(
       node.layoutProps?.datasetId,
@@ -351,7 +424,15 @@ export class PublishStore {
       ...this.activeSectionChips(),
       ...(this.widgetFilterChips()[node.id] ?? []),
     ];
-    const rows = filterDatasetRows(sourceRows, this.filters(), metricKey, this.crossFilter(), chips);
+    const drillSteps = this._widgetDrillStack()[node.id] ?? [];
+    const rows = filterDatasetRows(
+      sourceRows,
+      this.filters(),
+      metricKey,
+      this.crossFilter(),
+      chips,
+      drillSteps
+    );
     return { dataset, rows };
   }
 

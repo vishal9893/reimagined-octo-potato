@@ -1,8 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
-import { catchError, finalize, of } from 'rxjs';
+import { Injectable, Injector, inject, signal } from '@angular/core';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
+import { executeSqlQuery } from '../dtt-core/dtt-utils/dtt-sql-engine.util';
 import { INITIAL_DATASETS } from './dtt-sample-data';
+import { DttSqlCatalogStore } from './dtt-sql-catalog.store';
 import { DTT_API_ENDPOINTS } from './dtt-storage.config';
 import { DttDataRow, DttDataset } from './dtt.model';
 
@@ -14,6 +16,7 @@ export interface WidgetDataRef {
 @Injectable({ providedIn: 'root' })
 export class DatasetStore {
   private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
   private readonly _datasets = signal<DttDataset[]>(INITIAL_DATASETS);
   /** Isolated per-widget row store so refreshing one widget never mutates another widget's data. */
   private readonly _widgetRowsMap = signal<Record<string, DttDataRow[]>>({});
@@ -61,7 +64,7 @@ export class DatasetStore {
     });
   }
 
-  /** Refreshes all datasets and fetches separate fresh data for each active widget on the dashboard. */
+  /** Refreshes physical datasets, re-executes SQL-backed virtual datasets, and updates each widget separately. */
   refreshAllDatasets(widgets: WidgetDataRef[] = []): void {
     if (this._isRefreshing()) return;
     this._isRefreshing.set(true);
@@ -73,52 +76,40 @@ export class DatasetStore {
       (w) => this.getDatasetById(w.datasetId).kind === 'virtual'
     );
 
-    if (physicalWidgets.length > 0) {
-      this.http
-        .post<{ widgetRows: Record<string, DttDataRow[]> }>(DTT_API_ENDPOINTS.widgetData, {
-          widgets: physicalWidgets,
-        })
-        .pipe(
-          catchError(() => of(null)),
-          finalize(() => this._isRefreshing.set(false))
-        )
-        .subscribe((res) => {
-          const now = new Date().toLocaleTimeString();
-          if (res?.widgetRows) {
-            this._widgetRowsMap.update((map) => ({ ...map, ...res.widgetRows }));
-            this._widgetRefreshedAt.update((map) => {
-              const next = { ...map };
-              for (const w of physicalWidgets) next[w.widgetId] = now;
-              return next;
-            });
-          }
-          for (const vw of virtualWidgets) {
-            const vDs = this.getDatasetById(vw.datasetId);
-            this._widgetRowsMap.update((map) => ({
-              ...map,
-              [vw.widgetId]: vDs.rows.map((r) => ({ ...r })),
-            }));
-          }
-          this._lastRefreshedAt.set(now);
-        });
-      return;
-    }
+    const dsReq$ = this.http.get<DttDataset[]>(DTT_API_ENDPOINTS.datasets).pipe(catchError(() => of(null)));
+    const batchReq$ = physicalWidgets.length
+      ? this.http
+          .post<{ widgetRows: Record<string, DttDataRow[]> }>(DTT_API_ENDPOINTS.widgetData, {
+            widgets: physicalWidgets,
+          })
+          .pipe(catchError(() => of(null)))
+      : of(null);
 
-    this.http
-      .get<DttDataset[]>(DTT_API_ENDPOINTS.datasets)
-      .pipe(
-        catchError(() => of(null)),
-        finalize(() => this._isRefreshing.set(false))
-      )
-      .subscribe((fresh) => {
-        if (fresh?.length) {
-          this.mergePhysicalDatasets(fresh);
-          this._lastRefreshedAt.set(new Date().toLocaleTimeString());
+    forkJoin({ datasets: dsReq$, batch: batchReq$ })
+      .pipe(finalize(() => this._isRefreshing.set(false)))
+      .subscribe(({ datasets, batch }) => {
+        const now = new Date().toLocaleTimeString();
+        if (datasets?.length) {
+          this.mergePhysicalDatasets(datasets);
         }
+        if (batch?.widgetRows) {
+          this._widgetRowsMap.update((map) => ({ ...map, ...batch.widgetRows }));
+          this._widgetRefreshedAt.update((map) => {
+            const next = { ...map };
+            for (const w of physicalWidgets) next[w.widgetId] = now;
+            return next;
+          });
+        }
+        for (const vw of virtualWidgets) {
+          const rows = this.recomputeVirtualDatasetRows(this.getDatasetById(vw.datasetId));
+          this._widgetRowsMap.update((map) => ({ ...map, [vw.widgetId]: rows }));
+          this._widgetRefreshedAt.update((map) => ({ ...map, [vw.widgetId]: now }));
+        }
+        this._lastRefreshedAt.set(now);
       });
   }
 
-  /** Refreshes data strictly for a single widget without changing any sibling widget's data. */
+  /** Refreshes data strictly for a single widget (re-running SQL for SQL-backed virtual datasets). */
   refreshWidgetData(widgetId: string, datasetId?: string): void {
     const resolvedDs = this.getDatasetById(datasetId);
     if (!resolvedDs) return;
@@ -130,8 +121,11 @@ export class DatasetStore {
     });
 
     if (resolvedDs.kind === 'virtual') {
-      const jittered = resolvedDs.rows.map((r) => ({ ...r }));
-      this._widgetRowsMap.update((map) => ({ ...map, [widgetId]: jittered }));
+      const nextRows = this.recomputeVirtualDatasetRows(resolvedDs);
+      this._datasets.update((list) =>
+        list.map((d) => (d.id === resolvedDs.id ? { ...d, rows: nextRows } : d))
+      );
+      this._widgetRowsMap.update((map) => ({ ...map, [widgetId]: nextRows }));
       this._widgetRefreshedAt.update((m) => ({
         ...m,
         [widgetId]: new Date().toLocaleTimeString(),
@@ -199,6 +193,13 @@ export class DatasetStore {
         rows,
       },
     ]);
+  }
+
+  private recomputeVirtualDatasetRows(ds: DttDataset): DttDataRow[] {
+    if (!ds.sql) return ds.rows.map((r) => ({ ...r }));
+    const sqlCatalog = this.injector.get(DttSqlCatalogStore);
+    const exec = executeSqlQuery(ds.sql, sqlCatalog);
+    return !exec.errorMsg && exec.rows.length ? exec.rows : ds.rows.map((r) => ({ ...r }));
   }
 
   private mergePhysicalDatasets(freshList: DttDataset[]): void {

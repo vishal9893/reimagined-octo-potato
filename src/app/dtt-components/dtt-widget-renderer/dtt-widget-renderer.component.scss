@@ -1,5 +1,72 @@
+.widget-subtitle {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.drill-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+}
+.drill-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.crumb-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.crumb-btn.active {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--bg-accent-soft);
+}
+.crumb-sep { color: var(--text-muted); }
+.crumb-clear {
+  border: none;
+  background: transparent;
+  color: var(--status-danger-text);
+  cursor: pointer;
+  font-weight: 700;
+}
+.drill-dim-hint { color: var(--text-muted); font-size: 0.68rem; }
+.mode-toggle {
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  cursor: pointer;
+}
 .kpi-box { padding: 6px 2px; }
 .kpi-value { font-size: 1.75rem; font-weight: 700; color: var(--text-primary); }
+.kpi-value.kpi-good { color: var(--status-success-accent); }
+.kpi-value.kpi-alert { color: var(--status-danger-text); }
+.kpi-alert-pill {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.kpi-alert-pill.good { background: var(--status-success-bg); color: var(--status-success-text); }
+.kpi-alert-pill.alert { background: var(--status-danger-bg); color: var(--status-danger-text); }
+.cell-good { color: var(--status-success-accent); font-weight: 700; }
+.cell-alert { color: var(--status-danger-text); font-weight: 700; }
 .kpi-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
 .chart-wrap { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .bar-row { display: grid; grid-template-columns: 78px 1fr 78px; align-items: center; gap: 8px; font-size: 0.8rem; padding: 3px 4px; border-radius: 4px; }

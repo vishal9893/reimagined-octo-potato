@@ -22,12 +22,14 @@ export {
   type WidgetVariantDefinition,
 } from '../dtt-core/dtt-registries/dtt-widget.registry';
 export {
+  AUTO_REFRESH_OPTIONS,
   DEFAULT_COLUMN_SPAN,
   DTT_NODE_PROP_DEFINITIONS,
   HEIGHT_UNIT_PX,
   buildWidgetLayoutProps,
   clampColumnSpan,
   getEditableHeaderProps,
+  getInspectorProps,
   getNodePropDefinition,
   resolveWidgetConfig,
   shouldDeleteNodeProp,
@@ -40,6 +42,8 @@ export {
   type ResolvedWidgetConfig,
 } from '../dtt-core/dtt-registries/dtt-node-props.registry';
 export {
+  resolveNextDrillDimension,
+  type DttDrillStep,
   type DttFilterScopeLevel,
   type ScopedFilterChip,
 } from '../dtt-core/dtt-utils/dtt-scoped-filters.util';

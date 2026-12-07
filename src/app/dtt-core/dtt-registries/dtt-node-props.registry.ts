@@ -29,10 +29,31 @@ export interface LayoutProps {
   columnDimension?: DttDimension;
   colorPalette?: ColorPaletteId;
   label?: string;
+  subtitle?: string;
+  decimals?: number;
+  refreshIntervalSec?: number;
+  targetValue?: number;
+  targetDirection?: 'above' | 'below';
   [key: string]: unknown;
 }
 
-export type DttNodePropEditorType = 'text' | 'number' | 'variant' | 'palette' | 'select';
+export type DttNodePropEditorType =
+  | 'text'
+  | 'number'
+  | 'variant'
+  | 'palette'
+  | 'select'
+  | 'dataset'
+  | 'metric'
+  | 'dimension';
+
+export const AUTO_REFRESH_OPTIONS: readonly { value: number; label: string }[] = [
+  { value: 0, label: 'Auto: Off' },
+  { value: 15, label: '15s' },
+  { value: 30, label: '30s' },
+  { value: 60, label: '1m' },
+  { value: 300, label: '5m' },
+];
 
 export interface DttNodePropDefinition<K extends keyof LayoutProps & string = keyof LayoutProps & string> {
   key: K;
@@ -65,12 +86,21 @@ export const DEFAULT_COLUMN_SPAN = 6;
 export const DTT_NODE_PROP_DEFINITIONS: readonly DttNodePropDefinition[] = [
   {
     key: 'label',
-    label: 'Widget Title',
+    label: 'Title',
     appliesTo: ['chart', 'grid', 'section'],
     editorType: 'text',
     defaultValue: 'Untitled Chart',
     showInEditHeader: true,
     placeholder: 'Title...',
+  },
+  {
+    key: 'subtitle',
+    label: 'Subtitle / Note',
+    appliesTo: ['chart', 'grid'],
+    editorType: 'text',
+    defaultValue: undefined,
+    deleteWhenEmpty: true,
+    placeholder: 'Optional description...',
   },
   {
     key: 'variant',
@@ -79,6 +109,42 @@ export const DTT_NODE_PROP_DEFINITIONS: readonly DttNodePropDefinition[] = [
     editorType: 'variant',
     defaultValue: 'bar-chart',
     showInEditHeader: true,
+  },
+  {
+    key: 'datasetId',
+    label: 'Dataset',
+    appliesTo: ['chart', 'grid'],
+    editorType: 'dataset',
+    defaultValue: 'ds-sales',
+  },
+  {
+    key: 'metric',
+    label: 'Primary Metric',
+    appliesTo: ['chart', 'grid'],
+    editorType: 'metric',
+    defaultValue: 'revenue',
+  },
+  {
+    key: 'secondaryMetric',
+    label: 'Secondary Metric',
+    appliesTo: ['chart', 'grid'],
+    editorType: 'metric',
+    defaultValue: undefined,
+    deleteWhenEmpty: true,
+  },
+  {
+    key: 'dimension',
+    label: 'Dimension (X / Group By)',
+    appliesTo: ['chart', 'grid'],
+    editorType: 'dimension',
+    defaultValue: 'region',
+  },
+  {
+    key: 'columnDimension',
+    label: 'Column Dimension',
+    appliesTo: ['chart', 'grid'],
+    editorType: 'dimension',
+    defaultValue: 'category',
   },
   {
     key: 'colorPalette',
@@ -90,40 +156,44 @@ export const DTT_NODE_PROP_DEFINITIONS: readonly DttNodePropDefinition[] = [
     deleteWhenEmpty: true,
   },
   {
-    key: 'datasetId',
-    label: 'Dataset',
+    key: 'targetValue',
+    label: 'Target / Alert Threshold',
     appliesTo: ['chart', 'grid'],
-    editorType: 'text',
-    defaultValue: 'ds-sales',
-  },
-  {
-    key: 'metric',
-    label: 'Primary Metric',
-    appliesTo: ['chart', 'grid'],
-    editorType: 'text',
-    defaultValue: 'revenue',
-  },
-  {
-    key: 'secondaryMetric',
-    label: 'Secondary Metric',
-    appliesTo: ['chart', 'grid'],
-    editorType: 'text',
+    editorType: 'number',
     defaultValue: undefined,
     deleteWhenEmpty: true,
+    placeholder: 'e.g. 50000 or 90',
   },
   {
-    key: 'dimension',
-    label: 'Dimension (X / Group By)',
+    key: 'targetDirection',
+    label: 'Target Rule',
     appliesTo: ['chart', 'grid'],
-    editorType: 'text',
-    defaultValue: 'region',
+    editorType: 'select',
+    defaultValue: 'above',
+    deleteWhenEmpty: true,
+    options: [
+      { value: 'above', label: 'Good when >= Target' },
+      { value: 'below', label: 'Good when <= Target' },
+    ],
   },
   {
-    key: 'columnDimension',
-    label: 'Column Dimension',
+    key: 'decimals',
+    label: 'Decimal Places',
     appliesTo: ['chart', 'grid'],
-    editorType: 'text',
-    defaultValue: 'category',
+    editorType: 'number',
+    defaultValue: undefined,
+    deleteWhenEmpty: true,
+    min: 0,
+    max: 4,
+  },
+  {
+    key: 'refreshIntervalSec',
+    label: 'Widget Auto-Refresh',
+    appliesTo: ['chart', 'grid'],
+    editorType: 'select',
+    defaultValue: 0,
+    deleteWhenEmpty: true,
+    options: AUTO_REFRESH_OPTIONS,
   },
   {
     key: 'columnWidth',
@@ -136,11 +206,13 @@ export const DTT_NODE_PROP_DEFINITIONS: readonly DttNodePropDefinition[] = [
   },
   {
     key: 'widgetHeight',
-    label: 'Widget Height',
+    label: 'Widget Height (px)',
     appliesTo: ['chart', 'grid'],
     editorType: 'number',
     defaultValue: undefined,
     deleteWhenEmpty: true,
+    min: 100,
+    max: 640,
   },
 ];
 
@@ -158,10 +230,15 @@ export function getEditableHeaderProps(nodeType: DttNodeType): DttNodePropDefini
   );
 }
 
+export function getInspectorProps(nodeType: DttNodeType): DttNodePropDefinition[] {
+  return DTT_NODE_PROP_DEFINITIONS.filter((def) => def.appliesTo.includes(nodeType));
+}
+
 export function shouldDeleteNodeProp(key: string, value: unknown): boolean {
   const def = PROP_DEF_MAP.get(key);
   if (!def?.deleteWhenEmpty) return false;
-  return value === '' || value === null || value === undefined;
+  if (key === 'refreshIntervalSec' && Number(value) === 0) return true;
+  return value === '' || value === null || value === undefined || Number.isNaN(value);
 }
 
 export function toWidgetHeightPx(widgetHeight?: number): number {
@@ -183,6 +260,11 @@ export interface ResolvedWidgetConfig {
   columnDimension: string;
   colorPalette: string | undefined;
   label: string;
+  subtitle: string | undefined;
+  decimals: number | undefined;
+  refreshIntervalSec: number;
+  targetValue: number | undefined;
+  targetDirection: 'above' | 'below';
 }
 
 export function resolveWidgetConfig(
@@ -191,6 +273,17 @@ export function resolveWidgetConfig(
   fallbackPalette?: string
 ): ResolvedWidgetConfig {
   const defaultVariant: DttWidgetVariant = nodeType === 'grid' ? 'data-table' : 'bar-chart';
+  const rawTarget = props?.targetValue;
+  const parsedTarget =
+    rawTarget !== undefined && rawTarget !== null && String(rawTarget) !== '' && !Number.isNaN(Number(rawTarget))
+      ? Number(rawTarget)
+      : undefined;
+  const rawDec = props?.decimals;
+  const parsedDec =
+    rawDec !== undefined && rawDec !== null && String(rawDec) !== '' && !Number.isNaN(Number(rawDec))
+      ? Math.min(4, Math.max(0, Math.round(Number(rawDec))))
+      : undefined;
+
   return {
     datasetId: typeof props?.datasetId === 'string' ? props.datasetId : undefined,
     variant: (props?.variant as DttWidgetVariant) ?? defaultVariant,
@@ -209,6 +302,11 @@ export function resolveWidgetConfig(
         ? props.colorPalette
         : fallbackPalette,
     label: typeof props?.label === 'string' && props.label ? props.label : 'Untitled Chart',
+    subtitle: typeof props?.subtitle === 'string' && props.subtitle ? props.subtitle : undefined,
+    decimals: parsedDec,
+    refreshIntervalSec: Number(props?.refreshIntervalSec ?? 0) || 0,
+    targetValue: parsedTarget,
+    targetDirection: props?.targetDirection === 'below' ? 'below' : 'above',
   };
 }
 

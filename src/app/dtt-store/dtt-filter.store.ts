@@ -10,6 +10,7 @@ import {
 import {
   DttDataRow,
   DttDataset,
+  DttDrillStep,
   DttFilterScopeLevel,
   DttFilterState,
   ScopedFilterChip,
@@ -33,10 +34,12 @@ export class FilterStore {
   private readonly _dashboardFilterChips = signal<ScopedFilterChip[]>([]);
   private readonly _sectionFilterChips = signal<Record<string, ScopedFilterChip[]>>({});
   private readonly _widgetFilterChips = signal<Record<string, ScopedFilterChip[]>>({});
+  private readonly _widgetDrillStack = signal<Record<string, DttDrillStep[]>>({});
 
   readonly dashboardFilterChips = this._dashboardFilterChips.asReadonly();
   readonly sectionFilterChips = this._sectionFilterChips.asReadonly();
   readonly widgetFilterChips = this._widgetFilterChips.asReadonly();
+  readonly widgetDrillStack = this._widgetDrillStack.asReadonly();
 
   readonly activeSectionFilterChips = computed(
     () => this._sectionFilterChips()[this.treeStore.activeSectionId()] ?? []
@@ -93,7 +96,38 @@ export class FilterStore {
     this._dashboardFilterChips.set([]);
     this._sectionFilterChips.set({});
     this._widgetFilterChips.set({});
+    this._widgetDrillStack.set({});
     this.crossFilter.set(null);
+  }
+
+  getWidgetDrillSteps(widgetId: string): DttDrillStep[] {
+    return this._widgetDrillStack()[widgetId] ?? [];
+  }
+
+  pushWidgetDrill(widgetId: string, dimension: string, value: string): void {
+    this._widgetDrillStack.update((map) => {
+      const current = map[widgetId] ?? [];
+      const existingIdx = current.findIndex((s) => s.dimension === dimension);
+      if (existingIdx !== -1 && current[existingIdx].value === value) {
+        return map;
+      }
+      const next =
+        existingIdx !== -1
+          ? [...current.slice(0, existingIdx), { dimension, value }]
+          : [...current, { dimension, value }];
+      return { ...map, [widgetId]: next };
+    });
+  }
+
+  popWidgetDrillTo(widgetId: string, stepIndex: number): void {
+    this._widgetDrillStack.update((map) => {
+      if (stepIndex < 0) {
+        const { [widgetId]: _, ...rest } = map;
+        return rest;
+      }
+      const next = (map[widgetId] ?? []).slice(0, stepIndex + 1);
+      return { ...map, [widgetId]: next };
+    });
   }
 
   addScopedChip(
@@ -133,7 +167,15 @@ export class FilterStore {
       ...this.activeSectionFilterChips(),
       ...(widgetId ? this._widgetFilterChips()[widgetId] ?? [] : []),
     ];
-    const rows = filterDatasetRows(sourceRows, this._filters(), metricKey, this.crossFilter(), allChips);
+    const drillSteps = widgetId ? this._widgetDrillStack()[widgetId] ?? [] : [];
+    const rows = filterDatasetRows(
+      sourceRows,
+      this._filters(),
+      metricKey,
+      this.crossFilter(),
+      allChips,
+      drillSteps
+    );
     return { dataset, rows };
   }
 

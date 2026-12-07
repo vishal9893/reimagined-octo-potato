@@ -35,6 +35,16 @@
           >
             <span [class.spin-icon]="publishStore.isWidgetRefreshing(n.id)">&#x21bb;</span>
           </button>
+          <button
+            class="csv-btn"
+            title="Expand widget full-screen"
+            (click)="publishStore.openWidgetFocus(n.id)"
+          >
+            &#x2922;
+          </button>
+          <button class="csv-btn" title="Export chart as PNG" (click)="exportPng($event)">
+            PNG
+          </button>
           <button class="csv-btn" title="Export filtered rows to CSV" (click)="exportCsv()">
             &#8595; CSV
           </button>
@@ -66,13 +76,16 @@
       <div class="pub-widget-body">
         @defer (on viewport; prefetch on idle) {
           <dtt-widget-renderer
-            [widgetId]="'pub-' + n.id"
+            [widgetId]="n.id"
             [nodeType]="n.type"
             [layoutProps]="n.layoutProps"
             [colorPalette]="n.layoutProps?.colorPalette ?? publishStore.colorPalette()"
             [externalRows]="widgetData().rows"
             [externalCrossFilter]="publishStore.crossFilter()"
+            [externalDrillSteps]="publishStore.getWidgetDrillSteps(n.id)"
             (crossFilterToggle)="onCrossFilterToggle($event)"
+            (drillPush)="publishStore.pushWidgetDrill(n.id, $event.dimension, $event.value)"
+            (drillPop)="publishStore.popWidgetDrillTo(n.id, $event)"
           />
         } @placeholder (minimum 60ms) {
           <div class="pub-skeleton">Loading chart...</div>

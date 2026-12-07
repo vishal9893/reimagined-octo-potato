@@ -388,3 +388,47 @@ dtt-datasets-view {
   font-weight: 700;
   cursor: pointer;
 }
+.focus-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+  padding: 20px;
+}
+.focus-modal {
+  width: min(1040px, 95vw);
+  max-height: 90vh;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.focus-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-color);
+}
+.focus-head h3 { margin: 0; font-size: 1rem; }
+.focus-sub { font-size: 0.72rem; color: var(--text-muted); }
+.focus-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.focus-body { padding: 18px; overflow-y: auto; flex: 1; }
+@media print {
+  dtt-layout-toolbar, dtt-widget-palette, dtt-native-filter-panel, dtt-property-inspector, .left-col, .right-col, .json-panel, .studio-guide, .canvas-drop-footer {
+    display: none !important;
+  }
+  :host, .studio-shell, .canvas-col {
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+}

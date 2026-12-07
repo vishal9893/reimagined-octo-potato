@@ -1,0 +1,94 @@
+@if (node(); as n) {
+  <aside class="inspector-drawer" aria-label="Property Inspector">
+    <header class="ins-head">
+      <div>
+        <span class="ins-type">{{ n.type }}</span>
+        <h3>Property Inspector</h3>
+        <code class="ins-id">#{{ n.id }}</code>
+      </div>
+      <button class="ins-close" title="Close inspector (Esc)" (click)="store.selectNodeForEdit(null)">
+        &times;
+      </button>
+    </header>
+
+    <div class="ins-body">
+      @for (def of propDefs(); track def.key) {
+        <label class="ins-field">
+          <span class="ins-lbl-row">
+            <span>{{ def.label }}</span>
+            @if (def.deleteWhenEmpty && n.layoutProps[def.key] !== undefined) {
+              <button type="button" class="clear-prop" (click)="resetProp(def)">Clear</button>
+            }
+          </span>
+
+          @switch (def.editorType) {
+            @case ('dataset') {
+              <select [value]="readValue(def)" (change)="onChange(def, $event)">
+                @for (ds of store.datasets(); track ds.id) {
+                  <option [value]="ds.id">{{ ds.label ?? ds.name }}</option>
+                }
+              </select>
+            }
+            @case ('metric') {
+              <select [value]="readValue(def)" (change)="onChange(def, $event)">
+                @if (def.deleteWhenEmpty) {
+                  <option value="">Auto / None</option>
+                }
+                @for (col of metricColumns(); track col.name) {
+                  <option [value]="col.name">{{ col.name }}</option>
+                }
+              </select>
+            }
+            @case ('dimension') {
+              <select [value]="readValue(def)" (change)="onChange(def, $event)">
+                @for (col of dimensionColumns(); track col.name) {
+                  <option [value]="col.name">{{ col.name }}</option>
+                }
+              </select>
+            }
+            @case ('variant') {
+              <select [value]="readValue(def)" (change)="onChange(def, $event)">
+                @for (v of variants; track v.value) {
+                  <option [value]="v.value">{{ v.label }}</option>
+                }
+              </select>
+            }
+            @case ('palette') {
+              <select [value]="readValue(def)" (change)="onChange(def, $event)">
+                <option value="">Dashboard Default</option>
+                @for (p of palettes; track p.id) {
+                  <option [value]="p.id">{{ p.name }}</option>
+                }
+              </select>
+            }
+            @case ('select') {
+              <select [value]="readValue(def)" (change)="onChange(def, $event)">
+                @for (opt of def.options ?? []; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            }
+            @case ('number') {
+              <input
+                type="number"
+                [min]="def.min ?? null"
+                [max]="def.max ?? null"
+                [placeholder]="def.placeholder ?? ''"
+                [value]="readValue(def)"
+                (change)="onChange(def, $event)"
+              />
+            }
+            @default {
+              <input
+                type="text"
+                [placeholder]="def.placeholder ?? ''"
+                [value]="readValue(def)"
+                (change)="onChange(def, $event)"
+              />
+            }
+          }
+        </label>
+      }
+    </div>
+  </aside>
+}

@@ -17,6 +17,14 @@
               <span class="drag-handle" title="Drag to move">&#x283F;</span>
             }
             <span class="type-pill">{{ n.name }}</span>
+            <button
+              class="mini-btn"
+              [class.active-inspect]="store.selectedNodeId() === n.id"
+              title="Open Property Inspector"
+              (click)="store.selectNodeForEdit(store.selectedNodeId() === n.id ? null : n.id)"
+            >
+              &#9881;
+            </button>
             @if (isWidget(n.type)) {
               <input
                 class="label-input"
@@ -33,6 +41,9 @@
 
         @if (!store.isEditMode() && isWidget(n.type)) {
           <div class="node-actions view-actions">
+            @if (n.layoutProps.refreshIntervalSec; as rSec) {
+              <span class="widget-ref-time" title="Auto-refresh interval">&#x27F3; {{ rSec }}s</span>
+            }
             @if (store.getWidgetRefreshedAt(n.id); as wt) {
               <span class="widget-ref-time">{{ wt }}</span>
             }
@@ -43,6 +54,20 @@
               (click)="store.refreshWidgetData(n.id, $any(n.layoutProps.datasetId))"
             >
               <span [class.spin-icon]="store.isWidgetRefreshing(n.id)">&#x21bb;</span>
+            </button>
+            <button
+              class="mini-btn ghost-btn"
+              title="Expand widget full-screen"
+              (click)="store.openWidgetFocus(n.id)"
+            >
+              &#x2922;
+            </button>
+            <button
+              class="mini-btn ghost-btn"
+              title="Export chart as PNG"
+              (click)="exportWidgetPng($event, n.id, n.layoutProps.label)"
+            >
+              PNG
             </button>
             <button
               class="mini-btn ghost-btn"
@@ -129,6 +154,14 @@
             @if (isWidget(n.type) && activeHeightPx(n.layoutProps.widgetHeight)) {
               <span class="height-badge">{{ activeHeightPx(n.layoutProps.widgetHeight) }}px</span>
             }
+            <button
+              class="mini-btn"
+              [class.active-inspect]="store.selectedNodeId() === n.id"
+              title="Open Property Inspector"
+              (click)="store.selectNodeForEdit(store.selectedNodeId() === n.id ? null : n.id)"
+            >
+              &#9881;
+            </button>
             @if (isWidget(n.type)) {
               <button
                 class="mini-btn"

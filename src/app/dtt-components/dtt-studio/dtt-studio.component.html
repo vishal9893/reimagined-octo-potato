@@ -254,6 +254,12 @@
           <pre>{{ store.getFullWorkspacePayload() | json }}</pre>
         </aside>
       }
+
+      @if (store.isEditMode() && store.selectedNode()) {
+        @defer (when !!store.selectedNode()) {
+          <dtt-property-inspector />
+        }
+      }
     </div>
     }
   }
@@ -273,4 +279,36 @@
 
 @if (store.isChartModalOpen()) {
   <dtt-chart-builder-modal />
+}
+
+@if (store.focusedWidgetNode(); as fn) {
+  <div class="focus-backdrop" (click)="store.closeWidgetFocus()">
+    <div class="focus-modal" (click)="$event.stopPropagation()">
+      <header class="focus-head">
+        <div>
+          <h3>{{ fn.layoutProps.label ?? fn.id }}</h3>
+          <span class="focus-sub">Full-Screen Focus View &middot; Esc to close</span>
+        </div>
+        <div class="focus-actions">
+          <button
+            class="hub-btn"
+            [disabled]="store.isWidgetRefreshing(fn.id)"
+            (click)="store.refreshWidgetData(fn.id, $any(fn.layoutProps.datasetId))"
+          >
+            &#x21bb; {{ store.isWidgetRefreshing(fn.id) ? 'Refreshing...' : 'Refresh' }}
+          </button>
+          <button class="hub-btn" (click)="exportFocusedPng($event, fn)">PNG</button>
+          <button class="hub-btn" (click)="exportFocusedCsv(fn)">&#8595; CSV</button>
+          <button class="hub-btn danger" (click)="store.closeWidgetFocus()">&times;</button>
+        </div>
+      </header>
+      <div class="focus-body">
+        <dtt-widget-renderer
+          [widgetId]="fn.id"
+          [nodeType]="fn.type"
+          [layoutProps]="fn.layoutProps"
+        />
+      </div>
+    </div>
+  </div>
 }

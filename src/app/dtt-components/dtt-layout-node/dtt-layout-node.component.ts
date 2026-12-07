@@ -1,5 +1,5 @@
-import { Component, inject, input, output, signal } from '@angular/core';
-import { exportRowsToCsv } from '../../dtt-core/dtt-utils/dtt-csv-export.util';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { exportRowsToCsv, exportWidgetAsPng } from '../../dtt-core/dtt-utils/dtt-csv-export.util';
 import {
   DttDndService,
   DttDraggableDirective,
@@ -51,6 +51,18 @@ export class LayoutNodeComponent {
   readonly previewHeightPx = signal<number | null>(null);
 
   readonly node = () => this.store.selectNode(this.nodeId())();
+
+  constructor() {
+    effect((onCleanup) => {
+      const n = this.node();
+      const sec = n && this.isWidget(n.type) ? Number(n.layoutProps?.refreshIntervalSec ?? 0) : 0;
+      if (sec > 0 && n && typeof window !== 'undefined') {
+        const dsId = typeof n.layoutProps?.datasetId === 'string' ? n.layoutProps.datasetId : undefined;
+        const timer = setInterval(() => this.store.refreshWidgetData(n.id, dsId), sec * 1000);
+        onCleanup(() => clearInterval(timer));
+      }
+    });
+  }
 
   isWidget(type: NodeType): boolean {
     return type === 'chart' || type === 'grid';
@@ -195,5 +207,10 @@ export class LayoutNodeComponent {
       dataset.columns.map((c) => c.name),
       String(title || dataset.name)
     );
+  }
+
+  exportWidgetPng(event: Event, widgetId: string, title?: unknown) {
+    const card = (event.currentTarget as HTMLElement | null)?.closest('.node') as HTMLElement | null;
+    exportWidgetAsPng(card, String(title || widgetId), String(title || 'Chart'));
   }
 }

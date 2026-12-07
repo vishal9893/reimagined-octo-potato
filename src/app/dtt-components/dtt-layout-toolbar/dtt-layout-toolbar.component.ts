@@ -2,7 +2,7 @@ import { Component, computed, inject, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PublishStore } from '../../dtt-publish/dtt-publish.store';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
-import { DTT_COLOR_PALETTES, ColorPaletteId } from '../../dtt-store/dtt.model';
+import { AUTO_REFRESH_OPTIONS, DTT_COLOR_PALETTES, ColorPaletteId } from '../../dtt-store/dtt.model';
 
 @Component({
   selector: 'dtt-layout-toolbar',
@@ -19,7 +19,10 @@ export class LayoutToolbarComponent {
   readonly saveClicked = output<void>();
 
   readonly palettes = DTT_COLOR_PALETTES;
+  readonly refreshOptions = AUTO_REFRESH_OPTIONS;
   readonly paletteMenuOpen = signal(false);
+  readonly showVersionsModal = signal(false);
+  readonly versionLabel = signal('');
 
   readonly activePalette = computed(
     () => this.palettes.find((p) => p.id === this.store.colorPalette()) ?? this.palettes[0]
@@ -35,5 +38,24 @@ export class LayoutToolbarComponent {
     const dashId = this.store.activeDashboardId();
     this.publishStore.publishPayload(payload, dashId ?? undefined);
     this.router.navigate(dashId ? ['/publish', dashId] : ['/publish']);
+  }
+
+  onAutoRefreshChange(event: Event) {
+    this.store.setAutoRefresh(Number((event.target as HTMLSelectElement).value));
+  }
+
+  saveVersion() {
+    this.store.saveVersionSnapshot(this.versionLabel());
+    this.versionLabel.set('');
+  }
+
+  restoreVersion(versionId: string) {
+    if (this.store.restoreVersionSnapshot(versionId)) {
+      this.showVersionsModal.set(false);
+    }
+  }
+
+  printDashboard() {
+    if (typeof window !== 'undefined') window.print();
   }
 }

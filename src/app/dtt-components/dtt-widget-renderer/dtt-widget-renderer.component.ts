@@ -14,10 +14,12 @@ import {
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import {
   DttDataRow,
+  DttDrillStep,
   LayoutProps,
   NodeType,
   getPaletteColors,
   hexToRgba,
+  resolveNextDrillDimension,
   resolveWidgetConfig,
 } from '../../dtt-store/dtt.model';
 
@@ -37,7 +39,19 @@ export class DttWidgetRendererComponent {
   readonly colorPalette = input<string | undefined>(undefined);
   readonly externalRows = input<DttDataRow[] | undefined>(undefined);
   readonly externalCrossFilter = input<{ dimension: string; value: string } | null | undefined>(undefined);
+  readonly externalDrillSteps = input<DttDrillStep[] | undefined>(undefined);
   readonly crossFilterToggle = output<{ dimension: string; value: string }>();
+  readonly drillPush = output<DttDrillStep>();
+  readonly drillPop = output<number>();
+
+  readonly interactionMode = signal<'drill' | 'cross'>('drill');
+
+  readonly drillSteps = computed<DttDrillStep[]>(() => {
+    const ext = this.externalDrillSteps();
+    if (ext !== undefined) return ext;
+    const id = this.widgetId();
+    return id ? this.store.getWidgetDrillSteps(id) : [];
+  });
 
   readonly config = computed(() =>
     resolveWidgetConfig(
@@ -81,11 +95,19 @@ export class DttWidgetRendererComponent {
     return alt?.name ?? primary;
   });
 
-  readonly resolvedDimension = computed(() => {
+  readonly baseDimension = computed(() => {
     const ds = this.dataset();
     const raw = this.config().dimension;
     if (ds.columns.some((c) => c.name === raw)) return raw;
     return ds.defaultDimension ?? ds.columns.find((c) => c.type === 'string' && c.name !== 'id')?.name ?? 'region';
+  });
+
+  readonly resolvedDimension = computed(() => {
+    const ds = this.dataset();
+    const base = this.baseDimension();
+    const steps = this.drillSteps();
+    if (!steps.length) return base;
+    return resolveNextDrillDimension(ds.columns, base, steps) ?? base;
   });
 
   readonly resolvedColumnDimension = computed(() => {
@@ -152,11 +174,29 @@ export class DttWidgetRendererComponent {
   }
 
   onCrossFilter(dim: string, value: string) {
+    if (this.interactionMode() === 'drill' && this.widgetId()) {
+      if (this.externalRows() !== undefined) {
+        this.drillPush.emit({ dimension: dim, value });
+      } else {
+        this.store.pushWidgetDrill(this.widgetId()!, dim, value);
+      }
+      return;
+    }
     if (this.externalRows() !== undefined) {
       this.crossFilterToggle.emit({ dimension: dim, value });
       return;
     }
     this.store.toggleCrossFilter(dim, value);
+  }
+
+  onDrillCrumbClick(stepIndex: number) {
+    const id = this.widgetId();
+    if (!id) return;
+    if (this.externalRows() !== undefined) {
+      this.drillPop.emit(stepIndex);
+    } else {
+      this.store.popWidgetDrillTo(id, stepIndex);
+    }
   }
 
   onTableRowClick(row: Record<string, string | number>) {
@@ -173,7 +213,7 @@ export class DttWidgetRendererComponent {
   }
 
   formatVal(val: number, metricName = this.resolvedMetric()): string {
-    return formatMetricValue(val, metricName);
+    return formatMetricValue(val, metricName, this.config().decimals);
   }
 
   formatCell(val: string | number | undefined, col: string): string {
@@ -182,15 +222,41 @@ export class DttWidgetRendererComponent {
     return String(val);
   }
 
+  evaluateThreshold(value: number): 'good' | 'alert' | null {
+    const target = this.config().targetValue;
+    if (target === undefined) return null;
+    const isGood =
+      this.config().targetDirection === 'below' ? value <= target : value >= target;
+    return isGood ? 'good' : 'alert';
+  }
+
+  cellAlertClass(val: string | number | undefined, col: string): string {
+    if (typeof val !== 'number') return '';
+    const isNum = 'num';
+    if (col !== this.resolvedMetric() || this.config().targetValue === undefined) {
+      return isNum;
+    }
+    const status = this.evaluateThreshold(val);
+    return status ? `${isNum} cell-${status}` : isNum;
+  }
+
   readonly kpiSummary = computed(() => {
     const list = this.records();
     const met = this.resolvedMetric();
     const isAvg = AVG_METRICS.has(met);
     const total = list.reduce((s, r) => s + Number(r[met] ?? 0), 0);
     const value = isAvg ? (list.length ? total / list.length : 0) : total;
+    const target = this.config().targetValue;
+    const alertStatus = this.evaluateThreshold(value);
+    const targetText =
+      target !== undefined
+        ? `${alertStatus === 'good' ? '✓ On Target' : '⚠ Alert'} (Target ${this.config().targetDirection === 'below' ? '≤' : '≥'} ${this.formatVal(target, met)})`
+        : null;
     return {
       formatted: this.formatVal(value, met),
-      subtitle: `${isAvg ? 'AVG' : 'SUM'}(${met}) Â· ${list.length} rows Â· ${this.dataset().label ?? this.dataset().name}`,
+      alertStatus,
+      targetText,
+      subtitle: `${isAvg ? 'AVG' : 'SUM'}(${met}) · ${list.length} rows · ${this.dataset().label ?? this.dataset().name}`,
     };
   });
 

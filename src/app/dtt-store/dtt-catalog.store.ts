@@ -5,11 +5,19 @@ import { LayoutNodeJson, SavedWorkspacePayload } from './dtt.model';
 import { DEFAULT_SECTIONS, createBlankSectionLayout } from './dtt-sample-data';
 import { DTT_STORAGE_KEYS } from './dtt-storage.config';
 
+export interface DashboardVersionEntry {
+  versionId: string;
+  label: string;
+  savedAt: string;
+  payload: SavedWorkspacePayload;
+}
+
 export interface DashboardCatalogEntry {
   id: string;
   title: string;
   updatedAt: string;
   payload: SavedWorkspacePayload;
+  versions?: DashboardVersionEntry[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -34,6 +42,7 @@ export class DashboardCatalogStore {
       title: resolvedTitle,
       updatedAt: new Date().toLocaleTimeString(),
       payload: structuredClone(payload),
+      ...(existing?.versions ? { versions: existing.versions } : {}),
     };
 
     this._entries.update((list) => {
@@ -94,6 +103,41 @@ export class DashboardCatalogStore {
 
   deleteDashboard(id: string) {
     this._entries.update((list) => list.filter((e) => e.id !== id));
+    this.persist();
+  }
+
+  saveVersion(
+    dashId: string,
+    payload: SavedWorkspacePayload,
+    label?: string
+  ): DashboardVersionEntry | null {
+    const existing = this.getById(dashId);
+    if (!existing) return null;
+    const version: DashboardVersionEntry = {
+      versionId: generateId('ver', 6),
+      label: label?.trim() || `Snapshot ${(existing.versions?.length ?? 0) + 1}`,
+      savedAt: new Date().toLocaleTimeString(),
+      payload: structuredClone(payload),
+    };
+    this._entries.update((list) =>
+      list.map((e) =>
+        e.id === dashId
+          ? { ...e, versions: [version, ...(e.versions ?? [])].slice(0, 20) }
+          : e
+      )
+    );
+    this.persist();
+    return version;
+  }
+
+  deleteVersion(dashId: string, versionId: string): void {
+    this._entries.update((list) =>
+      list.map((e) =>
+        e.id === dashId
+          ? { ...e, versions: (e.versions ?? []).filter((v) => v.versionId !== versionId) }
+          : e
+      )
+    );
     this.persist();
   }
 
