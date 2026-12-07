@@ -1,0 +1,275 @@
+<dtt-layout-toolbar (toggleJson)="showJson.set(!showJson())" (saveClicked)="onSaveClick()" />
+
+@switch (store.activeModule()) {
+  @case ('dashboards') {
+    @if (!store.activeDashboardId()) {
+      <div class="hub-shell">
+        @if (store.missingDashboardId(); as missingId) {
+          <div class="missing-banner">
+            <div>
+              <strong>Dashboard <code>#{{ missingId }}</code> not found.</strong>
+              <span>Create a new dashboard with this ID or open an existing one below.</span>
+            </div>
+            <div class="missing-actions">
+              <button class="hub-btn primary" (click)="createNewDashboard('blank', missingId)">
+                + Create #{{ missingId }}
+              </button>
+              <a class="hub-btn" routerLink="/">View All Dashboards</a>
+            </div>
+          </div>
+        }
+
+        <section class="create-card">
+          <div class="create-head">
+            <h2>Create New Dashboard</h2>
+            <p>Start with a blank canvas or a pre-built multi-dataset analytics template. Every dashboard gets its own shareable URL ID.</p>
+          </div>
+          <div class="create-form">
+            <input
+              type="text"
+              class="create-input"
+              placeholder="Dashboard name (e.g. Q4 Executive Review)"
+              [value]="newDashTitle()"
+              (input)="newDashTitle.set($any($event.target).value)"
+              (keydown.enter)="createNewDashboard('blank')"
+            />
+            <button class="hub-btn primary" (click)="createNewDashboard('blank')">
+              + Create Blank Dashboard
+            </button>
+            <button class="hub-btn" (click)="createNewDashboard('sample')">
+              + Create with Sample Charts
+            </button>
+          </div>
+        </section>
+
+        <section class="catalog-section">
+          <div class="catalog-head">
+            <h3>Existing Dashboards ({{ store.catalog.entries().length }})</h3>
+            <span>Open any dashboard by its URL ID (<code>/dashboard/:id</code>)</span>
+          </div>
+
+          <div class="catalog-grid">
+            @for (d of store.catalog.entries(); track d.id) {
+              <article class="dash-card">
+                <div class="dash-card-top">
+                  <h4>{{ d.title }}</h4>
+                  <code class="id-chip">#{{ d.id }}</code>
+                </div>
+                <div class="dash-meta">
+                  <span>{{ d.payload.sections.length }} tabs</span>
+                  <span>Updated {{ d.updatedAt }}</span>
+                </div>
+                <div class="dash-actions">
+                  <a class="hub-btn primary" [routerLink]="['/dashboard', d.id]">Open Studio</a>
+                  <a class="hub-btn" [routerLink]="['/publish', d.id]">Publish View</a>
+                  <button class="hub-btn danger" (click)="deleteSavedDashboard(d.id)">Delete</button>
+                </div>
+              </article>
+            } @empty {
+              <div class="empty">No saved dashboards yet. Create your first dashboard above.</div>
+            }
+          </div>
+        </section>
+      </div>
+    } @else {
+    <div class="studio-shell">
+      @if (store.isEditMode()) {
+        <div class="left-col">
+          <dtt-widget-palette />
+        </div>
+      }
+
+      <main class="canvas-col">
+        @if (store.isEditMode()) {
+          <div class="studio-guide">
+            <span class="guide-badge">Studio Edit Mode</span>
+            <span>Drag widgets or click <strong>+</strong> from the left palette &middot; Drop filter chips on Dashboard, Section, or Cards &middot; Drag edges to resize</span>
+          </div>
+        }
+
+        @if (isDraggingFilter()) {
+          <div
+            class="scoped-filter-drop dash-drop"
+            dttDropZone
+            [dttDropAccept]="acceptFilterOnly"
+            (dttDropped)="onScopedFilterDrop($event, 'dashboard')"
+          >
+            + Drop Here for Dashboard-Level Filter (All Sections)
+          </div>
+        }
+
+        @if (store.dashboardFilterChips().length > 0) {
+          <div class="inline-filter-bar dash-bar">
+            <span class="bar-label">Dashboard Filters:</span>
+            @for (chip of store.dashboardFilterChips(); track chip.id) {
+              <div class="inline-chip dash">
+                <span>{{ chip.key }}:</span>
+                <input
+                  class="inline-chip-input"
+                  [value]="chip.value"
+                  (change)="store.updateScopedFilterChipValue('dashboard', chip.id, $any($event.target).value)"
+                />
+                <button class="inline-chip-del" (click)="store.removeScopedFilterChip('dashboard', chip.id)">&times;</button>
+              </div>
+            }
+          </div>
+        }
+
+        <dtt-dashboard-tabs />
+
+        @if (store.activeSectionFilterChips().length > 0) {
+          <div class="inline-filter-bar sec-bar">
+            <span class="bar-label">Section Filters:</span>
+            @for (chip of store.activeSectionFilterChips(); track chip.id) {
+              <div class="inline-chip sec">
+                <span>{{ chip.key }}:</span>
+                <input
+                  class="inline-chip-input"
+                  [value]="chip.value"
+                  (change)="store.updateScopedFilterChipValue('section', chip.id, $any($event.target).value)"
+                />
+                <button class="inline-chip-del" (click)="store.removeScopedFilterChip('section', chip.id)">&times;</button>
+              </div>
+            }
+          </div>
+        }
+
+        @if (isDraggingFilter()) {
+          <div
+            class="scoped-filter-drop sec-drop"
+            dttDropZone
+            [dttDropAccept]="acceptFilterOnly"
+            (dttDropped)="onScopedFilterDrop($event, 'section')"
+          >
+            + Drop Here for Section-Level Filter (Active Tab)
+          </div>
+        }
+
+        @if (store.crossFilter(); as cf) {
+          <div class="cross-filter-banner">
+            <span>Cross-filter active: <strong>{{ cf.dimension }} = {{ cf.value }}</strong></span>
+            <button (click)="store.crossFilter.set(null)">Clear &times;</button>
+          </div>
+        }
+
+        @if (activeGlobalPills().length > 0) {
+          <div class="inline-filter-bar global-bar">
+            <span class="bar-label">Global Filters:</span>
+            @for (pill of activeGlobalPills(); track pill.key) {
+              <span class="inline-chip dash">
+                {{ pill.label }}
+                <button
+                  class="inline-chip-del"
+                  (click)="store.updateFilter(pill.key, $any(pill.defaultValue))"
+                >
+                  &times;
+                </button>
+              </span>
+            }
+            <button class="clear-inline-btn" (click)="store.resetFilters()">Reset All</button>
+          </div>
+        }
+
+        @if (store.tabs().length === 0) {
+          <div class="empty empty-tabs">
+            <h3>Create a Dashboard Tab</h3>
+            <p>Add a new tab below to start arranging charts, grids, and filters.</p>
+            <div class="empty-tab-actions">
+              <input
+                type="text"
+                class="empty-tab-input"
+                placeholder="New tab name (e.g. Sales Overview)"
+                [value]="newTabTitle()"
+                (input)="newTabTitle.set($any($event.target).value)"
+                (keydown.enter)="createFirstTab()"
+              />
+              <button class="empty-add-tab-btn" (click)="createFirstTab()">+ Add New Tab</button>
+              <button class="empty-reset-btn" (click)="store.resetToDefault()">Restore Defaults</button>
+            </div>
+          </div>
+        } @else {
+          <div class="rows-list">
+            @for (rowId of store.activeRowIds(); track rowId; let i = $index) {
+              @if (showRowInsertSlots()) {
+                <div
+                  class="row-sort-slot"
+                  dttDropZone
+                  [dttDropAccept]="acceptNodeOnRoot"
+                  (dttDropped)="onRowInsertDrop($event, i)"
+                >
+                  {{ isDraggingRow() ? 'â†• Drop Row Here' : '+ Drop Here to Insert New Row' }}
+                </div>
+              }
+              <dtt-layout-node [nodeId]="rowId" />
+            } @empty {
+              @if (!store.isEditMode() && !dnd.draggingPayload()) {
+                <div class="empty">
+                  No rows in this section. Click "Edit Dashboard" &rarr; drop a Chart or click "+ Row" to begin.
+                </div>
+              }
+            }
+
+            @if (store.activeRowIds().length > 0 && showRowInsertSlots()) {
+              <div
+                class="row-sort-slot"
+                dttDropZone
+                [dttDropAccept]="acceptNodeOnRoot"
+                (dttDropped)="onRowInsertDrop($event, store.activeRowIds().length)"
+              >
+                {{ isDraggingRow() ? 'â†• Drop Row at End' : '+ Drop Here to Add Row at End' }}
+              </div>
+            }
+          </div>
+
+          @if (store.activeRowIds().length === 0 && (store.isEditMode() || showRowInsertSlots())) {
+            <div
+              class="canvas-drop-footer"
+              dttDropZone
+              [dttDropAccept]="acceptNodeOnRoot"
+              (dttDropped)="onRootCanvasDrop($event)"
+            >
+              + Drop any Chart, Grid, or Column here to create a New Row
+            </div>
+          }
+        }
+      </main>
+
+      @if (store.isFilterPanelOpen()) {
+        <div class="right-col">
+          <dtt-native-filter-panel />
+        </div>
+      }
+
+      @if (showJson()) {
+        <aside class="json-panel">
+          <div class="json-head">
+            <h3>Full Saved JSON</h3>
+            <div class="json-actions">
+              <button (click)="copyFullJson()">{{ copiedMsg() ? 'Copied!' : 'Copy' }}</button>
+              <button (click)="downloadFullJson()">Download</button>
+              <button (click)="showJson.set(false)">&times;</button>
+            </div>
+          </div>
+          <pre>{{ store.getFullWorkspacePayload() | json }}</pre>
+        </aside>
+      }
+    </div>
+    }
+  }
+
+  @case ('charts') {
+    <dtt-chart-explore-view />
+  }
+
+  @case ('sqllab') {
+    <dtt-sql-lab-view />
+  }
+
+  @case ('datasets') {
+    <dtt-datasets-view />
+  }
+}
+
+@if (store.isChartModalOpen()) {
+  <dtt-chart-builder-modal />
+}

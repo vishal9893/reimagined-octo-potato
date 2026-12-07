@@ -1,0 +1,138 @@
+<header class="superset-header">
+  <div class="left">
+    <span class="brand">
+      <span class="brand-mark">&#9670;</span>
+      Superset Dtt <span class="brand-tag">Studio</span>
+    </span>
+
+    @if (store.activeDashboardId(); as dashId) {
+      <a class="dash-crumb" routerLink="/" title="Back to all dashboards / Create new">
+        &larr; All
+      </a>
+      <span class="dash-pill" title="Current dashboard ID: {{ dashId }}">
+        {{ store.activeDashboardTitle() }}
+        <code>#{{ dashId }}</code>
+      </span>
+    }
+
+    <nav class="main-nav">
+      <button [class.active]="store.activeModule() === 'dashboards'" (click)="store.activeModule.set('dashboards')">
+        Dashboards
+      </button>
+      <button [class.active]="store.activeModule() === 'charts'" (click)="store.activeModule.set('charts')">
+        Charts
+      </button>
+      <button [class.active]="store.activeModule() === 'sqllab'" (click)="store.activeModule.set('sqllab')">
+        SQL Lab
+      </button>
+      <button [class.active]="store.activeModule() === 'datasets'" (click)="store.activeModule.set('datasets')">
+        Datasets
+      </button>
+    </nav>
+  </div>
+
+  <div class="right">
+    <div class="palette-picker">
+      <button
+        class="btn palette-btn"
+        title="Choose dashboard color palette"
+        (click)="paletteMenuOpen.set(!paletteMenuOpen())"
+      >
+        <span class="swatches">
+          @for (c of activePalette().colors.slice(0, 4); track c) {
+            <i class="dot" [style.background]="c"></i>
+          }
+        </span>
+        <span>{{ activePalette().name }}</span>
+        <span class="caret">&#9662;</span>
+      </button>
+
+      @if (paletteMenuOpen()) {
+        <div class="palette-menu">
+          @for (p of palettes; track p.id) {
+            <button
+              class="palette-opt"
+              [class.active]="p.id === store.colorPalette()"
+              (click)="selectPalette(p.id)"
+            >
+              <span class="swatches">
+                @for (c of p.colors.slice(0, 5); track c) {
+                  <i class="dot" [style.background]="c"></i>
+                }
+              </span>
+              <span class="p-name">{{ p.name }}</span>
+              @if (p.id === store.colorPalette()) {
+                <span class="p-check">&#10003;</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <button class="btn theme-btn" title="Toggle Dark / Light theme" (click)="store.toggleTheme()">
+      {{ store.theme() === 'dark' ? '☀ Light' : '☾ Dark' }}
+    </button>
+  @if (store.activeModule() === 'dashboards' && store.activeDashboardId()) {
+    @if (store.tabs().length > 0) {
+      <button class="btn" (click)="store.isFilterPanelOpen.set(!store.isFilterPanelOpen())">
+        {{ store.isFilterPanelOpen() ? 'Hide Filters' : 'Filters' }}
+      </button>
+
+      @if (store.isEditMode()) {
+        <button class="btn" (click)="store.addNode(null, 'row', { label: 'New Row' })">+ Row</button>
+        <button class="btn" [disabled]="!store.canUndo()" (click)="store.undo()">Undo</button>
+        <button class="btn" [disabled]="!store.canRedo()" (click)="store.redo()">Redo</button>
+        <button class="btn" (click)="toggleJson.emit()">JSON</button>
+      }
+
+      <button class="btn" title="Reset dashboards to default" (click)="store.resetToDefault()">
+        Reset
+      </button>
+
+      <button
+        class="btn save-btn"
+        [disabled]="store.isDraftDashboard() && !store.hasWidgets()"
+        [title]="store.isDraftDashboard() && !store.hasWidgets() ? 'Add at least one chart to save' : 'Save &amp; show full JSON'"
+        (click)="saveClicked.emit()"
+      >
+        Save
+      </button>
+
+      <button
+        class="btn publish-btn"
+        [disabled]="store.isDraftDashboard() && !store.hasWidgets()"
+        [title]="store.isDraftDashboard() && !store.hasWidgets() ? 'Add at least one chart before publishing' : 'Publish current JSON and open /publish view'"
+        (click)="publishDashboard()"
+      >
+        Publish &rarr;
+      </button>
+
+      <button
+        class="btn"
+        [class.mode-active]="store.isPresentMode()"
+        title="Toggle full-canvas Presentation Mode"
+        (click)="store.togglePresentMode()"
+      >
+        {{ store.isPresentMode() ? 'Exit Present' : 'Present' }}
+      </button>
+
+      <button
+        class="btn mode-btn"
+        [class.active]="store.isEditMode()"
+        (click)="store.toggleEditMode()"
+      >
+        {{ store.isEditMode() ? 'Done Editing' : 'Edit Dashboard' }}
+      </button>
+    }
+
+    @if (store.isDraftDashboard() && !store.hasWidgets()) {
+      <span class="badge saving">Draft &middot; Add a chart to save</span>
+    } @else if (store.isSaving()) {
+      <span class="badge saving">Saving...</span>
+    } @else if (store.lastSavedAt(); as savedAt) {
+      <span class="badge saved">Saved {{ savedAt }}</span>
+    }
+  }
+  </div>
+</header>

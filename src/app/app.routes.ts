@@ -4,12 +4,22 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./components/studio/studio.component').then((m) => m.StudioComponent),
+      import('./dtt-components/dtt-studio/dtt-studio.component').then((m) => m.StudioComponent),
+  },
+  {
+    path: 'dashboard',
+    loadComponent: () =>
+      import('./dtt-components/dtt-studio/dtt-studio.component').then((m) => m.StudioComponent),
+  },
+  {
+    path: 'dashboard/:id',
+    loadComponent: () =>
+      import('./dtt-components/dtt-studio/dtt-studio.component').then((m) => m.StudioComponent),
   },
   {
     path: 'publish',
     loadChildren: () =>
-      import('./publish/publish.routes').then((m) => m.PUBLISH_ROUTES),
+      import('./dtt-publish/dtt-publish.routes').then((m) => m.PUBLISH_ROUTES),
   },
   { path: '**', redirectTo: '' },
 ];

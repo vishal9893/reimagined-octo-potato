@@ -2,7 +2,7 @@ import { ApplicationConfig } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
-import { mockLayoutInterceptor } from './interceptors/mock-layout.interceptor';
+import { mockLayoutInterceptor } from './dtt-interceptors/dtt-mock-layout.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [

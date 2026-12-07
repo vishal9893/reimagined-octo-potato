@@ -1,0 +1,134 @@
+<div
+  class="tabs-bar"
+  role="tablist"
+  aria-label="Sections"
+  [class.sec-drop-ready]="isDraggingSection()"
+  dttDropZone
+  [dttDropAccept]="acceptSection"
+  (dttDropped)="onSectionDrop($event)"
+>
+  @for (tab of store.tabs(); track tab.id) {
+    <div
+      class="tab-item"
+      role="tab"
+      [attr.aria-selected]="tab.id === store.activeSectionId()"
+      [class.active]="tab.id === store.activeSectionId()"
+    >
+      @if (editingId() === tab.id) {
+        <input
+          class="rename-input"
+          [value]="tab.title"
+          (blur)="finishRename(tab.id, $event)"
+          (keydown.enter)="finishRename(tab.id, $event)"
+          (keydown.escape)="editingId.set(null)"
+          autofocus
+        />
+      } @else {
+        <button
+          class="tab-label"
+          (click)="store.switchSectionTab(tab.id)"
+          (dblclick)="startRename(tab.id)"
+          title="Click to switch section, double-click to rename header"
+        >
+          {{ tab.title }}
+        </button>
+      }
+
+      <button
+        class="tab-close"
+        title="Delete tab"
+        (click)="store.deleteSectionTab(tab.id)"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  @if (isDraggingSection()) {
+    <div class="section-drop-pill">+ Drop Section Tab Here</div>
+  }
+
+  <div class="add-tab">
+    @if (isAdding()) {
+      <input
+        class="new-input"
+        [value]="newName()"
+        placeholder="Tab title..."
+        (input)="onNewName($event)"
+        (keydown.enter)="createTab()"
+        (keydown.escape)="isAdding.set(false)"
+      />
+      <button class="add-confirm" (click)="createTab()">Add</button>
+      <button class="add-cancel" (click)="isAdding.set(false)">&times;</button>
+    } @else {
+      <button class="add-btn" (click)="isAdding.set(true)">
+        {{ store.tabs().length === 0 ? '+ Add New Tab' : '+ New Section' }}
+      </button>
+    }
+
+    @if (store.tabs().length > 1) {
+      <button
+        class="arrange-btn"
+        title="Arrange section tab order"
+        (click)="openArrangeModal()"
+      >
+        &#8645; Arrange Tabs
+      </button>
+    }
+  </div>
+</div>
+
+@if (showArrangeModal()) {
+  <div class="arrange-backdrop" (click)="closeArrangeModal()">
+    <div class="arrange-modal" (click)="$event.stopPropagation()">
+      <header class="arrange-head">
+        <div>
+          <h3>Arrange Dashboard Tabs</h3>
+          <span class="arrange-sub">Drag and drop tabs to reorder, then click Apply.</span>
+        </div>
+        <button class="arrange-close" (click)="closeArrangeModal()">&times;</button>
+      </header>
+
+      <div
+        class="arrange-list"
+        cdkDropList
+        [cdkDropListData]="draftTabs()"
+        (cdkDropListDropped)="onTabDrop($event)"
+      >
+        @for (t of draftTabs(); track t.id; let i = $index) {
+          <div class="arrange-item" cdkDrag [class.is-active]="t.id === store.activeSectionId()">
+            <span class="arrange-handle" cdkDragHandle title="Drag to reorder">&#x283F;</span>
+            <span class="arrange-num">{{ i + 1 }}</span>
+            <span class="arrange-title">{{ t.title }}</span>
+            @if (t.id === store.activeSectionId()) {
+              <span class="active-tag">Active</span>
+            }
+            <div class="nudge-btns">
+              <button
+                class="nudge-btn"
+                title="Move up"
+                [disabled]="i === 0"
+                (click)="nudgeTab(i, -1)"
+              >
+                &uarr;
+              </button>
+              <button
+                class="nudge-btn"
+                title="Move down"
+                [disabled]="i === draftTabs().length - 1"
+                (click)="nudgeTab(i, 1)"
+              >
+                &darr;
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <footer class="arrange-foot">
+        <button class="foot-btn" (click)="closeArrangeModal()">Cancel</button>
+        <button class="foot-btn primary" (click)="applyArrangeOrder()">Apply Order</button>
+      </footer>
+    </div>
+  </div>
+}

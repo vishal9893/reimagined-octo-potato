@@ -1,0 +1,74 @@
+@if (node(); as n) {
+  @if (n.type === 'row') {
+    <div class="pub-row-grid">
+      @for (child of n.widgets ?? []; track child.id) {
+        <div class="pub-grid-cell" [style.grid-column]="'span ' + colSpan(child.layoutProps?.columnWidth)">
+          <dtt-publish-node [node]="child" />
+        </div>
+      }
+    </div>
+  } @else if (n.type === 'column') {
+    <div class="pub-col-stack">
+      @for (child of n.widgets ?? []; track child.id) {
+        <dtt-publish-node [node]="child" />
+      }
+    </div>
+  } @else if (isWidget(n.type)) {
+    <article
+      class="pub-widget-card"
+      [style.height.px]="heightPx(n.layoutProps?.widgetHeight)"
+    >
+      <header class="pub-widget-head">
+        <div class="pub-widget-title">
+          <span class="title-text">{{ n.layoutProps?.label ?? n.id }}</span>
+          <span class="ds-pill">{{ widgetData().dataset.label ?? widgetData().dataset.name }}</span>
+        </div>
+        <button class="csv-btn" title="Export filtered rows to CSV" (click)="exportCsv()">
+          &#8595; CSV
+        </button>
+      </header>
+
+      @if (publishStore.getWidgetChips(n.id).length > 0) {
+        <div class="pub-widget-chips">
+          @for (chip of publishStore.getWidgetChips(n.id); track chip.id) {
+            <div class="pub-chip">
+              <span>{{ chip.key }}:</span>
+              <input
+                class="pub-chip-input"
+                [value]="chip.value"
+                (change)="publishStore.updateScopedChipValue('widget', chip.id, $any($event.target).value, n.id)"
+              />
+              <button
+                class="pub-chip-del"
+                title="Remove widget filter"
+                (click)="publishStore.removeScopedChip('widget', chip.id, n.id)"
+              >
+                &times;
+              </button>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="pub-widget-body">
+        @defer (on viewport; prefetch on idle) {
+          <dtt-widget-renderer
+            [widgetId]="'pub-' + n.id"
+            [datasetId]="$any(n.layoutProps?.datasetId)"
+            [variant]="$any(n.layoutProps?.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
+            [metric]="$any(n.layoutProps?.metric ?? 'revenue')"
+            [secondaryMetric]="$any(n.layoutProps?.secondaryMetric)"
+            [dimension]="$any(n.layoutProps?.dimension ?? 'region')"
+            [columnDimension]="$any(n.layoutProps?.columnDimension ?? 'category')"
+            [colorPalette]="$any(n.layoutProps?.colorPalette ?? publishStore.colorPalette())"
+            [externalRows]="widgetData().rows"
+            [externalCrossFilter]="publishStore.crossFilter()"
+            (crossFilterToggle)="onCrossFilterToggle($event)"
+          />
+        } @placeholder (minimum 60ms) {
+          <div class="pub-skeleton">Loading chart...</div>
+        }
+      </div>
+    </article>
+  }
+}

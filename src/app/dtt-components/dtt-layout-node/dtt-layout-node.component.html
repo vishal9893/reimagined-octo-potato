@@ -1,0 +1,262 @@
+@if (node(); as n) {
+  <div
+    class="node"
+    [class]="'node node-' + n.type"
+    [class.editing]="store.isEditMode()"
+    [class.fixed-height]="isWidget(n.type) && !!activeHeightPx(n.layoutProps.widgetHeight)"
+    [dttDraggable]="toNodePayload(n.id, n.type)"
+    [dttDragDisabled]="!store.isEditMode() || n.type === 'column' || isResizingHeight() || isRowResizing()"
+    dttDragHandleSelector=".drag-handle"
+    [style.height.px]="isWidget(n.type) ? activeHeightPx(n.layoutProps.widgetHeight) : null"
+  >
+    @if (store.isEditMode() || isWidget(n.type)) {
+      <div class="node-header">
+        <div class="node-title">
+          @if (store.isEditMode()) {
+            @if (n.type !== 'column') {
+              <span class="drag-handle" title="Drag to move">&#x283F;</span>
+            }
+            <span class="type-pill">{{ n.name }}</span>
+            @if (isWidget(n.type)) {
+              <input
+                class="label-input"
+                [value]="n.layoutProps.label ?? n.id"
+                placeholder="Title..."
+                (change)="onLabelChange(n.id, $event)"
+              />
+            }
+          } @else {
+            <span class="chart-title">{{ n.layoutProps.label ?? n.id }}</span>
+            <span class="ds-pill">{{ datasetLabel(n.layoutProps.datasetId) }}</span>
+          }
+        </div>
+
+        @if (!store.isEditMode() && isWidget(n.type)) {
+          <div class="node-actions view-actions">
+            <button
+              class="mini-btn ghost-btn"
+              title="Export filtered rows to CSV"
+              (click)="exportWidgetCsv(n.id, n.layoutProps.datasetId, n.layoutProps.label)"
+            >
+              &#8595; CSV
+            </button>
+          </div>
+        }
+
+        @if (store.isEditMode()) {
+          <div class="node-actions">
+            @if (n.type === 'row') {
+              <button
+                class="mini-btn"
+                title="Move row up"
+                [disabled]="isFirstRow(n.id)"
+                (click)="store.moveRowByOffset(n.id, -1)"
+              >
+                &uarr;
+              </button>
+              <button
+                class="mini-btn"
+                title="Move row down"
+                [disabled]="isLastRow(n.id)"
+                (click)="store.moveRowByOffset(n.id, 1)"
+              >
+                &darr;
+              </button>
+              <button class="mini-btn" (click)="store.addNode(n.id, 'column', { columnWidth: 4 })">
+                + Col
+              </button>
+            }
+            @if (n.type === 'column') {
+              <span class="span-badge">{{ activePreviewSpan(n.layoutProps.columnWidth) }}/12</span>
+            }
+            @if (isWidget(n.type)) {
+              <select
+                class="palette-select"
+                title="Switch visualization type"
+                [value]="n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart')"
+                (change)="onWidgetVariantChange(n.id, $event)"
+              >
+                @for (v of variants; track v.value) {
+                  <option [value]="v.value">{{ v.label }}</option>
+                }
+              </select>
+              <select
+                class="palette-select"
+                title="Widget color palette"
+                [value]="n.layoutProps.colorPalette ?? ''"
+                (change)="onWidgetPaletteChange(n.id, $event)"
+              >
+                <option value="">Dashboard Palette</option>
+                @for (p of palettes; track p.id) {
+                  <option [value]="p.id">{{ p.name }}</option>
+                }
+              </select>
+            }
+            @if (isWidget(n.type) && activeHeightPx(n.layoutProps.widgetHeight)) {
+              <span class="height-badge">{{ activeHeightPx(n.layoutProps.widgetHeight) }}px</span>
+            }
+            <button class="mini-btn danger" (click)="store.deleteNode(n.id)">&times;</button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (isWidget(n.type)) {
+      <div
+        class="widget-body"
+        [class.filter-drop-ready]="isDraggingFilter()"
+        dttDropZone
+        [dttDropAccept]="acceptFilterOnly"
+        (dttDropped)="onWidgetFilterDrop($event, n.id)"
+      >
+        @if (isDraggingFilter()) {
+          <div class="widget-filter-hint">+ Drop Filter on Widget</div>
+        }
+        @if (widgetChips(n.id).length > 0) {
+          <div class="inline-chips">
+            @for (chip of widgetChips(n.id); track chip.id) {
+              <div class="inline-chip wid">
+                <span>{{ chip.key }}:</span>
+                <input
+                  class="inline-chip-input"
+                  [value]="chip.value"
+                  (change)="store.updateScopedFilterChipValue('widget', chip.id, $any($event.target).value, n.id)"
+                />
+                <button class="inline-chip-del" title="Remove widget filter" (click)="store.removeScopedFilterChip('widget', chip.id, n.id)">&times;</button>
+              </div>
+            }
+          </div>
+        }
+        @defer (on viewport; prefetch on idle) {
+          <dtt-widget-renderer
+            [widgetId]="n.id"
+            [datasetId]="$any(n.layoutProps.datasetId)"
+            [variant]="$any(n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
+            [metric]="$any(n.layoutProps.metric ?? 'revenue')"
+            [secondaryMetric]="$any(n.layoutProps.secondaryMetric)"
+            [dimension]="$any(n.layoutProps.dimension ?? 'region')"
+            [columnDimension]="$any(n.layoutProps.columnDimension ?? 'category')"
+            [colorPalette]="$any(n.layoutProps.colorPalette)"
+          />
+        } @placeholder (minimum 80ms) {
+          <div class="widget-skeleton">
+            <div class="skel-bar short"></div>
+            <div class="skel-bar"></div>
+            <div class="skel-bar"></div>
+          </div>
+        } @loading (minimum 100ms) {
+          <div class="widget-loading">Loading widget data...</div>
+        }
+      </div>
+
+      @if (store.isEditMode()) {
+        <div
+          class="height-resize-handle"
+          title="Drag to resize widget height"
+          [dttHeightResize]="toPx(n.layoutProps.widgetHeight)"
+          (dttHeightPreview)="onHeightPreview($event)"
+          (dttHeightCommit)="onHeightCommit(n.id, $event)"
+        >
+          <span class="h-grip"></span>
+        </div>
+      }
+    } @else if (n.type === 'row') {
+      <div class="row-wrapper">
+        @if (isRowResizing()) {
+          <div class="grid-overlay" aria-hidden="true">
+            @for (col of gridColumns; track col) {
+              <div class="grid-guide">{{ col }}</div>
+            }
+          </div>
+        }
+
+        <div class="row-grid-12">
+          @for (childId of n.childIds; track childId; let i = $index; let last = $last) {
+            @if (store.selectNode(childId)(); as childNode) {
+              <div
+                class="grid-cell"
+                [style.grid-column]="'span ' + getColSpan(childId, childNode.layoutProps.columnWidth)"
+              >
+                @if (showRowDropSuggestion()) {
+                  <div
+                    class="col-insert-slot"
+                    title="Drop here to insert column before"
+                    dttDropZone
+                    [dttDropAccept]="acceptRowItem"
+                    (dttDropped)="onRowDrop($event, n.id, i)"
+                  >
+                    +
+                  </div>
+                }
+
+                <dtt-layout-node
+                  [nodeId]="childId"
+                  [previewSpan]="resizingColId() === childId ? previewColSpan() : null"
+                  (resizeStateChange)="onChildResizeState($event)"
+                />
+
+                @if (last && showRowDropSuggestion()) {
+                  <div
+                    class="col-insert-slot end-slot"
+                    title="Drop here to add column at end"
+                    dttDropZone
+                    [dttDropAccept]="acceptRowItem"
+                    (dttDropped)="onRowDrop($event, n.id, n.childIds.length)"
+                  >
+                    +
+                  </div>
+                }
+              </div>
+            }
+          } @empty {
+            @if (showRowDropSuggestion() || store.isEditMode()) {
+              <div
+                class="drop-suggestion empty-row-slot"
+                dttDropZone
+                [dttDropAccept]="acceptRowItem"
+                (dttDropped)="onRowDrop($event, n.id, 0)"
+              >
+                + Drop Column or Chart/Grid here
+              </div>
+            }
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="col-body">
+        <div class="column-stack" [class.editing-drop]="store.isEditMode()">
+          @for (childId of n.childIds; track childId) {
+            <dtt-layout-node [nodeId]="childId" />
+          }
+
+          @if (showColumnDropSuggestion() || (store.isEditMode() && n.childIds.length === 0)) {
+            <div
+              class="drop-suggestion col-suggestion"
+              dttDropZone
+              [dttDropAccept]="acceptWidgetOnly"
+              (dttDropped)="onColDrop($event, n.id)"
+            >
+              {{
+                n.childIds.length === 0
+                  ? '+ Drop Chart / Grid here'
+                  : '+ Drop here to add Chart / Grid below'
+              }}
+            </div>
+          }
+        </div>
+
+        @if (store.isEditMode()) {
+          <div
+            class="resize-handle"
+            title="Drag to resize column width"
+            [dttWidthResize]="$any(n.layoutProps.columnWidth ?? 6)"
+            (dttWidthPreview)="resizeStateChange.emit({ active: $event.active, colId: n.id, span: $event.span })"
+            (dttWidthCommit)="store.updateLayoutProp(n.id, 'columnWidth', $event)"
+          >
+            <span class="grip"></span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

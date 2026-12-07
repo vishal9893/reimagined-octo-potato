@@ -44,7 +44,7 @@
 
 .canvas-drop-footer.active { background: #e0f2fe; border-color: #0284c7; color: #0369a1; font-weight: 700; }
 
-.canvas-drop-footer.bi-drop-over { background: #e0f2fe; border-color: #0284c7; color: #0369a1; font-weight: 700; }
+.canvas-drop-footer.dtt-drop-over { background: #e0f2fe; border-color: #0284c7; color: #0369a1; font-weight: 700; }
 
 .row-sort-slot {
   border: 2px dashed #64748b;
@@ -57,7 +57,7 @@
   font-size: 0.78rem;
   font-weight: 700;
 }
-.row-sort-slot.bi-drop-over {
+.row-sort-slot.dtt-drop-over {
   background: #dbeafe;
   border-color: #2563eb;
   color: #1d4ed8;
@@ -79,7 +79,7 @@
   background: #f5f3ff;
   color: #5b21b6;
 }
-.scoped-filter-drop.bi-drop-over {
+.scoped-filter-drop.dtt-drop-over {
   background: #bae6fd;
   transform: scale(1.01);
 }
