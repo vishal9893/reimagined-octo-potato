@@ -1,4 +1,6 @@
-<dtt-layout-toolbar (toggleJson)="showJson.set(!showJson())" (saveClicked)="onSaveClick()" />
+@if (!store.isFullscreenMode()) {
+  <dtt-layout-toolbar (toggleJson)="showJson.set(!showJson())" (saveClicked)="onSaveClick()" />
+}
 
 @if (store.refreshError(); as rErr) {
   <div class="refresh-error-banner">
@@ -80,7 +82,7 @@
         </section>
       </div>
     } @else {
-    <div class="studio-shell">
+    <div class="studio-shell" [class.fullscreen]="store.isFullscreenMode()">
       @if (store.isEditMode()) {
         <div class="left-col">
           @defer (when store.isEditMode()) {
@@ -90,6 +92,38 @@
       }
 
       <main class="canvas-col">
+        @if (store.isFullscreenMode()) {
+          <div class="fullscreen-bar">
+            <div class="fs-left">
+              <span class="fs-title">{{ store.activeDashboardTitle() }}</span>
+              @if (store.activeDashboardId(); as fsDashId) {
+                <code class="fs-id">#{{ fsDashId }}</code>
+              }
+              @if (store.lastRefreshedAt(); as rts) {
+                <span class="fs-time">Data {{ rts }}</span>
+              }
+            </div>
+            <div class="fs-actions">
+              <button class="fs-btn" (click)="store.toggleTheme()">
+                {{ store.theme() === 'dark' ? '\u2600 Light' : '\u263E Dark' }}
+              </button>
+              <button class="fs-btn" (click)="store.isFilterPanelOpen.set(!store.isFilterPanelOpen())">
+                {{ store.isFilterPanelOpen() ? 'Hide Filters' : 'Filters' }}
+              </button>
+              <button
+                class="fs-btn"
+                [disabled]="store.isRefreshingData()"
+                (click)="store.refreshDashboardData()"
+              >
+                {{ store.isRefreshingData() ? 'Refreshing...' : '\u21BB Refresh' }}
+              </button>
+              <button class="fs-exit-btn" (click)="store.exitFullscreenMode()">
+                &#x2715; Exit Full Screen (Esc)
+              </button>
+            </div>
+          </div>
+        }
+
         @if (store.isEditMode()) {
           <div class="studio-guide">
             <span class="guide-badge">Studio Edit Mode</span>

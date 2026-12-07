@@ -45,6 +45,7 @@ export class DttDashboardStore {
   readonly selectedExploreDatasetId = signal<string>('ds-sales');
   readonly isEditMode = signal(false);
   readonly isPresentMode = signal(false);
+  readonly isFullscreenMode = signal(false);
   readonly isFilterPanelOpen = signal(true);
   readonly isChartModalOpen = signal(false);
   readonly focusedWidgetId = signal<string | null>(null);
@@ -137,6 +138,7 @@ export class DttDashboardStore {
     this.isDraftDashboard.set(true);
     this.isEditMode.set(false);
     this.isPresentMode.set(false);
+    this.exitFullscreenMode();
     this.persistence.clearStatus();
     this.initFromSections([], { ...DEFAULT_FILTERS });
     return id;
@@ -147,6 +149,7 @@ export class DttDashboardStore {
       this.activeDashboardId.set(null);
       this.isDraftDashboard.set(false);
       this.missingDashboardId.set(null);
+      this.exitFullscreenMode();
       return false;
     }
     if (this.isDraftDashboard() && this.activeDashboardId() === id && !this.catalog.getById(id)) {
@@ -183,6 +186,7 @@ export class DttDashboardStore {
     this.isEditMode.update((v) => !v);
     if (this.isEditMode()) {
       this.isPresentMode.set(false);
+      this.exitFullscreenMode();
     } else {
       this.tree.selectedNodeId.set(null);
     }
@@ -196,6 +200,32 @@ export class DttDashboardStore {
       this.isFilterPanelOpen.set(false);
     } else {
       this.isFilterPanelOpen.set(true);
+    }
+  }
+
+  enterFullscreenMode(): void {
+    this.isFullscreenMode.set(true);
+    this.isEditMode.set(false);
+    this.isPresentMode.set(false);
+    this.isFilterPanelOpen.set(false);
+    this.tree.selectedNodeId.set(null);
+    if (typeof document !== 'undefined' && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+  }
+
+  exitFullscreenMode(): void {
+    this.isFullscreenMode.set(false);
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => undefined);
+    }
+  }
+
+  toggleFullscreenMode(): void {
+    if (this.isFullscreenMode()) {
+      this.exitFullscreenMode();
+    } else {
+      this.enterFullscreenMode();
     }
   }
 

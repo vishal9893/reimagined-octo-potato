@@ -54,6 +54,7 @@ export class StudioComponent implements OnInit {
   readonly copiedMsg = signal(false);
   readonly newTabTitle = signal('');
   readonly newDashTitle = signal('');
+  private nativeFullscreenActive = false;
 
   createNewDashboard(mode: 'blank' | 'sample', explicitId?: string) {
     if (mode === 'blank') {
@@ -198,6 +199,19 @@ export class StudioComponent implements OnInit {
     );
   }
 
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange() {
+    const isNativeFs = typeof document !== 'undefined' && !!document.fullscreenElement;
+    if (isNativeFs) {
+      this.nativeFullscreenActive = true;
+    } else if (this.nativeFullscreenActive) {
+      this.nativeFullscreenActive = false;
+      if (this.store.isFullscreenMode()) {
+        this.store.exitFullscreenMode();
+      }
+    }
+  }
+
   @HostListener('window:keydown', ['$event'])
   onGlobalKeydown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
@@ -207,6 +221,10 @@ export class StudioComponent implements OnInit {
       }
       if (this.store.selectedNodeId()) {
         this.store.selectNodeForEdit(null);
+        return;
+      }
+      if (this.store.isFullscreenMode()) {
+        this.store.exitFullscreenMode();
       }
       return;
     }

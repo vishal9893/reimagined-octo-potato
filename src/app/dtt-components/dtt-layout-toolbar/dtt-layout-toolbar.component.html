@@ -152,6 +152,18 @@
       </button>
 
       <button
+        class="btn fullscreen-btn"
+        [class.mode-active]="store.isFullscreenMode()"
+        title="Open dashboard in full screen (Esc to exit)"
+        (click)="store.toggleFullscreenMode()"
+      >
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4" />
+        </svg>
+        <span>{{ store.isFullscreenMode() ? 'Exit Full Screen' : 'Full Screen' }}</span>
+      </button>
+
+      <button
         class="btn mode-btn"
         [class.active]="store.isEditMode()"
         (click)="store.toggleEditMode()"
