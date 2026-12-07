@@ -61,13 +61,7 @@
   <section class="preview-panel">
     <div class="preview-card">
       <h3>{{ title() || 'Untitled Chart' }}</h3>
-      <dtt-widget-renderer
-        [datasetId]="datasetId()"
-        [variant]="variant()"
-        [metric]="metric()"
-        [dimension]="dimension()"
-        [colorPalette]="colorPalette() || undefined"
-      />
+      <dtt-widget-renderer [layoutProps]="previewLayoutProps()" />
     </div>
   </section>
 </div>

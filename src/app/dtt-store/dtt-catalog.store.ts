@@ -1,7 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import { createDefaultFilters } from '../dtt-core/dtt-registries/dtt-filter.registry';
 import { LayoutNodeJson, SavedWorkspacePayload } from './dtt.model';
-import { DEFAULT_SECTIONS } from './dtt-sample-data';
+import { DEFAULT_SECTIONS, createBlankSectionLayout } from './dtt-sample-data';
+import { DTT_STORAGE_KEYS } from './dtt-storage.config';
 
 export interface DashboardCatalogEntry {
   id: string;
@@ -9,9 +10,6 @@ export interface DashboardCatalogEntry {
   updatedAt: string;
   payload: SavedWorkspacePayload;
 }
-
-const CATALOG_KEY = 'angular21_superset_dashboards_v1';
-const LEGACY_KEY = 'angular21_superset_sections_v1';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardCatalogStore {
@@ -57,44 +55,7 @@ export class DashboardCatalogStore {
     const id = explicitId?.trim() || `dash-${crypto.randomUUID().slice(0, 8)}`;
 
     const sections: LayoutNodeJson[] =
-      mode === 'sample'
-        ? structuredClone(DEFAULT_SECTIONS)
-        : [
-            {
-              type: 'section',
-              id: `section-${crypto.randomUUID().slice(0, 6)}`,
-              name: 'section',
-              widgets: [
-                {
-                  type: 'header',
-                  id: `header-${crypto.randomUUID().slice(0, 6)}`,
-                  name: 'header',
-                  value: cleanTitle,
-                },
-                {
-                  type: 'row',
-                  id: `row-${crypto.randomUUID().slice(0, 6)}`,
-                  name: 'row',
-                  widgets: [
-                    {
-                      type: 'column',
-                      id: `col-${crypto.randomUUID().slice(0, 6)}`,
-                      name: 'column',
-                      layoutProps: { columnWidth: 6 },
-                      widgets: [],
-                    },
-                    {
-                      type: 'column',
-                      id: `col-${crypto.randomUUID().slice(0, 6)}`,
-                      name: 'column',
-                      layoutProps: { columnWidth: 6 },
-                      widgets: [],
-                    },
-                  ],
-                },
-              ],
-            },
-          ];
+      mode === 'sample' ? structuredClone(DEFAULT_SECTIONS) : [createBlankSectionLayout(cleanTitle)];
 
     const payload: SavedWorkspacePayload = {
       sections,
@@ -140,7 +101,7 @@ export class DashboardCatalogStore {
       ];
     }
 
-    const rawCatalog = localStorage.getItem(CATALOG_KEY);
+    const rawCatalog = localStorage.getItem(DTT_STORAGE_KEYS.catalog);
     if (rawCatalog) {
       try {
         const parsed = JSON.parse(rawCatalog) as DashboardCatalogEntry[];
@@ -150,7 +111,7 @@ export class DashboardCatalogStore {
       }
     }
 
-    const legacyRaw = localStorage.getItem(LEGACY_KEY);
+    const legacyRaw = localStorage.getItem(DTT_STORAGE_KEYS.sections);
     let initialPayload: SavedWorkspacePayload = {
       sections: structuredClone(DEFAULT_SECTIONS),
       filters: createDefaultFilters(),
@@ -175,13 +136,13 @@ export class DashboardCatalogStore {
         payload: initialPayload,
       },
     ];
-    localStorage.setItem(CATALOG_KEY, JSON.stringify(seed));
+    localStorage.setItem(DTT_STORAGE_KEYS.catalog, JSON.stringify(seed));
     return seed;
   }
 
   private persist() {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(CATALOG_KEY, JSON.stringify(this._entries()));
+      localStorage.setItem(DTT_STORAGE_KEYS.catalog, JSON.stringify(this._entries()));
     }
   }
 }

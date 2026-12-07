@@ -1,8 +1,16 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
-  DTT_FILTER_DEFINITIONS,
+  countActiveFilters,
+  filterDatasetRows,
+  patchScopedChipInList,
+  removeScopedChipFromList,
+  resolveDatasetMetricKey,
+  upsertScopedChipInList,
+} from '../dtt-core/dtt-utils/dtt-scoped-filters.util';
+import {
   DttDataRow,
   DttDataset,
+  DttFilterScopeLevel,
   DttFilterState,
   ScopedFilterChip,
   createDefaultFilters,
@@ -11,54 +19,7 @@ import { DatasetStore } from './dtt-dataset.store';
 import { NodeTreeStore } from './dtt-node-tree.store';
 
 export const DEFAULT_FILTERS: DttFilterState = createDefaultFilters();
-
-export function countActiveFilters(
-  filters: DttFilterState,
-  crossFilter: { dimension: string; value: string } | null,
-  extraChipsCount = 0
-): number {
-  let count = extraChipsCount + (crossFilter ? 1 : 0);
-  for (const def of DTT_FILTER_DEFINITIONS) {
-    if (def.isActive(filters[def.key])) count++;
-  }
-  return count;
-}
-
-export function matchesGlobalAndCross(
-  r: DttDataRow,
-  f: DttFilterState,
-  metricKey: string,
-  cf: { dimension: string; value: string } | null
-): boolean {
-  for (const def of DTT_FILTER_DEFINITIONS) {
-    if (!def.matchRow(r, f[def.key], metricKey)) return false;
-  }
-  if (cf && cf.dimension in r && String(r[cf.dimension]) !== cf.value) return false;
-  return true;
-}
-
-export function matchesFilterChips(r: DttDataRow, chips: ScopedFilterChip[], metricKey: string): boolean {
-  return chips.every((chip) => {
-    const def = DTT_FILTER_DEFINITIONS.find((d) => d.key === chip.key);
-    if (def?.matchChip) return def.matchChip(r, chip.value, metricKey);
-    if (chip.key in r) return String(r[chip.key]).toLowerCase() === chip.value.toLowerCase();
-    return true;
-  });
-}
-
-export function filterDatasetRows(
-  rows: DttDataRow[],
-  filters: DttFilterState,
-  metricKey: string,
-  crossFilter: { dimension: string; value: string } | null,
-  chips: ScopedFilterChip[]
-): DttDataRow[] {
-  return rows.filter(
-    (r) =>
-      matchesGlobalAndCross(r, filters, metricKey, crossFilter) &&
-      (!chips.length || matchesFilterChips(r, chips, metricKey))
-  );
-}
+export { countActiveFilters, filterDatasetRows, resolveDatasetMetricKey };
 
 @Injectable({ providedIn: 'root' })
 export class FilterStore {
@@ -81,9 +42,8 @@ export class FilterStore {
     () => this._sectionFilterChips()[this.treeStore.activeSectionId()] ?? []
   );
 
-  readonly activeWidgetFiltersList = computed(() => {
-    const map = this._widgetFilterChips();
-    return Object.entries(map)
+  readonly activeWidgetFiltersList = computed(() =>
+    Object.entries(this._widgetFilterChips())
       .filter(([, chips]) => chips.length > 0)
       .map(([widgetId, chips]) => {
         const node = this.treeStore.getNodeSnapshot(widgetId);
@@ -92,8 +52,8 @@ export class FilterStore {
           widgetLabel: String(node?.layoutProps?.label ?? widgetId),
           chips,
         };
-      });
-  });
+      })
+  );
 
   readonly activeFilterCount = computed(() =>
     countActiveFilters(
@@ -103,15 +63,7 @@ export class FilterStore {
     )
   );
 
-  readonly filteredRecords = computed(() => {
-    const f = this._filters();
-    const cf = this.crossFilter();
-    return this.datasetStore
-      .rawRecords()
-      .filter((r) => matchesGlobalAndCross(r as unknown as DttDataRow, f, 'revenue', cf));
-  });
-
-  toggleCrossFilter(dimension: string, value: string) {
+  toggleCrossFilter(dimension: string, value: string): void {
     const current = this.crossFilter();
     if (current && current.dimension === dimension && current.value === value) {
       this.crossFilter.set(null);
@@ -120,7 +72,7 @@ export class FilterStore {
     }
   }
 
-  updateFilter<K extends keyof DttFilterState>(key: K, value: DttFilterState[K]) {
+  updateFilter<K extends keyof DttFilterState>(key: K, value: DttFilterState[K]): void {
     this._filters.update((f) => ({ ...f, [key]: value }));
   }
 
@@ -129,14 +81,14 @@ export class FilterStore {
     dashChips?: ScopedFilterChip[],
     secChips?: Record<string, ScopedFilterChip[]>,
     widChips?: Record<string, ScopedFilterChip[]>
-  ) {
+  ): void {
     if (filters) this._filters.set({ ...createDefaultFilters(), ...filters });
     this._dashboardFilterChips.set(dashChips ?? []);
     this._sectionFilterChips.set(secChips ?? {});
     this._widgetFilterChips.set(widChips ?? {});
   }
 
-  resetAll() {
+  resetAll(): void {
     this._filters.set(createDefaultFilters());
     this._dashboardFilterChips.set([]);
     this._sectionFilterChips.set({});
@@ -145,79 +97,28 @@ export class FilterStore {
   }
 
   addScopedChip(
-    level: 'dashboard' | 'section' | 'widget',
+    level: DttFilterScopeLevel,
     key: keyof DttFilterState,
     value: string,
     targetId?: string
-  ) {
-    const chip: ScopedFilterChip = {
-      id: `${level}-${key}-${value}-${crypto.randomUUID().slice(0, 4)}`,
-      key,
-      value,
-      label: `${key}: ${value}`,
-    };
-    const upsert = (list: ScopedFilterChip[]) => [...list.filter((c) => c.key !== key), chip];
-
-    if (level === 'dashboard') {
-      this._dashboardFilterChips.update(upsert);
-    } else if (level === 'section') {
-      const secId = targetId || this.treeStore.activeSectionId();
-      if (!secId) return;
-      this._sectionFilterChips.update((m) => ({ ...m, [secId]: upsert(m[secId] ?? []) }));
-    } else if (level === 'widget' && targetId) {
-      this._widgetFilterChips.update((m) => ({ ...m, [targetId]: upsert(m[targetId] ?? []) }));
-    }
+  ): void {
+    const mutate = (list: ScopedFilterChip[]) => upsertScopedChipInList(list, level, key, value);
+    this.mutateScope(level, mutate, targetId);
   }
 
   updateScopedChipValue(
-    level: 'dashboard' | 'section' | 'widget',
+    level: DttFilterScopeLevel,
     chipId: string,
     nextValue: string,
     targetId?: string
-  ) {
-    const patchList = (list: ScopedFilterChip[]) =>
-      list.map((c) =>
-        c.id === chipId ? { ...c, value: nextValue, label: `${c.key}: ${nextValue}` } : c
-      );
-
-    if (level === 'dashboard') {
-      this._dashboardFilterChips.update(patchList);
-    } else if (level === 'section') {
-      const secId = targetId || this.treeStore.activeSectionId();
-      this._sectionFilterChips.update((m) => ({
-        ...m,
-        [secId]: patchList(m[secId] ?? []),
-      }));
-    } else if (level === 'widget' && targetId) {
-      this._widgetFilterChips.update((m) => ({
-        ...m,
-        [targetId]: patchList(m[targetId] ?? []),
-      }));
-    }
+  ): void {
+    const mutate = (list: ScopedFilterChip[]) => patchScopedChipInList(list, chipId, nextValue);
+    this.mutateScope(level, mutate, targetId);
   }
 
-  removeScopedChip(level: 'dashboard' | 'section' | 'widget', chipId: string, targetId?: string) {
-    if (level === 'dashboard') {
-      this._dashboardFilterChips.update((l) => l.filter((c) => c.id !== chipId));
-    } else if (level === 'section') {
-      const secId = targetId || this.treeStore.activeSectionId();
-      this._sectionFilterChips.update((m) => ({
-        ...m,
-        [secId]: (m[secId] ?? []).filter((c) => c.id !== chipId),
-      }));
-    } else if (level === 'widget' && targetId) {
-      this._widgetFilterChips.update((m) => ({
-        ...m,
-        [targetId]: (m[targetId] ?? []).filter((c) => c.id !== chipId),
-      }));
-    }
-  }
-
-  getRecordsForWidget(widgetId?: string) {
-    const base = this.filteredRecords();
-    const allChips = this.collectChips(widgetId);
-    if (!allChips.length) return base;
-    return base.filter((r) => matchesFilterChips(r as unknown as DttDataRow, allChips, 'revenue'));
+  removeScopedChip(level: DttFilterScopeLevel, chipId: string, targetId?: string): void {
+    const mutate = (list: ScopedFilterChip[]) => removeScopedChipFromList(list, chipId);
+    this.mutateScope(level, mutate, targetId);
   }
 
   getDatasetRowsForWidget(
@@ -226,19 +127,29 @@ export class FilterStore {
     metricOverride?: string
   ): { dataset: DttDataset; rows: DttDataRow[] } {
     const dataset = this.datasetStore.getDatasetById(datasetId);
-    const metricKey =
-      metricOverride && dataset.columns.some((c) => c.name === metricOverride)
-        ? metricOverride
-        : dataset.primaryMetric ?? dataset.columns.find((c) => c.type === 'number')?.name ?? 'revenue';
-    const allChips = this.collectChips(widgetId);
+    const metricKey = resolveDatasetMetricKey(dataset, metricOverride);
+    const allChips = [
+      ...this._dashboardFilterChips(),
+      ...this.activeSectionFilterChips(),
+      ...(widgetId ? this._widgetFilterChips()[widgetId] ?? [] : []),
+    ];
     const rows = filterDatasetRows(dataset.rows, this._filters(), metricKey, this.crossFilter(), allChips);
     return { dataset, rows };
   }
 
-  private collectChips(widgetId?: string): ScopedFilterChip[] {
-    const dashChips = this._dashboardFilterChips();
-    const secChips = this._sectionFilterChips()[this.treeStore.activeSectionId()] ?? [];
-    const widChips = widgetId ? this._widgetFilterChips()[widgetId] ?? [] : [];
-    return [...dashChips, ...secChips, ...widChips];
+  private mutateScope(
+    level: DttFilterScopeLevel,
+    updater: (list: ScopedFilterChip[]) => ScopedFilterChip[],
+    targetId?: string
+  ): void {
+    if (level === 'dashboard') {
+      this._dashboardFilterChips.update(updater);
+    } else if (level === 'section') {
+      const secId = targetId || this.treeStore.activeSectionId();
+      if (!secId) return;
+      this._sectionFilterChips.update((m) => ({ ...m, [secId]: updater(m[secId] ?? []) }));
+    } else if (level === 'widget' && targetId) {
+      this._widgetFilterChips.update((m) => ({ ...m, [targetId]: updater(m[targetId] ?? []) }));
+    }
   }
 }

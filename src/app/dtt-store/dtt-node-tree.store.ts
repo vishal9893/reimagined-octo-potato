@@ -1,5 +1,12 @@
 import { Injectable, Signal, WritableSignal, computed, signal } from '@angular/core';
-import { FlatNode, LayoutNodeJson, LayoutProps, NodeType } from './dtt.model';
+import {
+  FlatNode,
+  LayoutNodeJson,
+  LayoutProps,
+  NodeType,
+  shouldDeleteNodeProp,
+} from './dtt.model';
+import { createBlankSectionLayout } from './dtt-sample-data';
 
 const MAX_HISTORY = 50;
 
@@ -66,6 +73,9 @@ export class NodeTreeStore {
   setLayoutProp(id: string, key: string, value: unknown): boolean {
     const cleanKey = key.trim();
     if (!cleanKey) return false;
+    if (shouldDeleteNodeProp(cleanKey, value)) {
+      return this.deleteLayoutProp(id, cleanKey);
+    }
     const nodeSig = this.getOrCreateSignal(id);
     const current = nodeSig();
     if (!current) return false;
@@ -73,18 +83,6 @@ export class NodeTreeStore {
     nodeSig.set({
       ...current,
       layoutProps: { ...current.layoutProps, [cleanKey]: value },
-    });
-    return true;
-  }
-
-  patchLayoutProps(id: string, patch: Partial<LayoutProps>): boolean {
-    const nodeSig = this.getOrCreateSignal(id);
-    const current = nodeSig();
-    if (!current) return false;
-    this.recordHistory();
-    nodeSig.set({
-      ...current,
-      layoutProps: { ...current.layoutProps, ...patch },
     });
     return true;
   }
@@ -109,58 +107,8 @@ export class NodeTreeStore {
   }
 
   createSection(title: string): string {
-    this.recordHistory();
-    const secId = `section-${crypto.randomUUID().slice(0, 8)}`;
-    const headerId = `header-${crypto.randomUUID().slice(0, 8)}`;
-    const rowId = `row-${crypto.randomUUID().slice(0, 8)}`;
-    const col1Id = `column-${crypto.randomUUID().slice(0, 8)}`;
-    const col2Id = `column-${crypto.randomUUID().slice(0, 8)}`;
-
-    this.getOrCreateSignal(headerId).set({
-      id: headerId,
-      type: 'header',
-      name: 'header',
-      value: title.trim() || `My Dashboard ${this._sectionIds().length + 1}`,
-      parentId: secId,
-      layoutProps: {},
-      childIds: [],
-    });
-    this.getOrCreateSignal(col1Id).set({
-      id: col1Id,
-      type: 'column',
-      name: 'column',
-      parentId: rowId,
-      layoutProps: { columnWidth: 6 },
-      childIds: [],
-    });
-    this.getOrCreateSignal(col2Id).set({
-      id: col2Id,
-      type: 'column',
-      name: 'column',
-      parentId: rowId,
-      layoutProps: { columnWidth: 6 },
-      childIds: [],
-    });
-    this.getOrCreateSignal(rowId).set({
-      id: rowId,
-      type: 'row',
-      name: 'row',
-      parentId: secId,
-      layoutProps: {},
-      childIds: [col1Id, col2Id],
-    });
-    this.getOrCreateSignal(secId).set({
-      id: secId,
-      type: 'section',
-      name: 'section',
-      parentId: null,
-      layoutProps: {},
-      childIds: [headerId, rowId],
-    });
-
-    this._sectionIds.update((ids) => [...ids, secId]);
-    this._activeSectionId.set(secId);
-    return secId;
+    const cleanTitle = title.trim() || `My Dashboard ${this._sectionIds().length + 1}`;
+    return this.addSectionFromTemplate(createBlankSectionLayout(cleanTitle));
   }
 
   addSectionFromTemplate(template: LayoutNodeJson): string {

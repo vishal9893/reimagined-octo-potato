@@ -1,0 +1,111 @@
+import {
+  DTT_FILTER_DEFINITIONS,
+  DttDataRow,
+  DttFilterState,
+} from '../dtt-registries/dtt-filter.registry';
+
+export type DttFilterScopeLevel = 'dashboard' | 'section' | 'widget';
+
+export interface ScopedFilterChip {
+  id: string;
+  key: keyof DttFilterState;
+  value: string;
+  label: string;
+}
+
+export function countActiveFilters(
+  filters: DttFilterState,
+  crossFilter: { dimension: string; value: string } | null,
+  extraChipsCount = 0
+): number {
+  let count = extraChipsCount + (crossFilter ? 1 : 0);
+  for (const def of DTT_FILTER_DEFINITIONS) {
+    if (def.isActive(filters[def.key])) count++;
+  }
+  return count;
+}
+
+export function matchesGlobalAndCross(
+  row: DttDataRow,
+  filters: DttFilterState,
+  metricKey: string,
+  crossFilter: { dimension: string; value: string } | null
+): boolean {
+  for (const def of DTT_FILTER_DEFINITIONS) {
+    if (!def.matchRow(row, filters[def.key], metricKey)) return false;
+  }
+  if (crossFilter && crossFilter.dimension in row && String(row[crossFilter.dimension]) !== crossFilter.value) {
+    return false;
+  }
+  return true;
+}
+
+export function matchesFilterChips(
+  row: DttDataRow,
+  chips: ScopedFilterChip[],
+  metricKey: string
+): boolean {
+  return chips.every((chip) => {
+    const def = DTT_FILTER_DEFINITIONS.find((d) => d.key === chip.key);
+    if (def?.matchChip) return def.matchChip(row, chip.value, metricKey);
+    if (chip.key in row) return String(row[chip.key]).toLowerCase() === chip.value.toLowerCase();
+    return true;
+  });
+}
+
+export function filterDatasetRows(
+  rows: DttDataRow[],
+  filters: DttFilterState,
+  metricKey: string,
+  crossFilter: { dimension: string; value: string } | null,
+  chips: ScopedFilterChip[]
+): DttDataRow[] {
+  return rows.filter(
+    (r) =>
+      matchesGlobalAndCross(r, filters, metricKey, crossFilter) &&
+      (!chips.length || matchesFilterChips(r, chips, metricKey))
+  );
+}
+
+export interface DatasetMetricMeta {
+  columns: { name: string; type: 'string' | 'number' }[];
+  primaryMetric?: string;
+}
+
+export function resolveDatasetMetricKey(dataset: DatasetMetricMeta, metricOverride?: string): string {
+  const raw = metricOverride === 'growth' ? 'growthPct' : metricOverride;
+  if (raw && dataset.columns.some((c) => c.name === raw)) return raw;
+  return dataset.primaryMetric ?? dataset.columns.find((c) => c.type === 'number')?.name ?? 'revenue';
+}
+
+export function upsertScopedChipInList(
+  list: ScopedFilterChip[],
+  level: DttFilterScopeLevel,
+  key: keyof DttFilterState,
+  value: string
+): ScopedFilterChip[] {
+  const chip: ScopedFilterChip = {
+    id: `${level}-${key}-${value}-${crypto.randomUUID().slice(0, 4)}`,
+    key,
+    value,
+    label: `${key}: ${value}`,
+  };
+  return [...list.filter((c) => c.key !== key), chip];
+}
+
+export function patchScopedChipInList(
+  list: ScopedFilterChip[],
+  chipId: string,
+  nextValue: string
+): ScopedFilterChip[] {
+  return list.map((c) =>
+    c.id === chipId ? { ...c, value: nextValue, label: `${c.key}: ${nextValue}` } : c
+  );
+}
+
+export function removeScopedChipFromList(
+  list: ScopedFilterChip[],
+  chipId: string
+): ScopedFilterChip[] {
+  return list.filter((c) => c.id !== chipId);
+}

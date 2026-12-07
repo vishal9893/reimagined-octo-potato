@@ -188,14 +188,9 @@ export const DTT_FILTER_DEFINITIONS: DttFilterDefinition[] = [
 ];
 
 export function createDefaultFilters(): DttFilterState {
-  return {
-    dateRange: 'all',
-    region: 'all',
-    category: 'all',
-    month: 'all',
-    channel: 'all',
-    priority: 'all',
-    minValue: 0,
-    search: '',
-  };
+  const defaults = {} as Record<keyof DttFilterState, unknown>;
+  for (const def of DTT_FILTER_DEFINITIONS) {
+    defaults[def.key] = def.defaultValue;
+  }
+  return defaults as unknown as DttFilterState;
 }

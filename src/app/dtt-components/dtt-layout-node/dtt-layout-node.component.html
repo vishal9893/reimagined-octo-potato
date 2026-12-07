@@ -22,7 +22,7 @@
                 class="label-input"
                 [value]="n.layoutProps.label ?? n.id"
                 placeholder="Title..."
-                (change)="onLabelChange(n.id, $event)"
+                (change)="onPropChange(n.id, 'label', $event)"
               />
             }
           } @else {
@@ -69,28 +69,51 @@
             @if (n.type === 'column') {
               <span class="span-badge">{{ activePreviewSpan(n.layoutProps.columnWidth) }}/12</span>
             }
-            @if (isWidget(n.type)) {
-              <select
-                class="palette-select"
-                title="Switch visualization type"
-                [value]="n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart')"
-                (change)="onWidgetVariantChange(n.id, $event)"
-              >
-                @for (v of variants; track v.value) {
-                  <option [value]="v.value">{{ v.label }}</option>
-                }
-              </select>
-              <select
-                class="palette-select"
-                title="Widget color palette"
-                [value]="n.layoutProps.colorPalette ?? ''"
-                (change)="onWidgetPaletteChange(n.id, $event)"
-              >
-                <option value="">Dashboard Palette</option>
-                @for (p of palettes; track p.id) {
-                  <option [value]="p.id">{{ p.name }}</option>
-                }
-              </select>
+            @for (prop of headerActionProps(n.type); track prop.key) {
+              @if (prop.editorType === 'variant') {
+                <select
+                  class="palette-select"
+                  [title]="prop.label"
+                  [value]="n.layoutProps[prop.key] ?? (n.type === 'grid' ? 'data-table' : 'bar-chart')"
+                  (change)="onPropChange(n.id, prop.key, $event, prop.editorType)"
+                >
+                  @for (v of variants; track v.value) {
+                    <option [value]="v.value">{{ v.label }}</option>
+                  }
+                </select>
+              } @else if (prop.editorType === 'palette') {
+                <select
+                  class="palette-select"
+                  [title]="prop.label"
+                  [value]="n.layoutProps[prop.key] ?? ''"
+                  (change)="onPropChange(n.id, prop.key, $event, prop.editorType)"
+                >
+                  <option value="">Dashboard Palette</option>
+                  @for (p of palettes; track p.id) {
+                    <option [value]="p.id">{{ p.name }}</option>
+                  }
+                </select>
+              } @else if (prop.editorType === 'select' && prop.options) {
+                <select
+                  class="palette-select"
+                  [title]="prop.label"
+                  [value]="n.layoutProps[prop.key] ?? prop.defaultValue ?? ''"
+                  (change)="onPropChange(n.id, prop.key, $event, prop.editorType)"
+                >
+                  @for (opt of prop.options; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              } @else {
+                <input
+                  class="label-input"
+                  [type]="prop.editorType === 'number' ? 'number' : 'text'"
+                  [title]="prop.label"
+                  [placeholder]="prop.placeholder ?? prop.label"
+                  [value]="n.layoutProps[prop.key] ?? prop.defaultValue ?? ''"
+                  (change)="onPropChange(n.id, prop.key, $event, prop.editorType)"
+                />
+              }
             }
             @if (isWidget(n.type) && activeHeightPx(n.layoutProps.widgetHeight)) {
               <span class="height-badge">{{ activeHeightPx(n.layoutProps.widgetHeight) }}px</span>
@@ -130,13 +153,8 @@
         @defer (on viewport; prefetch on idle) {
           <dtt-widget-renderer
             [widgetId]="n.id"
-            [datasetId]="$any(n.layoutProps.datasetId)"
-            [variant]="$any(n.layoutProps.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
-            [metric]="$any(n.layoutProps.metric ?? 'revenue')"
-            [secondaryMetric]="$any(n.layoutProps.secondaryMetric)"
-            [dimension]="$any(n.layoutProps.dimension ?? 'region')"
-            [columnDimension]="$any(n.layoutProps.columnDimension ?? 'category')"
-            [colorPalette]="$any(n.layoutProps.colorPalette)"
+            [nodeType]="n.type"
+            [layoutProps]="n.layoutProps"
           />
         } @placeholder (minimum 80ms) {
           <div class="widget-skeleton">

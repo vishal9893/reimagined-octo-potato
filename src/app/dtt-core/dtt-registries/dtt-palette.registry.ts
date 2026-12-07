@@ -25,8 +25,22 @@ export const DTT_COLOR_PALETTES: DttColorPalette[] = [
   { id: 'monochrome', name: 'Slate Monochrome', colors: ['#334155', '#475569', '#64748b', '#94a3b8', '#0f172a', '#cbd5e1'] },
 ];
 
+export function isValidPaletteId(value: unknown): value is ColorPaletteId {
+  return typeof value === 'string' && DTT_COLOR_PALETTES.some((p) => p.id === value);
+}
+
 export function getPaletteColors(paletteId?: string): string[] {
   return (DTT_COLOR_PALETTES.find((p) => p.id === paletteId) ?? DTT_COLOR_PALETTES[0]).colors;
+}
+
+export function applyPaletteCssVars(paletteId?: string): void {
+  if (typeof document === 'undefined') return;
+  const colors = getPaletteColors(paletteId);
+  const root = document.documentElement.style;
+  root.setProperty('--chart-1', colors[0]);
+  root.setProperty('--chart-2', colors[1]);
+  root.setProperty('--chart-3', colors[2]);
+  root.setProperty('--chart-4', colors[3]);
 }
 
 export function hexToRgba(hex: string, alpha: number): string {

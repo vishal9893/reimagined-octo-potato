@@ -54,13 +54,9 @@
         @defer (on viewport; prefetch on idle) {
           <dtt-widget-renderer
             [widgetId]="'pub-' + n.id"
-            [datasetId]="$any(n.layoutProps?.datasetId)"
-            [variant]="$any(n.layoutProps?.variant ?? (n.type === 'grid' ? 'data-table' : 'bar-chart'))"
-            [metric]="$any(n.layoutProps?.metric ?? 'revenue')"
-            [secondaryMetric]="$any(n.layoutProps?.secondaryMetric)"
-            [dimension]="$any(n.layoutProps?.dimension ?? 'region')"
-            [columnDimension]="$any(n.layoutProps?.columnDimension ?? 'category')"
-            [colorPalette]="$any(n.layoutProps?.colorPalette ?? publishStore.colorPalette())"
+            [nodeType]="n.type"
+            [layoutProps]="n.layoutProps"
+            [colorPalette]="n.layoutProps?.colorPalette ?? publishStore.colorPalette()"
             [externalRows]="widgetData().rows"
             [externalCrossFilter]="publishStore.crossFilter()"
             (crossFilterToggle)="onCrossFilterToggle($event)"

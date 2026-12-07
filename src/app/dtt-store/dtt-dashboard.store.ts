@@ -1,40 +1,39 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, EMPTY, filter, finalize, switchMap, tap } from 'rxjs';
+import { DashboardCatalogStore } from './dtt-catalog.store';
+import { DatasetStore } from './dtt-dataset.store';
+import { DEFAULT_FILTERS, FilterStore } from './dtt-filter.store';
+import { NodeTreeStore } from './dtt-node-tree.store';
+import { DttPersistenceStore, hasAnyWidgetInNodes } from './dtt-persistence.store';
+import { DEFAULT_SECTIONS } from './dtt-sample-data';
+import { DTT_STORAGE_KEYS } from './dtt-storage.config';
+import { DttThemeStore } from './dtt-theme.store';
 import {
   AppModuleView,
-  DTT_COLOR_PALETTES,
-  DttFilterState,
   ColorPaletteId,
-  getPaletteColors,
+  DEFAULT_COLUMN_SPAN,
+  DttFilterScopeLevel,
+  DttFilterState,
   LayoutNodeJson,
   LayoutProps,
   NodeChangeEvent,
   NodeType,
   SavedWorkspacePayload,
 } from './dtt.model';
-import { DashboardCatalogStore } from './dtt-catalog.store';
-import { DatasetStore } from './dtt-dataset.store';
-import { DEFAULT_FILTERS, FilterStore } from './dtt-filter.store';
-import { NodeTreeStore } from './dtt-node-tree.store';
-import { DEFAULT_SECTIONS } from './dtt-sample-data';
 
-const STORAGE_KEY = 'angular21_superset_sections_v1';
-const PALETTE_STORAGE_KEY = 'angular21_superset_palette_v1';
-
+/**
+ * Facade orchestrating the modular DTT stores (`tree`, `filterStore`,
+ * `datasetStore`, `catalog`, `themeStore`, `persistence`).
+ */
 @Injectable({ providedIn: 'root' })
 export class DttDashboardStore {
-  private readonly http = inject(HttpClient);
-  private readonly apiUrl = '/api/dashboards';
-
-  // Modular sub-stores
   readonly tree = inject(NodeTreeStore);
   readonly filterStore = inject(FilterStore);
   readonly datasetStore = inject(DatasetStore);
   readonly catalog = inject(DashboardCatalogStore);
+  readonly themeStore = inject(DttThemeStore);
+  readonly persistence = inject(DttPersistenceStore);
 
-  // UI state
+  // Workspace UI state
   readonly activeDashboardId = signal<string | null>(null);
   readonly activeDashboardTitle = signal<string>('Untitled Dashboard');
   readonly isDraftDashboard = signal(false);
@@ -45,19 +44,14 @@ export class DttDashboardStore {
   readonly isPresentMode = signal(false);
   readonly isFilterPanelOpen = signal(true);
   readonly isChartModalOpen = signal(false);
-  readonly theme = signal<'light' | 'dark'>(
-    (typeof localStorage !== 'undefined' && localStorage.getItem('angular21_superset_theme') === 'dark')
-      ? 'dark'
-      : 'light'
-  );
-  readonly colorPalette = signal<ColorPaletteId>(
-    (typeof localStorage !== 'undefined' &&
-      DTT_COLOR_PALETTES.some((p) => p.id === localStorage.getItem(PALETTE_STORAGE_KEY))
-      ? (localStorage.getItem(PALETTE_STORAGE_KEY) as ColorPaletteId)
-      : 'superset')
-  );
 
-  // Delegated Signals (zero breaking changes for components)
+  // Delegated Signals
+  readonly theme = this.themeStore.theme;
+  readonly colorPalette = this.themeStore.colorPalette;
+  readonly isSaving = this.persistence.isSaving;
+  readonly lastSavedAt = this.persistence.lastSavedAt;
+  readonly saveError = this.persistence.saveError;
+
   readonly sectionIds = this.tree.sectionIds;
   readonly activeSectionId = this.tree.activeSectionId;
   readonly selectedNodeId = this.tree.selectedNodeId;
@@ -66,13 +60,12 @@ export class DttDashboardStore {
   readonly activeRowIds = this.tree.activeRowIds;
   readonly canUndo = this.tree.canUndo;
   readonly canRedo = this.tree.canRedo;
-  readonly hasWidgets = computed(() => this.hasAnyWidget(this.tree.exportToJson()));
+  readonly hasWidgets = computed(() => hasAnyWidgetInNodes(this.tree.exportToJson()));
 
   readonly datasets = this.datasetStore.datasets;
   readonly filters = this.filterStore.filters;
   readonly activeFilterCount = this.filterStore.activeFilterCount;
   readonly crossFilter = this.filterStore.crossFilter;
-  readonly filteredRecords = this.filterStore.filteredRecords;
   readonly dashboardFilterChips = this.filterStore.dashboardFilterChips;
   readonly sectionFilterChips = this.filterStore.sectionFilterChips;
   readonly widgetFilterChips = this.filterStore.widgetFilterChips;
@@ -80,53 +73,17 @@ export class DttDashboardStore {
   readonly activeWidgetFiltersList = this.filterStore.activeWidgetFiltersList;
 
   private readonly _lastChange = signal<NodeChangeEvent | null>(null);
-  readonly lastChange = this._lastChange.asReadonly();
-
-  private readonly _isSaving = signal(false);
-  private readonly _lastSavedAt = signal<string | null>(null);
-  private readonly _saveError = signal<string | null>(null);
-  readonly isSaving = this._isSaving.asReadonly();
-  readonly lastSavedAt = this._lastSavedAt.asReadonly();
-  readonly saveError = this._saveError.asReadonly();
 
   constructor() {
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', this.theme());
-      this.applyPaletteCssVars(this.colorPalette());
-    }
-    toObservable(this._lastChange)
-      .pipe(
-        filter((e): e is NodeChangeEvent => e !== null),
-        debounceTime(800),
-        tap(() => {
-          this._isSaving.set(true);
-          this._saveError.set(null);
-        }),
-        switchMap(() => {
-          const payload = this.getFullWorkspacePayload();
-          const dashId = this.activeDashboardId();
-          if (dashId && !this.canPersistDashboard(dashId, payload)) {
-            this._isSaving.set(false);
-            return EMPTY;
-          }
-          if (dashId) {
-            this.catalog.saveDashboard(dashId, payload, this.activeDashboardTitle());
-            this.isDraftDashboard.set(false);
-          }
-          return this.http.put<void>(dashId ? `${this.apiUrl}/${dashId}` : this.apiUrl, payload).pipe(
-            tap(() => this._lastSavedAt.set(new Date().toLocaleTimeString())),
-            catchError((err: HttpErrorResponse) => {
-              this._saveError.set(err.error?.message || 'Auto-save failed.');
-              return EMPTY;
-            }),
-            finalize(() => this._isSaving.set(false))
-          );
-        })
-      )
-      .subscribe();
+    this.persistence.bindAutoSave(this._lastChange, () => ({
+      dashboardId: this.activeDashboardId(),
+      dashboardTitle: this.activeDashboardTitle(),
+      payload: this.getFullWorkspacePayload(),
+      onPersisted: () => this.isDraftDashboard.set(false),
+    }));
   }
 
-  // --- Save & Payload ---
+  // --- Save & Dashboard Lifecycle ---
 
   getFullWorkspacePayload(): SavedWorkspacePayload {
     return {
@@ -140,30 +97,12 @@ export class DttDashboardStore {
   }
 
   saveNow(): SavedWorkspacePayload {
-    const payload = this.getFullWorkspacePayload();
-    const dashId = this.activeDashboardId();
-    if (dashId && !this.canPersistDashboard(dashId, payload)) {
-      this._saveError.set('Add at least one chart or grid before saving.');
-      return payload;
-    }
-    if (dashId) {
-      this.catalog.saveDashboard(dashId, payload, this.activeDashboardTitle());
-      this.isDraftDashboard.set(false);
-    }
-    this._isSaving.set(true);
-    this._saveError.set(null);
-    this.http
-      .put<void>(dashId ? `${this.apiUrl}/${dashId}` : this.apiUrl, payload)
-      .pipe(
-        tap(() => this._lastSavedAt.set(new Date().toLocaleTimeString())),
-        catchError((err: HttpErrorResponse) => {
-          this._saveError.set(err.error?.message || 'Save failed.');
-          return EMPTY;
-        }),
-        finalize(() => this._isSaving.set(false))
-      )
-      .subscribe();
-    return payload;
+    return this.persistence.saveNow({
+      dashboardId: this.activeDashboardId(),
+      dashboardTitle: this.activeDashboardTitle(),
+      payload: this.getFullWorkspacePayload(),
+      onPersisted: () => this.isDraftDashboard.set(false),
+    });
   }
 
   startDraftDashboard(title?: string, explicitId?: string): string {
@@ -175,8 +114,7 @@ export class DttDashboardStore {
     this.isDraftDashboard.set(true);
     this.isEditMode.set(false);
     this.isPresentMode.set(false);
-    this._lastSavedAt.set(null);
-    this._saveError.set(null);
+    this.persistence.clearStatus();
     this.initFromSections([], { ...DEFAULT_FILTERS });
     return id;
   }
@@ -207,50 +145,18 @@ export class DttDashboardStore {
     return true;
   }
 
-  private canPersistDashboard(dashId: string, payload: SavedWorkspacePayload): boolean {
-    if (this.catalog.getById(dashId)) return true;
-    return this.hasAnyWidget(payload.sections);
+  // --- Theme & Modes ---
+
+  toggleTheme(): void {
+    this.themeStore.toggleTheme();
   }
 
-  private hasAnyWidget(nodes: LayoutNodeJson[]): boolean {
-    for (const n of nodes) {
-      if (n.type === 'chart' || n.type === 'grid') return true;
-      if (n.widgets?.length && this.hasAnyWidget(n.widgets)) return true;
-    }
-    return false;
-  }
-
-  toggleTheme() {
-    const next = this.theme() === 'light' ? 'dark' : 'light';
-    this.theme.set(next);
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', next);
-    }
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('angular21_superset_theme', next);
-    }
-  }
-
-  setColorPalette(paletteId: ColorPaletteId) {
-    this.colorPalette.set(paletteId);
-    this.applyPaletteCssVars(paletteId);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(PALETTE_STORAGE_KEY, paletteId);
-    }
+  setColorPalette(paletteId: ColorPaletteId): void {
+    this.themeStore.setColorPalette(paletteId);
     this._lastChange.set({ action: 'update', nodeId: 'palette', parentId: null });
   }
 
-  private applyPaletteCssVars(paletteId: ColorPaletteId) {
-    if (typeof document === 'undefined') return;
-    const colors = getPaletteColors(paletteId);
-    const root = document.documentElement.style;
-    root.setProperty('--chart-1', colors[0]);
-    root.setProperty('--chart-2', colors[1]);
-    root.setProperty('--chart-3', colors[2]);
-    root.setProperty('--chart-4', colors[3]);
-  }
-
-  toggleEditMode() {
+  toggleEditMode(): void {
     this.isEditMode.update((v) => !v);
     if (this.isEditMode()) {
       this.isPresentMode.set(false);
@@ -259,7 +165,7 @@ export class DttDashboardStore {
     }
   }
 
-  togglePresentMode() {
+  togglePresentMode(): void {
     const next = !this.isPresentMode();
     this.isPresentMode.set(next);
     if (next) {
@@ -270,83 +176,61 @@ export class DttDashboardStore {
     }
   }
 
-  selectNodeForEdit(id: string | null) {
+  selectNodeForEdit(id: string | null): void {
     this.tree.selectedNodeId.set(id);
   }
 
-  // --- Generic Property Add / Update / Delete ---
+  // --- Unified Property Mutation ---
 
-  setNodeName(id: string, name: string) {
-    if (this.tree.setNodeField(id, 'name', name)) {
-      this._lastChange.set({ action: 'update', nodeId: id, parentId: null });
-    }
-  }
-
-  setNodeValue(id: string, value: string) {
-    if (this.tree.setNodeField(id, 'value', value)) {
-      this._lastChange.set({ action: 'update', nodeId: id, parentId: null });
-    }
-  }
-
-  updateLayoutProp(id: string, key: string, value: unknown) {
+  updateLayoutProp(id: string, key: string, value: unknown): void {
     if (this.tree.setLayoutProp(id, key, value)) {
-      this._lastChange.set({ action: 'update', nodeId: id, parentId: null });
-    }
-  }
-
-  deleteLayoutProp(id: string, key: string) {
-    if (this.tree.deleteLayoutProp(id, key)) {
       this._lastChange.set({ action: 'update', nodeId: id, parentId: null });
     }
   }
 
   // --- Datasets & Filters ---
 
-  saveVirtualDataset(name: string, sql: string, rows: Record<string, string | number>[]) {
+  saveVirtualDataset(name: string, sql: string, rows: Record<string, string | number>[]): void {
     this.datasetStore.saveVirtualDataset(name, sql, rows);
   }
 
-  toggleCrossFilter(dimension: string, value: string) {
+  toggleCrossFilter(dimension: string, value: string): void {
     this.filterStore.toggleCrossFilter(dimension, value);
   }
 
-  updateFilter<K extends keyof DttFilterState>(key: K, value: DttFilterState[K]) {
+  updateFilter<K extends keyof DttFilterState>(key: K, value: DttFilterState[K]): void {
     this.filterStore.updateFilter(key, value);
     this._lastChange.set({ action: 'filter', nodeId: key, parentId: null });
   }
 
-  resetFilters() {
+  resetFilters(): void {
     this.filterStore.resetAll();
     this._lastChange.set({ action: 'filter', nodeId: 'reset', parentId: null });
   }
 
   addScopedFilterChip(
-    level: 'dashboard' | 'section' | 'widget',
+    level: DttFilterScopeLevel,
     key: keyof DttFilterState,
     value: string,
     targetId?: string
-  ) {
+  ): void {
     this.filterStore.addScopedChip(level, key, value, targetId);
     this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
   }
 
   updateScopedFilterChipValue(
-    level: 'dashboard' | 'section' | 'widget',
+    level: DttFilterScopeLevel,
     chipId: string,
     nextValue: string,
     targetId?: string
-  ) {
+  ): void {
     this.filterStore.updateScopedChipValue(level, chipId, nextValue, targetId);
     this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null });
   }
 
-  removeScopedFilterChip(level: 'dashboard' | 'section' | 'widget', chipId: string, targetId?: string) {
+  removeScopedFilterChip(level: DttFilterScopeLevel, chipId: string, targetId?: string): void {
     this.filterStore.removeScopedChip(level, chipId, targetId);
     this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null });
-  }
-
-  getRecordsForWidget(widgetId?: string) {
-    return this.filterStore.getRecordsForWidget(widgetId);
   }
 
   getDatasetRowsForWidget(datasetId?: string, widgetId?: string, metricOverride?: string) {
@@ -359,12 +243,8 @@ export class DttDashboardStore {
     sections: LayoutNodeJson[],
     filters?: DttFilterState,
     scoped?: Pick<SavedWorkspacePayload, 'colorPalette' | 'dashboardFilterChips' | 'sectionFilterChips' | 'widgetFilterChips'>
-  ) {
-    const list = sections;
-    if (scoped?.colorPalette && DTT_COLOR_PALETTES.some((p) => p.id === scoped.colorPalette)) {
-      this.colorPalette.set(scoped.colorPalette);
-      this.applyPaletteCssVars(scoped.colorPalette);
-    }
+  ): void {
+    this.themeStore.applyWorkspacePalette(scoped?.colorPalette);
     this.tree.resetHistory();
     this.filterStore.setAll(
       filters,
@@ -372,12 +252,14 @@ export class DttDashboardStore {
       scoped?.sectionFilterChips,
       scoped?.widgetFilterChips
     );
-    this.tree.restoreSnapshot(list);
+    this.tree.restoreSnapshot(sections);
     this._lastChange.set(null);
   }
 
-  resetToDefault() {
-    localStorage.removeItem(STORAGE_KEY);
+  resetToDefault(): void {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(DTT_STORAGE_KEYS.sections);
+    }
     this.initFromSections(structuredClone(DEFAULT_SECTIONS), { ...DEFAULT_FILTERS });
     const dashId = this.activeDashboardId();
     if (dashId) {
@@ -385,43 +267,42 @@ export class DttDashboardStore {
       this.isDraftDashboard.set(false);
     }
     this.isEditMode.set(false);
-    this._lastSavedAt.set(null);
-    this._saveError.set(null);
+    this.persistence.clearStatus();
   }
 
-  createSectionTab(title: string) {
+  createSectionTab(title: string): void {
     const secId = this.tree.createSection(title);
     this.activeModule.set('dashboards');
     this.isEditMode.set(true);
     this._lastChange.set({ action: 'section', nodeId: secId, parentId: null });
   }
 
-  addSectionFromTemplate(template: LayoutNodeJson) {
+  addSectionFromTemplate(template: LayoutNodeJson): void {
     const secId = this.tree.addSectionFromTemplate(template);
     this.activeModule.set('dashboards');
     this.isEditMode.set(true);
     this._lastChange.set({ action: 'section', nodeId: secId, parentId: null });
   }
 
-  renameSectionTab(sectionId: string, title: string) {
+  renameSectionTab(sectionId: string, title: string): void {
     const headerId = this.tree.renameSection(sectionId, title);
     if (headerId) {
       this._lastChange.set({ action: 'update', nodeId: headerId, parentId: sectionId });
     }
   }
 
-  switchSectionTab(sectionId: string) {
+  switchSectionTab(sectionId: string): void {
     this.tree.setActiveSection(sectionId);
     this.filterStore.crossFilter.set(null);
   }
 
-  deleteSectionTab(sectionId: string) {
+  deleteSectionTab(sectionId: string): void {
     if (this.tree.deleteSection(sectionId)) {
       this._lastChange.set({ action: 'delete', nodeId: sectionId, parentId: null });
     }
   }
 
-  reorderSectionTabs(orderedIds: string[]) {
+  reorderSectionTabs(orderedIds: string[]): void {
     if (this.tree.reorderSections(orderedIds)) {
       this._lastChange.set({ action: 'section', nodeId: 'reorder', parentId: null });
     }
@@ -443,11 +324,11 @@ export class DttDashboardStore {
       | { kind: 'canvas'; nodeId: string },
     targetRowId: string | null,
     targetIndex?: number
-  ) {
+  ): void {
     let colId: string;
     if (targetRowId === null) {
       const rowId = this.addNode(null, 'row', {}, targetIndex);
-      colId = this.addNode(rowId, 'column', { columnWidth: 6 });
+      colId = this.addNode(rowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
     } else {
       colId = this.addNode(targetRowId, 'column', { columnWidth: 4 }, targetIndex);
     }
@@ -459,56 +340,52 @@ export class DttDashboardStore {
     }
   }
 
-  addChartToDashboard(type: 'chart' | 'grid', layoutProps: LayoutProps) {
+  addChartToDashboard(type: 'chart' | 'grid', layoutProps: LayoutProps): void {
     const firstRowId = this.activeRowIds()[0];
     if (!firstRowId) {
       const rowId = this.addNode(null, 'row', {});
-      const colId = this.addNode(rowId, 'column', { columnWidth: 6 });
+      const colId = this.addNode(rowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
       this.addNode(colId, type, layoutProps);
       return;
     }
     const row = this.tree.getNodeSnapshot(firstRowId);
     const firstColId = row?.childIds[0];
     if (!firstColId) {
-      const colId = this.addNode(firstRowId, 'column', { columnWidth: 6 });
+      const colId = this.addNode(firstRowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
       this.addNode(colId, type, layoutProps);
       return;
     }
     this.addNode(firstColId, type, layoutProps);
   }
 
-  deleteNode(id: string) {
+  deleteNode(id: string): void {
     const parentId = this.tree.deleteNode(id);
     this._lastChange.set({ action: 'delete', nodeId: id, parentId });
   }
 
-  moveRowByOffset(rowId: string, delta: -1 | 1) {
+  moveRowByOffset(rowId: string, delta: -1 | 1): void {
     const secId = this.tree.moveRowByOffset(rowId, delta);
     if (secId) {
       this._lastChange.set({ action: 'move', nodeId: rowId, parentId: secId });
     }
   }
 
-  moveNode(nodeId: string, targetParentId: string | null, targetIndex?: number) {
+  moveNode(nodeId: string, targetParentId: string | null, targetIndex?: number): void {
     const target = this.tree.moveNode(nodeId, targetParentId, targetIndex);
     if (target !== null) {
       this._lastChange.set({ action: 'move', nodeId, parentId: target });
     }
   }
 
-  undo() {
+  undo(): void {
     if (this.tree.undo()) {
       this._lastChange.set({ action: 'restore', nodeId: 'root', parentId: null });
     }
   }
 
-  redo() {
+  redo(): void {
     if (this.tree.redo()) {
       this._lastChange.set({ action: 'restore', nodeId: 'root', parentId: null });
     }
-  }
-
-  exportToJson(): LayoutNodeJson[] {
-    return this.tree.exportToJson();
   }
 }

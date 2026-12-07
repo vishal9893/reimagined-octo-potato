@@ -1,8 +1,5 @@
-.header-widget { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); padding: 4px 0; }
-.md-widget { font-size: 0.86rem; color: var(--text-secondary); line-height: 1.45; background: var(--bg-subtle); padding: 8px; border-radius: 6px; }
 .kpi-box { padding: 6px 2px; }
 .kpi-value { font-size: 1.75rem; font-weight: 700; color: var(--text-primary); }
-.kpi-value.positive { color: var(--status-success-accent); }
 .kpi-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
 .chart-wrap { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .bar-row { display: grid; grid-template-columns: 78px 1fr 78px; align-items: center; gap: 8px; font-size: 0.8rem; padding: 3px 4px; border-radius: 4px; }

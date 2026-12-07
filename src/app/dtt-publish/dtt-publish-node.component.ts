@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { DttWidgetRendererComponent } from '../dtt-components/dtt-widget-renderer/dtt-widget-renderer.component';
 import { exportRowsToCsv } from '../dtt-core/dtt-utils/dtt-csv-export.util';
-import { LayoutNodeJson, NodeType } from '../dtt-store/dtt.model';
+import { LayoutNodeJson, NodeType, clampColumnSpan, toWidgetHeightPx } from '../dtt-store/dtt.model';
 import { PublishStore } from './dtt-publish.store';
 
 @Component({
@@ -22,13 +22,11 @@ export class PublishNodeComponent {
   }
 
   heightPx(widgetHeight?: number): number | null {
-    if (!widgetHeight) return null;
-    const val = Number(widgetHeight);
-    return val > 30 ? val : val * 40;
+    return widgetHeight ? toWidgetHeightPx(widgetHeight) : null;
   }
 
   colSpan(width?: number): number {
-    return Math.min(12, Math.max(1, Number(width ?? 6)));
+    return clampColumnSpan(width);
   }
 
   onCrossFilterToggle(evt: { dimension: string; value: string }) {

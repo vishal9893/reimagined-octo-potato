@@ -1,21 +1,18 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { DttDataset, SalesRecord } from './dtt.model';
-import { INITIAL_DATASETS, SAMPLE_SALES_DATA } from './dtt-sample-data';
+import { Injectable, signal } from '@angular/core';
+import { DttDataset } from './dtt.model';
+import { INITIAL_DATASETS } from './dtt-sample-data';
 
 @Injectable({ providedIn: 'root' })
 export class DatasetStore {
   private readonly _datasets = signal<DttDataset[]>(INITIAL_DATASETS);
-
   readonly datasets = this._datasets.asReadonly();
-  readonly rawRecords = signal<SalesRecord[]>(SAMPLE_SALES_DATA);
-  readonly recordCount = computed(() => this.rawRecords().length);
 
   getDatasetById(datasetId?: string): DttDataset {
     const list = this._datasets();
     return list.find((d) => d.id === datasetId) ?? list[0];
   }
 
-  saveVirtualDataset(name: string, sql: string, rows: Record<string, string | number>[]) {
+  saveVirtualDataset(name: string, sql: string, rows: Record<string, string | number>[]): void {
     const cols = rows.length
       ? Object.keys(rows[0]).map((k) => ({
           name: k,

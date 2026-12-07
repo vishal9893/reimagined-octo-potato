@@ -1,6 +1,44 @@
-import { DttDataRow, DttDataset, LayoutNodeJson, SalesRecord } from './dtt.model';
+import { DEFAULT_COLUMN_SPAN, DttDataRow, DttDataset, LayoutNodeJson } from './dtt.model';
 
-export const SAMPLE_SALES_DATA: SalesRecord[] = [
+export function createBlankSectionLayout(title: string): LayoutNodeJson {
+  const uid = () => crypto.randomUUID().slice(0, 8);
+  return {
+    type: 'section',
+    id: `section-${uid()}`,
+    name: 'section',
+    widgets: [
+      {
+        type: 'header',
+        id: `header-${uid()}`,
+        name: 'header',
+        value: title,
+      },
+      {
+        type: 'row',
+        id: `row-${uid()}`,
+        name: 'row',
+        widgets: [
+          {
+            type: 'column',
+            id: `column-${uid()}`,
+            name: 'column',
+            layoutProps: { columnWidth: DEFAULT_COLUMN_SPAN },
+            widgets: [],
+          },
+          {
+            type: 'column',
+            id: `column-${uid()}`,
+            name: 'column',
+            layoutProps: { columnWidth: DEFAULT_COLUMN_SPAN },
+            widgets: [],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+const SAMPLE_SALES_DATA: DttDataRow[] = [
   { id: 'S-101', month: 'Jan', daysAgo: 85, region: 'North', category: 'SaaS', channel: 'Enterprise', revenue: 42000, orders: 120, growthPct: 12 },
   { id: 'S-102', month: 'Feb', daysAgo: 70, region: 'South', category: 'Cloud', channel: 'Self-Serve', revenue: 38500, orders: 95, growthPct: 9 },
   { id: 'S-103', month: 'Mar', daysAgo: 55, region: 'East', category: 'Services', channel: 'Partner', revenue: 29400, orders: 64, growthPct: 6 },

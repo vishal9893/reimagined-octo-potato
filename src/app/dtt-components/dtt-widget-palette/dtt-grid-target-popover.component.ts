@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
-import { DttFilterState, LayoutProps } from '../../dtt-store/dtt.model';
+import { DttFilterState, LayoutProps, clampColumnSpan } from '../../dtt-store/dtt.model';
 
 export type PlacementTargetItem =
   | { kind: 'node'; nodeType: 'chart' | 'grid'; label: string; layoutProps: LayoutProps }
@@ -44,7 +44,7 @@ export class GridTargetPopoverComponent {
         return {
           id: colId,
           index: cIdx + 1,
-          span: Math.min(12, Math.max(1, Number(col?.layoutProps?.columnWidth ?? 6))),
+          span: clampColumnSpan(col?.layoutProps?.columnWidth),
           widgets,
         };
       });

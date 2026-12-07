@@ -8,8 +8,10 @@ export {
 } from '../dtt-core/dtt-registries/dtt-filter.registry';
 export {
   DTT_COLOR_PALETTES,
+  applyPaletteCssVars,
   getPaletteColors,
   hexToRgba,
+  isValidPaletteId,
   type DttColorPalette,
   type ColorPaletteId,
 } from '../dtt-core/dtt-registries/dtt-palette.registry';
@@ -19,52 +21,36 @@ export {
   type DttWidgetVariant,
   type WidgetVariantDefinition,
 } from '../dtt-core/dtt-registries/dtt-widget.registry';
+export {
+  DEFAULT_COLUMN_SPAN,
+  DTT_NODE_PROP_DEFINITIONS,
+  HEIGHT_UNIT_PX,
+  buildWidgetLayoutProps,
+  clampColumnSpan,
+  getEditableHeaderProps,
+  getNodePropDefinition,
+  resolveWidgetConfig,
+  shouldDeleteNodeProp,
+  toWidgetHeightPx,
+  type DttDimension,
+  type DttMetric,
+  type DttNodePropDefinition,
+  type DttNodePropEditorType,
+  type LayoutProps,
+  type ResolvedWidgetConfig,
+} from '../dtt-core/dtt-registries/dtt-node-props.registry';
+export {
+  type DttFilterScopeLevel,
+  type ScopedFilterChip,
+} from '../dtt-core/dtt-utils/dtt-scoped-filters.util';
 
 import type { DttDataRow, DttFilterState } from '../dtt-core/dtt-registries/dtt-filter.registry';
+import type { DttNodeType, LayoutProps } from '../dtt-core/dtt-registries/dtt-node-props.registry';
 import type { ColorPaletteId } from '../dtt-core/dtt-registries/dtt-palette.registry';
-import type { DttWidgetVariant } from '../dtt-core/dtt-registries/dtt-widget.registry';
+import type { ScopedFilterChip } from '../dtt-core/dtt-utils/dtt-scoped-filters.util';
 
 export type AppModuleView = 'dashboards' | 'charts' | 'sqllab' | 'datasets';
-
-export type NodeType = 'section' | 'header' | 'row' | 'column' | 'chart' | 'grid';
-
-export type DttMetric =
-  | 'revenue'
-  | 'orders'
-  | 'growth'
-  | 'spend'
-  | 'leads'
-  | 'conversions'
-  | 'roiPct'
-  | 'tickets'
-  | 'resolved'
-  | 'csatPct'
-  | string;
-
-export type DttDimension = 'region' | 'category' | 'month' | 'channel' | 'priority' | string;
-
-export type DttFilterScopeLevel = 'dashboard' | 'section' | 'widget';
-
-export interface ScopedFilterChip {
-  id: string;
-  key: keyof DttFilterState;
-  value: string;
-  label: string;
-}
-
-export interface LayoutProps {
-  columnWidth?: number;
-  widgetHeight?: number;
-  datasetId?: string;
-  variant?: DttWidgetVariant;
-  metric?: DttMetric;
-  secondaryMetric?: DttMetric;
-  dimension?: DttDimension;
-  columnDimension?: DttDimension;
-  colorPalette?: ColorPaletteId;
-  label?: string;
-  [key: string]: unknown;
-}
+export type NodeType = DttNodeType;
 
 export interface LayoutNodeJson {
   type: NodeType;
@@ -109,18 +95,6 @@ export interface SavedWorkspacePayload {
   dashboardFilterChips?: ScopedFilterChip[];
   sectionFilterChips?: Record<string, ScopedFilterChip[]>;
   widgetFilterChips?: Record<string, ScopedFilterChip[]>;
-}
-
-export interface SalesRecord {
-  id: string;
-  month: string;
-  daysAgo: number;
-  region: 'North' | 'South' | 'East' | 'West';
-  category: 'SaaS' | 'Cloud' | 'Services' | 'Hardware';
-  channel?: string;
-  revenue: number;
-  orders: number;
-  growthPct: number;
 }
 
 export interface DttDataset {

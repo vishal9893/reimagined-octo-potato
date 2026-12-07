@@ -12,7 +12,14 @@ import {
   formatMetricValue,
 } from '../../dtt-core/dtt-utils/dtt-widget-aggregators.util';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
-import { DttDataRow, getPaletteColors, hexToRgba } from '../../dtt-store/dtt.model';
+import {
+  DttDataRow,
+  LayoutProps,
+  NodeType,
+  getPaletteColors,
+  hexToRgba,
+  resolveWidgetConfig,
+} from '../../dtt-store/dtt.model';
 
 @Component({
   selector: 'dtt-widget-renderer',
@@ -25,20 +32,23 @@ export class DttWidgetRendererComponent {
   private readonly store = inject(DttDashboardStore);
 
   readonly widgetId = input<string | undefined>(undefined);
-  readonly datasetId = input<string | undefined>(undefined);
-  readonly variant = input<string>('kpi');
-  readonly metric = input<string>('revenue');
-  readonly secondaryMetric = input<string | undefined>(undefined);
-  readonly dimension = input<string>('region');
-  readonly columnDimension = input<string>('category');
+  readonly nodeType = input<NodeType | undefined>(undefined);
+  readonly layoutProps = input<LayoutProps | undefined>(undefined);
   readonly colorPalette = input<string | undefined>(undefined);
-  readonly text = input<string>('');
   readonly externalRows = input<DttDataRow[] | undefined>(undefined);
   readonly externalCrossFilter = input<{ dimension: string; value: string } | null | undefined>(undefined);
   readonly crossFilterToggle = output<{ dimension: string; value: string }>();
 
+  readonly config = computed(() =>
+    resolveWidgetConfig(
+      this.layoutProps(),
+      this.nodeType(),
+      this.colorPalette() || this.store.colorPalette()
+    )
+  );
+  readonly variant = computed(() => this.config().variant);
   readonly paletteColors = computed(() =>
-    getPaletteColors(this.colorPalette() || this.store.colorPalette())
+    getPaletteColors(this.colorPalette() || this.config().colorPalette)
   );
 
   readonly areaGradId = computed(() => `dttAreaGrad-${this.widgetId() ?? 'preview'}`);
@@ -52,11 +62,12 @@ export class DttWidgetRendererComponent {
   readonly sortDir = signal<'asc' | 'desc'>('desc');
   readonly visibleLimit = signal(25);
 
-  readonly dataset = computed(() => this.store.datasetStore.getDatasetById(this.datasetId()));
+  readonly dataset = computed(() => this.store.datasetStore.getDatasetById(this.config().datasetId));
 
   readonly resolvedMetric = computed(() => {
     const ds = this.dataset();
-    const raw = this.metric() === 'growth' ? 'growthPct' : this.metric();
+    const cfgMetric = this.config().metric;
+    const raw = cfgMetric === 'growth' ? 'growthPct' : cfgMetric;
     if (ds.columns.some((c) => c.name === raw)) return raw;
     return ds.primaryMetric ?? ds.columns.find((c) => c.type === 'number')?.name ?? 'revenue';
   });
@@ -64,7 +75,7 @@ export class DttWidgetRendererComponent {
   readonly resolvedSecondaryMetric = computed(() => {
     const ds = this.dataset();
     const primary = this.resolvedMetric();
-    const explicit = this.secondaryMetric();
+    const explicit = this.config().secondaryMetric;
     if (explicit && ds.columns.some((c) => c.name === explicit)) return explicit;
     const alt = ds.columns.find((c) => c.type === 'number' && c.name !== primary && c.name !== 'daysAgo');
     return alt?.name ?? primary;
@@ -72,7 +83,7 @@ export class DttWidgetRendererComponent {
 
   readonly resolvedDimension = computed(() => {
     const ds = this.dataset();
-    const raw = this.dimension();
+    const raw = this.config().dimension;
     if (ds.columns.some((c) => c.name === raw)) return raw;
     return ds.defaultDimension ?? ds.columns.find((c) => c.type === 'string' && c.name !== 'id')?.name ?? 'region';
   });
@@ -80,7 +91,7 @@ export class DttWidgetRendererComponent {
   readonly resolvedColumnDimension = computed(() => {
     const ds = this.dataset();
     const rowDim = this.resolvedDimension();
-    const raw = this.columnDimension();
+    const raw = this.config().columnDimension;
     if (raw !== rowDim && ds.columns.some((c) => c.name === raw)) return raw;
     const alt = ds.columns.find((c) => c.type === 'string' && c.name !== 'id' && c.name !== rowDim);
     return alt?.name ?? 'category';
@@ -89,7 +100,7 @@ export class DttWidgetRendererComponent {
   readonly records = computed(() => {
     const ext = this.externalRows();
     if (ext !== undefined) return ext;
-    return this.store.getDatasetRowsForWidget(this.datasetId(), this.widgetId(), this.resolvedMetric()).rows;
+    return this.store.getDatasetRowsForWidget(this.config().datasetId, this.widgetId(), this.resolvedMetric()).rows;
   });
 
   readonly tableColumns = computed(() =>
@@ -179,7 +190,6 @@ export class DttWidgetRendererComponent {
     const value = isAvg ? (list.length ? total / list.length : 0) : total;
     return {
       formatted: this.formatVal(value, met),
-      isPositive: isAvg && value > 0,
       subtitle: `${isAvg ? 'AVG' : 'SUM'}(${met}) Â· ${list.length} rows Â· ${this.dataset().label ?? this.dataset().name}`,
     };
   });

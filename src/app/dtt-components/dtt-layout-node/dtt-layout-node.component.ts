@@ -8,11 +8,18 @@ import {
   DttWidthResizeDirective,
 } from '../../dtt-dnd/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
-import { DTT_COLOR_PALETTES, DTT_WIDGET_VARIANTS, DragPayload, NodeType } from '../../dtt-store/dtt.model';
+import {
+  DEFAULT_COLUMN_SPAN,
+  DTT_COLOR_PALETTES,
+  DTT_WIDGET_VARIANTS,
+  DragPayload,
+  NodeType,
+  getEditableHeaderProps,
+  toWidgetHeightPx,
+} from '../../dtt-store/dtt.model';
 import { DttWidgetRendererComponent } from '../dtt-widget-renderer/dtt-widget-renderer.component';
 
 const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const HEIGHT_UNIT_PX = 40; // 6 units = 240px
 
 @Component({
   selector: 'dtt-layout-node',
@@ -126,9 +133,7 @@ export class LayoutNodeComponent {
   }
 
   toPx(widgetHeight?: number): number {
-    if (!widgetHeight) return 0;
-    const val = Number(widgetHeight);
-    return val > 30 ? val : val * HEIGHT_UNIT_PX;
+    return toWidgetHeightPx(widgetHeight);
   }
 
   onHeightPreview(evt: { active: boolean; heightPx: number }) {
@@ -141,7 +146,7 @@ export class LayoutNodeComponent {
   }
 
   activePreviewSpan(savedSpan?: number): number {
-    return this.previewSpan() ?? Number(savedSpan ?? 6);
+    return this.previewSpan() ?? Number(savedSpan ?? DEFAULT_COLUMN_SPAN);
   }
 
   activeHeightPx(widgetHeight?: number): number | null {
@@ -154,7 +159,7 @@ export class LayoutNodeComponent {
     if (this.isRowResizing() && this.resizingColId() === colId) {
       return this.previewColSpan();
     }
-    return Number(savedSpan ?? 6);
+    return Number(savedSpan ?? DEFAULT_COLUMN_SPAN);
   }
 
   onChildResizeState(evt: { active: boolean; colId: string; span: number }) {
@@ -163,24 +168,14 @@ export class LayoutNodeComponent {
     this.previewColSpan.set(evt.span);
   }
 
-  onLabelChange(id: string, event: Event) {
-    this.store.updateLayoutProp(id, 'label', (event.target as HTMLInputElement).value);
+  headerActionProps(nodeType: NodeType) {
+    return getEditableHeaderProps(nodeType).filter((d) => d.key !== 'label');
   }
 
-  onWidgetPaletteChange(id: string, event: Event) {
-    const val = (event.target as HTMLSelectElement).value;
-    if (!val) {
-      this.store.deleteLayoutProp(id, 'colorPalette');
-    } else {
-      this.store.updateLayoutProp(id, 'colorPalette', val);
-    }
-  }
-
-  onWidgetVariantChange(id: string, event: Event) {
-    const val = (event.target as HTMLSelectElement).value;
-    if (val) {
-      this.store.updateLayoutProp(id, 'variant', val);
-    }
+  onPropChange(id: string, key: string, event: Event, editorType = 'text') {
+    const raw = (event.target as HTMLInputElement | HTMLSelectElement).value;
+    const value = editorType === 'number' ? Number(raw) : raw;
+    this.store.updateLayoutProp(id, key, value);
   }
 
   datasetLabel(datasetId?: unknown): string {

@@ -1,15 +1,14 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { delay, of } from 'rxjs';
-
-const STORAGE_KEY = 'angular21_superset_sections_v1';
+import { DTT_API_ENDPOINTS, DTT_STORAGE_KEYS } from '../dtt-store/dtt-storage.config';
 
 export const mockLayoutInterceptor: HttpInterceptorFn = (req, next) => {
-  if (req.url.startsWith('/api/dashboards') && req.method === 'PUT') {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(req.body));
+  if (req.url.startsWith(DTT_API_ENDPOINTS.dashboards) && req.method === 'PUT') {
+    localStorage.setItem(DTT_STORAGE_KEYS.sections, JSON.stringify(req.body));
     return of(new HttpResponse({ status: 200, body: { ok: true } })).pipe(delay(200));
   }
-  if (req.url.startsWith('/api/dashboards') && req.method === 'GET') {
-    const raw = localStorage.getItem(STORAGE_KEY);
+  if (req.url.startsWith(DTT_API_ENDPOINTS.dashboards) && req.method === 'GET') {
+    const raw = localStorage.getItem(DTT_STORAGE_KEYS.sections);
     return of(new HttpResponse({ status: 200, body: raw ? JSON.parse(raw) : null })).pipe(delay(150));
   }
   return next(req);
