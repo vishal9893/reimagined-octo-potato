@@ -1,10 +1,16 @@
-import { Injectable, signal } from '@angular/core';
-import { DttDataset } from './dtt.model';
+import { Injectable, inject, signal } from '@angular/core';
+import { DTT_STUDIO_CONFIG } from 'dtt-studio/config';
 import { INITIAL_DATASETS } from './dtt-sample-data';
+import { DttDataset } from './dtt.model';
 
 @Injectable({ providedIn: 'root' })
 export class DatasetStore {
-  private readonly _datasets = signal<DttDataset[]>(INITIAL_DATASETS);
+  private readonly config = inject(DTT_STUDIO_CONFIG);
+  private readonly _datasets = signal<DttDataset[]>(
+    this.config.initialDatasets?.length
+      ? (this.config.initialDatasets as DttDataset[])
+      : INITIAL_DATASETS
+  );
   readonly datasets = this._datasets.asReadonly();
 
   getDatasetById(datasetId?: string): DttDataset {

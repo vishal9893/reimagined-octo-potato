@@ -2,8 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, EMPTY, filter, finalize, switchMap, tap } from 'rxjs';
+import { DTT_STUDIO_CONFIG, getDashboardsEndpoint } from 'dtt-studio/config';
 import { DashboardCatalogStore } from './dtt-catalog.store';
-import { DTT_API_ENDPOINTS } from './dtt-storage.config';
 import { LayoutNodeJson, NodeChangeEvent, SavedWorkspacePayload } from './dtt.model';
 
 export interface WorkspaceSaveContext {
@@ -25,6 +25,7 @@ export function hasAnyWidgetInNodes(nodes: LayoutNodeJson[]): boolean {
 export class DttPersistenceStore {
   private readonly http = inject(HttpClient);
   private readonly catalog = inject(DashboardCatalogStore);
+  private readonly config = inject(DTT_STUDIO_CONFIG);
 
   private readonly _isSaving = signal(false);
   private readonly _lastSavedAt = signal<string | null>(null);
@@ -85,7 +86,8 @@ export class DttPersistenceStore {
   }
 
   private putWorkspace(dashId: string | null, payload: SavedWorkspacePayload, fallbackError: string) {
-    const url = dashId ? `${DTT_API_ENDPOINTS.dashboards}/${dashId}` : DTT_API_ENDPOINTS.dashboards;
+    const base = getDashboardsEndpoint(this.config);
+    const url = dashId ? `${base}/${dashId}` : base;
     return this.http.put<void>(url, payload).pipe(
       tap(() => this._lastSavedAt.set(new Date().toLocaleTimeString())),
       catchError((err: HttpErrorResponse) => {

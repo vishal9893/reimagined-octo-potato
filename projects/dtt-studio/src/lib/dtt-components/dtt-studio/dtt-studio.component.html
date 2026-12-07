@@ -14,7 +14,7 @@
               <button class="hub-btn primary" (click)="createNewDashboard('blank', missingId)">
                 + Create #{{ missingId }}
               </button>
-              <a class="hub-btn" routerLink="/">View All Dashboards</a>
+              <a class="hub-btn" [routerLink]="store.routeTo()">View All Dashboards</a>
             </div>
           </div>
         }
@@ -60,8 +60,8 @@
                   <span>Updated {{ d.updatedAt }}</span>
                 </div>
                 <div class="dash-actions">
-                  <a class="hub-btn primary" [routerLink]="['/dashboard', d.id]">Open Studio</a>
-                  <a class="hub-btn" [routerLink]="['/publish', d.id]">Publish View</a>
+                  <a class="hub-btn primary" [routerLink]="store.routeTo('dashboard', d.id)">Open Studio</a>
+                  <a class="hub-btn" [routerLink]="store.routeTo('publish', d.id)">Publish View</a>
                   <button class="hub-btn danger" (click)="deleteSavedDashboard(d.id)">Delete</button>
                 </div>
               </article>
@@ -75,7 +75,9 @@
     <div class="studio-shell">
       @if (store.isEditMode()) {
         <div class="left-col">
-          <dtt-widget-palette />
+          @defer (when store.isEditMode()) {
+            <dtt-widget-palette />
+          }
         </div>
       }
 
@@ -258,18 +260,32 @@
   }
 
   @case ('charts') {
-    <dtt-chart-explore-view />
+    @defer (when store.activeModule() === 'charts') {
+      <dtt-chart-explore-view />
+    } @placeholder (minimum 40ms) {
+      <div class="empty-tab-canvas">Loading Chart Explore...</div>
+    }
   }
 
   @case ('sqllab') {
-    <dtt-sql-lab-view />
+    @defer (when store.activeModule() === 'sqllab') {
+      <dtt-sql-lab-view />
+    } @placeholder (minimum 40ms) {
+      <div class="empty-tab-canvas">Loading SQL Editor...</div>
+    }
   }
 
   @case ('datasets') {
-    <dtt-datasets-view />
+    @defer (when store.activeModule() === 'datasets') {
+      <dtt-datasets-view />
+    } @placeholder (minimum 40ms) {
+      <div class="empty-tab-canvas">Loading Datasets...</div>
+    }
   }
 }
 
 @if (store.isChartModalOpen()) {
-  <dtt-chart-builder-modal />
+  @defer (when store.isChartModalOpen()) {
+    <dtt-chart-builder-modal />
+  }
 }

@@ -1,8 +1,8 @@
 <header class="pub-header">
   <div class="pub-left">
-    <a class="back-link" routerLink="/">&larr; All / + New</a>
+    <a class="back-link" [routerLink]="studioStore.routeTo()">&larr; All / + New</a>
     @if (publishStore.activeDashboardId(); as dashId) {
-      <a class="back-link" [routerLink]="['/dashboard', dashId]">Edit in Studio</a>
+      <a class="back-link" [routerLink]="studioStore.routeTo('dashboard', dashId)">Edit in Studio</a>
       <span class="pub-brand">{{ publishStore.activeDashboardTitle() }}</span>
       <code class="pub-id-chip">#{{ dashId }}</code>
     } @else {
@@ -153,14 +153,14 @@
       @if (publishStore.missingId(); as missingId) {
         <div class="pub-empty">
           <p>Dashboard <code>#{{ missingId }}</code> was not found.</p>
-          <a class="btn primary" routerLink="/">+ Create New Dashboard</a>
+          <a class="btn primary" [routerLink]="studioStore.routeTo()">+ Create New Dashboard</a>
         </div>
       } @else {
         @for (row of publishStore.activeRows(); track row.id) {
           <dtt-publish-node [node]="row" />
         } @empty {
           <div class="pub-empty">
-            No rows found in this section JSON. Open <strong>&#123; &#125; JSON View / Paste</strong> to load valid dashboard JSON, or <a routerLink="/">create a new dashboard</a>.
+            No rows found in this section JSON. Open <strong>&#123; &#125; JSON View / Paste</strong> to load valid dashboard JSON, or <a [routerLink]="studioStore.routeTo()">create a new dashboard</a>.
           </div>
         }
       }

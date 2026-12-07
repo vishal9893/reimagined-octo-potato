@@ -4,8 +4,8 @@ import { DatasetStore } from './dtt-dataset.store';
 import { DEFAULT_FILTERS, FilterStore } from './dtt-filter.store';
 import { NodeTreeStore } from './dtt-node-tree.store';
 import { DttPersistenceStore, hasAnyWidgetInNodes } from './dtt-persistence.store';
+import { DTT_STUDIO_CONFIG, buildDttRoute, getDttStorageKey } from 'dtt-studio/config';
 import { DEFAULT_SECTIONS } from './dtt-sample-data';
-import { DTT_STORAGE_KEYS } from './dtt-storage.config';
 import { DttThemeStore } from './dtt-theme.store';
 import {
   AppModuleView,
@@ -26,6 +26,7 @@ import {
  */
 @Injectable({ providedIn: 'root' })
 export class DttDashboardStore {
+  private readonly config = inject(DTT_STUDIO_CONFIG);
   readonly tree = inject(NodeTreeStore);
   readonly filterStore = inject(FilterStore);
   readonly datasetStore = inject(DatasetStore);
@@ -81,6 +82,10 @@ export class DttDashboardStore {
       payload: this.getFullWorkspacePayload(),
       onPersisted: () => this.isDraftDashboard.set(false),
     }));
+  }
+
+  routeTo(...segments: string[]): string[] {
+    return buildDttRoute(this.config, ...segments);
   }
 
   // --- Save & Dashboard Lifecycle ---
@@ -258,9 +263,12 @@ export class DttDashboardStore {
 
   resetToDefault(): void {
     if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem(DTT_STORAGE_KEYS.sections);
+      localStorage.removeItem(getDttStorageKey(this.config, 'sections_v1'));
     }
-    this.initFromSections(structuredClone(DEFAULT_SECTIONS), { ...DEFAULT_FILTERS });
+    const defaultSections = this.config.initialSections?.length
+      ? (this.config.initialSections as LayoutNodeJson[])
+      : DEFAULT_SECTIONS;
+    this.initFromSections(structuredClone(defaultSections), { ...DEFAULT_FILTERS });
     const dashId = this.activeDashboardId();
     if (dashId) {
       this.catalog.saveDashboard(dashId, this.getFullWorkspacePayload(), this.activeDashboardTitle());

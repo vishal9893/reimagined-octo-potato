@@ -30,7 +30,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "750kB",
                   "maximumError": "1MB"
                 },
                 {
@@ -60,6 +60,26 @@
             }
           },
           "defaultConfiguration": "development"
+        }
+      }
+    },
+    "dtt-studio": {
+      "projectType": "library",
+      "root": "projects/dtt-studio",
+      "sourceRoot": "projects/dtt-studio/src",
+      "prefix": "dtt",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/dtt-studio/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/dtt-studio/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
         }
       }
     }

@@ -55,14 +55,14 @@ export class StudioComponent implements OnInit {
       const id = this.store.startDraftDashboard(this.newDashTitle(), explicitId);
       this.newDashTitle.set('');
       this.store.activeModule.set('dashboards');
-      this.router.navigate(['/dashboard', id]);
+      this.router.navigate(this.store.routeTo('dashboard', id));
       return;
     }
     const entry = this.store.catalog.createDashboard(this.newDashTitle(), 'sample', explicitId);
     this.newDashTitle.set('');
     this.store.activeModule.set('dashboards');
     this.store.isEditMode.set(false);
-    this.router.navigate(['/dashboard', entry.id]);
+    this.router.navigate(this.store.routeTo('dashboard', entry.id));
   }
 
   deleteSavedDashboard(id: string) {

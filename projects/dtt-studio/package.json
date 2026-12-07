@@ -1,0 +1,16 @@
+{
+  "name": "dtt-studio",
+  "version": "1.0.0",
+  "description": "Reusable Angular 21 Signals BI Studio, Dashboard Builder, Publish Viewer, and Multi-Dialect SQL Editor library.",
+  "peerDependencies": {
+    "@angular/cdk": "^21.0.0",
+    "@angular/common": "^21.0.0",
+    "@angular/core": "^21.0.0",
+    "@angular/router": "^21.0.0",
+    "rxjs": "~7.8.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}

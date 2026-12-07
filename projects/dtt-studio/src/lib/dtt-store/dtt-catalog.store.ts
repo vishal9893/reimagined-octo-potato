@@ -1,8 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { createDefaultFilters } from '../dtt-core/dtt-registries/dtt-filter.registry';
-import { LayoutNodeJson, SavedWorkspacePayload } from './dtt.model';
+import { DTT_STUDIO_CONFIG, getDttStorageKey } from 'dtt-studio/config';
+import { LayoutNodeJson, SavedWorkspacePayload, isValidPaletteId } from './dtt.model';
 import { DEFAULT_SECTIONS, createBlankSectionLayout } from './dtt-sample-data';
-import { DTT_STORAGE_KEYS } from './dtt-storage.config';
 
 export interface DashboardCatalogEntry {
   id: string;
@@ -13,6 +13,7 @@ export interface DashboardCatalogEntry {
 
 @Injectable({ providedIn: 'root' })
 export class DashboardCatalogStore {
+  private readonly config = inject(DTT_STUDIO_CONFIG);
   private readonly _entries = signal<DashboardCatalogEntry[]>(this.loadInitialCatalog());
   readonly entries = this._entries.asReadonly();
 
@@ -54,8 +55,12 @@ export class DashboardCatalogStore {
     const cleanTitle = title.trim() || `New Dashboard ${this._entries().length + 1}`;
     const id = explicitId?.trim() || `dash-${crypto.randomUUID().slice(0, 8)}`;
 
+    const defaultSections = this.config.initialSections?.length
+      ? (this.config.initialSections as LayoutNodeJson[])
+      : DEFAULT_SECTIONS;
+
     const sections: LayoutNodeJson[] =
-      mode === 'sample' ? structuredClone(DEFAULT_SECTIONS) : [createBlankSectionLayout(cleanTitle)];
+      mode === 'sample' ? structuredClone(defaultSections) : [createBlankSectionLayout(cleanTitle)];
 
     const payload: SavedWorkspacePayload = {
       sections,
@@ -86,6 +91,13 @@ export class DashboardCatalogStore {
   }
 
   private loadInitialCatalog(): DashboardCatalogEntry[] {
+    const defaultSections = this.config.initialSections?.length
+      ? (this.config.initialSections as LayoutNodeJson[])
+      : DEFAULT_SECTIONS;
+    const defaultPalette = isValidPaletteId(this.config.defaultPalette)
+      ? this.config.defaultPalette
+      : 'superset';
+
     if (typeof localStorage === 'undefined') {
       return [
         {
@@ -93,15 +105,18 @@ export class DashboardCatalogStore {
           title: 'Sales, Marketing & Support Overview',
           updatedAt: 'Default',
           payload: {
-            sections: structuredClone(DEFAULT_SECTIONS),
+            sections: structuredClone(defaultSections),
             filters: createDefaultFilters(),
-            colorPalette: 'superset',
+            colorPalette: defaultPalette,
           },
         },
       ];
     }
 
-    const rawCatalog = localStorage.getItem(DTT_STORAGE_KEYS.catalog);
+    const catalogKey = getDttStorageKey(this.config, 'dashboards_v1');
+    const sectionsKey = getDttStorageKey(this.config, 'sections_v1');
+
+    const rawCatalog = localStorage.getItem(catalogKey);
     if (rawCatalog) {
       try {
         const parsed = JSON.parse(rawCatalog) as DashboardCatalogEntry[];
@@ -111,11 +126,11 @@ export class DashboardCatalogStore {
       }
     }
 
-    const legacyRaw = localStorage.getItem(DTT_STORAGE_KEYS.sections);
+    const legacyRaw = localStorage.getItem(sectionsKey);
     let initialPayload: SavedWorkspacePayload = {
-      sections: structuredClone(DEFAULT_SECTIONS),
+      sections: structuredClone(defaultSections),
       filters: createDefaultFilters(),
-      colorPalette: 'superset',
+      colorPalette: defaultPalette,
     };
     if (legacyRaw) {
       try {
@@ -136,13 +151,16 @@ export class DashboardCatalogStore {
         payload: initialPayload,
       },
     ];
-    localStorage.setItem(DTT_STORAGE_KEYS.catalog, JSON.stringify(seed));
+    localStorage.setItem(catalogKey, JSON.stringify(seed));
     return seed;
   }
 
   private persist() {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(DTT_STORAGE_KEYS.catalog, JSON.stringify(this._entries()));
+      localStorage.setItem(
+        getDttStorageKey(this.config, 'dashboards_v1'),
+        JSON.stringify(this._entries())
+      );
     }
   }
 }

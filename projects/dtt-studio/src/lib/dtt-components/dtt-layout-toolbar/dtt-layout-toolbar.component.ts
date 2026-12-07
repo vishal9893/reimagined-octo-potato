@@ -34,6 +34,6 @@ export class LayoutToolbarComponent {
     const payload = this.store.saveNow();
     const dashId = this.store.activeDashboardId();
     this.publishStore.publishPayload(payload, dashId ?? undefined);
-    this.router.navigate(dashId ? ['/publish', dashId] : ['/publish']);
+    this.router.navigate(dashId ? this.store.routeTo('publish', dashId) : this.store.routeTo('publish'));
   }
 }

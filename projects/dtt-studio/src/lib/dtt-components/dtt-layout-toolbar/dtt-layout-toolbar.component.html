@@ -6,7 +6,7 @@
     </span>
 
     @if (store.activeDashboardId(); as dashId) {
-      <a class="dash-crumb" routerLink="/" title="Back to all dashboards / Create new">
+      <a class="dash-crumb" [routerLink]="store.routeTo()" title="Back to all dashboards / Create new">
         &larr; All
       </a>
       <span class="dash-pill" title="Current dashboard ID: {{ dashId }}">

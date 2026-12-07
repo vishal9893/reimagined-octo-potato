@@ -12,7 +12,12 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "module": "preserve",
+    "paths": {
+      "dtt-studio": ["./projects/dtt-studio/src/public-api.ts"],
+      "dtt-studio/config": ["./projects/dtt-studio/config/public-api.ts"],
+      "dtt-studio/routes": ["./projects/dtt-studio/routes/public-api.ts"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

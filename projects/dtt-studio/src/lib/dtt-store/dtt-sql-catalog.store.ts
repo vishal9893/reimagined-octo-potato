@@ -1,10 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { catchError, of } from 'rxjs';
+import { catchError, from, of, switchMap } from 'rxjs';
+import { DTT_STUDIO_CONFIG, getSqlMetadataEndpoint, loadDefaultSqlMetadata } from 'dtt-studio/config';
 import { DatasetStore } from './dtt-dataset.store';
 import { DttDataRow } from './dtt.model';
-import sqlMetadataJson from './dtt-sql-metadata.json';
-import { DTT_API_ENDPOINTS } from './dtt-storage.config';
 
 export interface DttSqlColumnMeta {
   name: string;
@@ -76,16 +75,23 @@ export interface DttSqlMetadataCatalog {
   dialectMeta?: Record<string, DttSqlDialectMeta>;
 }
 
+const EMPTY_CATALOG: DttSqlMetadataCatalog = {
+  databases: [],
+  sqlKeywords: [],
+  sqlFunctions: [],
+};
+
 @Injectable({ providedIn: 'root' })
 export class DttSqlCatalogStore {
   private readonly http = inject(HttpClient);
   private readonly datasetStore = inject(DatasetStore);
+  private readonly config = inject(DTT_STUDIO_CONFIG);
 
   private readonly _metadata = signal<DttSqlMetadataCatalog>(
-    sqlMetadataJson as DttSqlMetadataCatalog
+    (this.config.sqlMetadata as DttSqlMetadataCatalog | undefined) ?? EMPTY_CATALOG
   );
   private readonly _activeDatabaseId = signal<string>(
-    (sqlMetadataJson as DttSqlMetadataCatalog).databases[0]?.id ?? ''
+    (this.config.sqlMetadata as DttSqlMetadataCatalog | undefined)?.databases[0]?.id ?? ''
   );
   private readonly _isLoading = signal(false);
 
@@ -158,8 +164,14 @@ export class DttSqlCatalogStore {
   refreshFromBackend(): void {
     this._isLoading.set(true);
     this.http
-      .get<DttSqlMetadataCatalog>(DTT_API_ENDPOINTS.sqlMetadata)
-      .pipe(catchError(() => of(null)))
+      .get<DttSqlMetadataCatalog>(getSqlMetadataEndpoint(this.config))
+      .pipe(
+        catchError(() =>
+          from(loadDefaultSqlMetadata()).pipe(
+            switchMap((data) => of(data as DttSqlMetadataCatalog))
+          )
+        )
+      )
       .subscribe((res) => {
         if (res && Array.isArray(res.databases) && res.databases.length) {
           this._metadata.set(res);

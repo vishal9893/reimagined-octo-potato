@@ -7,11 +7,11 @@ import {
   resolveDatasetMetricKey,
   upsertScopedChipInList,
 } from '../dtt-core/dtt-utils/dtt-scoped-filters.util';
+import { DTT_STUDIO_CONFIG, getDttStorageKey } from 'dtt-studio/config';
 import { DashboardCatalogStore } from '../dtt-store/dtt-catalog.store';
 import { DatasetStore } from '../dtt-store/dtt-dataset.store';
 import { DEFAULT_FILTERS } from '../dtt-store/dtt-filter.store';
 import { DEFAULT_SECTIONS } from '../dtt-store/dtt-sample-data';
-import { DTT_STORAGE_KEYS } from '../dtt-store/dtt-storage.config';
 import {
   ColorPaletteId,
   DttDataRow,
@@ -27,6 +27,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class PublishStore {
+  private readonly config = inject(DTT_STUDIO_CONFIG);
   private readonly datasetStore = inject(DatasetStore);
   private readonly catalog = inject(DashboardCatalogStore);
 
@@ -87,8 +88,8 @@ export class PublishStore {
       return;
     }
 
-    const publishedRaw = localStorage.getItem(DTT_STORAGE_KEYS.published);
-    const studioRaw = localStorage.getItem(DTT_STORAGE_KEYS.sections);
+    const publishedRaw = localStorage.getItem(getDttStorageKey(this.config, 'published_v1'));
+    const studioRaw = localStorage.getItem(getDttStorageKey(this.config, 'sections_v1'));
     const source = publishedRaw || studioRaw;
     if (source) {
       this.applyJsonText(source, false);
@@ -135,7 +136,7 @@ export class PublishStore {
       return;
     }
     if (typeof localStorage === 'undefined') return;
-    const studioRaw = localStorage.getItem(DTT_STORAGE_KEYS.sections);
+    const studioRaw = localStorage.getItem(getDttStorageKey(this.config, 'sections_v1'));
     if (studioRaw) {
       this.applyJsonText(studioRaw, true);
     } else {
@@ -216,7 +217,7 @@ export class PublishStore {
     this.rawJsonText.set(formatted);
 
     if (persist && typeof localStorage !== 'undefined') {
-      localStorage.setItem(DTT_STORAGE_KEYS.published, formatted);
+      localStorage.setItem(getDttStorageKey(this.config, 'published_v1'), formatted);
       this.publishedAt.set(new Date().toLocaleTimeString());
     }
   }
