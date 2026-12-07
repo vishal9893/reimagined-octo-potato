@@ -97,7 +97,7 @@
             <div class="fs-left">
               <span class="fs-title">{{ store.activeDashboardTitle() }}</span>
               @if (store.activeDashboardId(); as fsDashId) {
-                <code class="fs-id">#{{ fsDashId }}</code>
+                <code class="id-chip">#{{ fsDashId }}</code>
               }
               @if (store.lastRefreshedAt(); as rts) {
                 <span class="fs-time">Data {{ rts }}</span>
