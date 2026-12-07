@@ -81,6 +81,7 @@ export class DttDashboardStore {
   readonly datasets = this.datasetStore.datasets;
   readonly isRefreshingData = this.datasetStore.isRefreshing;
   readonly lastRefreshedAt = this.datasetStore.lastRefreshedAt;
+  readonly refreshError = this.datasetStore.refreshError;
   readonly filters = this.filterStore.filters;
   readonly activeFilterCount = this.filterStore.activeFilterCount;
   readonly crossFilter = this.filterStore.crossFilter;
@@ -270,6 +271,10 @@ export class DttDashboardStore {
 
   getWidgetRefreshedAt(widgetId: string): string | null {
     return this.datasetStore.widgetRefreshedAt()[widgetId] ?? null;
+  }
+
+  clearRefreshError(): void {
+    this.datasetStore.clearRefreshError();
   }
 
   saveVirtualDataset(name: string, sql: string, rows: Record<string, string | number>[]): void {

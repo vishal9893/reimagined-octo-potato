@@ -77,6 +77,16 @@ export class DashboardTabsComponent {
     this.isAdding.set(false);
   }
 
+  confirmDeleteTab(id: string, title: string) {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Delete section tab "${title}"? (You can restore with Ctrl+Z / Undo)`)
+    ) {
+      return;
+    }
+    this.store.deleteSectionTab(id);
+  }
+
   openArrangeModal() {
     this.draftTabs.set(this.store.tabs().map((t) => ({ ...t })));
     this.showArrangeModal.set(true);

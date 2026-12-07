@@ -29,7 +29,7 @@
     </select>
 
     <button class="btn" (click)="studioStore.toggleTheme()">
-      {{ studioStore.theme() === 'dark' ? 'â˜€ Light' : 'â˜¾ Dark' }}
+      @if (studioStore.theme() === 'dark') { &#9728; Light } @else { &#9790; Dark }
     </button>
 
     <button class="btn" (click)="showFilters.set(!showFilters())">
@@ -129,6 +129,13 @@
       </section>
     }
 
+    @if (publishStore.refreshError(); as rErr) {
+      <div class="pub-error-banner">
+        <span>{{ rErr }}</span>
+        <button (click)="publishStore.clearRefreshError()">Dismiss &times;</button>
+      </div>
+    }
+
     @if (publishStore.crossFilter(); as cf) {
       <div class="pub-cross-banner">
         <span>Cross-filter: <strong>{{ cf.dimension }} = {{ cf.value }}</strong></span>
@@ -140,7 +147,7 @@
       <div class="pub-scoped-chips">
         @for (c of publishStore.dashboardFilterChips(); track c.id) {
           <div class="chip dash">
-            <span>Dashboard Â· {{ c.key }}:</span>
+            <span>Dashboard &middot; {{ c.key }}:</span>
             <input
               class="chip-input"
               [value]="c.value"
@@ -157,7 +164,7 @@
         }
         @for (c of publishStore.activeSectionChips(); track c.id) {
           <div class="chip sec">
-            <span>Section Â· {{ c.key }}:</span>
+            <span>Section &middot; {{ c.key }}:</span>
             <input
               class="chip-input"
               [value]="c.value"
@@ -224,40 +231,23 @@
 </div>
 
 @if (publishStore.focusedWidgetNode(); as fn) {
-  <div class="focus-backdrop" (click)="publishStore.closeWidgetFocus()">
-    <div class="focus-modal" (click)="$event.stopPropagation()">
-      <header class="focus-head">
-        <div>
-          <h3>{{ fn.layoutProps?.label ?? fn.id }}</h3>
-          <span class="focus-sub">Full-Screen Published View</span>
-        </div>
-        <div class="focus-actions">
-          <button
-            class="btn"
-            [disabled]="publishStore.isWidgetRefreshing(fn.id)"
-            (click)="publishStore.refreshWidgetData(fn.id, fn.layoutProps?.datasetId)"
-          >
-            &#x21bb; {{ publishStore.isWidgetRefreshing(fn.id) ? 'Refreshing...' : 'Refresh' }}
-          </button>
-          <button class="btn" (click)="exportFocusedPng($event, fn)">PNG</button>
-          <button class="btn" (click)="exportFocusedCsv(fn)">&#8595; CSV</button>
-          <button class="btn" (click)="publishStore.closeWidgetFocus()">&times;</button>
-        </div>
-      </header>
-      <div class="focus-body">
-        <dtt-widget-renderer
-          [widgetId]="fn.id"
-          [nodeType]="fn.type"
-          [layoutProps]="fn.layoutProps"
-          [colorPalette]="fn.layoutProps?.colorPalette ?? publishStore.colorPalette()"
-          [externalRows]="publishStore.getRowsForWidget(fn).rows"
-          [externalCrossFilter]="publishStore.crossFilter()"
-          [externalDrillSteps]="publishStore.getWidgetDrillSteps(fn.id)"
-          (crossFilterToggle)="publishStore.toggleCrossFilter($event.dimension, $event.value)"
-          (drillPush)="publishStore.pushWidgetDrill(fn.id, $event.dimension, $event.value)"
-          (drillPop)="publishStore.popWidgetDrillTo(fn.id, $event)"
-        />
-      </div>
-    </div>
-  </div>
+  @defer (when !!publishStore.focusedWidgetNode()) {
+    <dtt-widget-focus-modal
+      [widgetId]="fn.id"
+      [nodeType]="fn.type"
+      [layoutProps]="fn.layoutProps ?? {}"
+      subtitleText="Full-Screen Published View"
+      [isRefreshing]="publishStore.isWidgetRefreshing(fn.id)"
+      [colorPalette]="fn.layoutProps?.colorPalette ?? publishStore.colorPalette()"
+      [externalRows]="publishStore.getRowsForWidget(fn).rows"
+      [externalCrossFilter]="publishStore.crossFilter()"
+      [externalDrillSteps]="publishStore.getWidgetDrillSteps(fn.id)"
+      (closed)="publishStore.closeWidgetFocus()"
+      (refreshClicked)="publishStore.refreshWidgetData(fn.id, fn.layoutProps?.datasetId)"
+      (csvExportClicked)="exportFocusedCsv(fn)"
+      (crossFilterToggle)="publishStore.toggleCrossFilter($event.dimension, $event.value)"
+      (drillPush)="publishStore.pushWidgetDrill(fn.id, $event.dimension, $event.value)"
+      (drillPop)="publishStore.popWidgetDrillTo(fn.id, $event)"
+    />
+  }
 }

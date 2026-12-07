@@ -388,40 +388,29 @@ dtt-datasets-view {
   font-weight: 700;
   cursor: pointer;
 }
-.focus-backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--bg-backdrop);
+.refresh-error-banner {
   display: flex;
   align-items: center;
-  justify-content: center;
-  z-index: 1200;
-  padding: 20px;
-}
-.focus-modal {
-  width: min(1040px, 95vw);
-  max-height: 90vh;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: var(--shadow-modal);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.focus-head {
-  display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-color);
+  gap: 8px;
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  color: var(--status-danger-text);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
-.focus-head h3 { margin: 0; font-size: 1rem; }
-.focus-sub { font-size: 0.72rem; color: var(--text-muted); }
-.focus-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.focus-body { padding: 18px; overflow-y: auto; flex: 1; }
+.refresh-error-banner button {
+  border: 1px solid var(--status-danger-border);
+  background: var(--bg-surface);
+  color: inherit;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
 @media print {
   dtt-layout-toolbar, dtt-widget-palette, dtt-native-filter-panel, dtt-property-inspector, .left-col, .right-col, .json-panel, .studio-guide, .canvas-drop-footer {
     display: none !important;

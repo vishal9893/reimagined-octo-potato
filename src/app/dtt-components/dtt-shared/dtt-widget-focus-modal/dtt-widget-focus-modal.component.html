@@ -1,0 +1,37 @@
+<div class="focus-backdrop" (click)="closed.emit()">
+  <div class="focus-modal" (click)="$event.stopPropagation()">
+    <header class="focus-head">
+      <div>
+        <h3>{{ layoutProps().label ?? widgetId() }}</h3>
+        <span class="focus-sub">{{ subtitleText() }}</span>
+      </div>
+      <div class="focus-actions">
+        <button
+          class="focus-btn"
+          [disabled]="isRefreshing()"
+          (click)="refreshClicked.emit()"
+        >
+          &#x21bb; {{ isRefreshing() ? 'Refreshing...' : 'Refresh' }}
+        </button>
+        <button class="focus-btn" (click)="onExportPng()">PNG</button>
+        <button class="focus-btn" (click)="csvExportClicked.emit()">&#8595; CSV</button>
+        <button class="focus-btn danger" title="Close (Esc)" (click)="closed.emit()">&times;</button>
+      </div>
+    </header>
+
+    <div #focusBody class="focus-body">
+      <dtt-widget-renderer
+        [widgetId]="widgetId()"
+        [nodeType]="nodeType()"
+        [layoutProps]="layoutProps()"
+        [colorPalette]="colorPalette()"
+        [externalRows]="externalRows()"
+        [externalCrossFilter]="externalCrossFilter()"
+        [externalDrillSteps]="externalDrillSteps()"
+        (crossFilterToggle)="crossFilterToggle.emit($event)"
+        (drillPush)="drillPush.emit($event)"
+        (drillPop)="drillPop.emit($event)"
+      />
+    </div>
+  </div>
+</div>

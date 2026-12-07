@@ -24,6 +24,7 @@ export class DatasetStore {
   private readonly _refreshingWidgetIds = signal<Set<string>>(new Set());
   private readonly _lastRefreshedAt = signal<string | null>(null);
   private readonly _widgetRefreshedAt = signal<Record<string, string>>({});
+  private readonly _refreshError = signal<string | null>(null);
 
   readonly datasets = this._datasets.asReadonly();
   readonly widgetRowsMap = this._widgetRowsMap.asReadonly();
@@ -31,6 +32,11 @@ export class DatasetStore {
   readonly refreshingWidgetIds = this._refreshingWidgetIds.asReadonly();
   readonly lastRefreshedAt = this._lastRefreshedAt.asReadonly();
   readonly widgetRefreshedAt = this._widgetRefreshedAt.asReadonly();
+  readonly refreshError = this._refreshError.asReadonly();
+
+  clearRefreshError(): void {
+    this._refreshError.set(null);
+  }
 
   getDatasetById(datasetId?: string): DttDataset {
     const list = this._datasets();
@@ -68,6 +74,7 @@ export class DatasetStore {
   refreshAllDatasets(widgets: WidgetDataRef[] = []): void {
     if (this._isRefreshing()) return;
     this._isRefreshing.set(true);
+    this._refreshError.set(null);
 
     const physicalWidgets = widgets.filter(
       (w) => this.getDatasetById(w.datasetId).kind !== 'virtual'
@@ -88,6 +95,10 @@ export class DatasetStore {
     forkJoin({ datasets: dsReq$, batch: batchReq$ })
       .pipe(finalize(() => this._isRefreshing.set(false)))
       .subscribe(({ datasets, batch }) => {
+        if (datasets === null || (physicalWidgets.length > 0 && batch === null)) {
+          this._refreshError.set('Failed to refresh dashboard data from server.');
+          return;
+        }
         const now = new Date().toLocaleTimeString();
         if (datasets?.length) {
           this.mergePhysicalDatasets(datasets);
@@ -114,6 +125,7 @@ export class DatasetStore {
     const resolvedDs = this.getDatasetById(datasetId);
     if (!resolvedDs) return;
 
+    this._refreshError.set(null);
     this._refreshingWidgetIds.update((set) => {
       const next = new Set(set);
       next.add(widgetId);
@@ -158,13 +170,15 @@ export class DatasetStore {
         })
       )
       .subscribe((res) => {
-        if (res?.rows) {
-          this._widgetRowsMap.update((map) => ({ ...map, [widgetId]: res.rows }));
-          this._widgetRefreshedAt.update((m) => ({
-            ...m,
-            [widgetId]: new Date().toLocaleTimeString(),
-          }));
+        if (!res?.rows) {
+          this._refreshError.set(`Failed to refresh widget #${widgetId}.`);
+          return;
         }
+        this._widgetRowsMap.update((map) => ({ ...map, [widgetId]: res.rows }));
+        this._widgetRefreshedAt.update((m) => ({
+          ...m,
+          [widgetId]: new Date().toLocaleTimeString(),
+        }));
       });
   }
 

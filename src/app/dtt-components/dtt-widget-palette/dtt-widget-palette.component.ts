@@ -151,18 +151,18 @@ const SECTION_TEMPLATES: PaletteBlock[] = [
 
 const CHART_ITEMS: PaletteBlock[] = [
   { id: 'kpi', type: 'chart', icon: '123', label: 'Big Number KPI', desc: 'Single metric summary (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Total Revenue', variant: 'kpi' as DttWidgetVariant, metric: 'revenue' } },
-  { id: 'bar', type: 'chart', icon: 'â–¬', label: 'Bar Chart', desc: 'Compare by dimension (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Revenue by Region', variant: 'bar-chart' as DttWidgetVariant, dimension: 'region', metric: 'revenue' } },
-  { id: 'stacked', type: 'chart', icon: 'â–Š', label: 'Grouped Column Chart', desc: 'Compare 2 metrics (Support)', layoutProps: { columnWidth: 6, datasetId: 'ds-support', label: 'Tickets vs Resolved', variant: 'stacked-bar' as DttWidgetVariant, dimension: 'priority', metric: 'tickets', secondaryMetric: 'resolved' } },
-  { id: 'line', type: 'chart', icon: 'â•±', label: 'Time-Series Line', desc: 'Monthly trend line (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Revenue Trend', variant: 'line-chart' as DttWidgetVariant, dimension: 'month', metric: 'revenue' } },
-  { id: 'area', type: 'chart', icon: 'â—¢', label: 'Area Trend Chart', desc: 'Filled trend curve (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Monthly Revenue Area', variant: 'area-chart' as DttWidgetVariant, dimension: 'month', metric: 'revenue' } },
-  { id: 'donut', type: 'chart', icon: 'â—”', label: 'Donut Ring Chart', desc: 'Share breakdown (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Spend by Channel', variant: 'donut-chart' as DttWidgetVariant, dimension: 'channel', metric: 'spend' } },
-  { id: 'scatter', type: 'chart', icon: 'â™', label: 'Scatter / XY Plot', desc: 'Correlation plot (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Spend vs Leads', variant: 'scatter-chart' as DttWidgetVariant, dimension: 'channel', metric: 'leads', secondaryMetric: 'spend' } },
-  { id: 'funnel', type: 'chart', icon: 'â–¼', label: 'Conversion Funnel', desc: 'Ranked funnel (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Leads Funnel', variant: 'funnel-chart' as DttWidgetVariant, dimension: 'channel', metric: 'leads' } },
-  { id: 'heatmap', type: 'chart', icon: 'â–¦', label: 'Matrix Heatmap', desc: '2D intensity grid (Support)', layoutProps: { columnWidth: 6, datasetId: 'ds-support', label: 'Support Heatmap', variant: 'heatmap' as DttWidgetVariant, dimension: 'region', columnDimension: 'category', metric: 'tickets' } },
-  { id: 'grid-sales', type: 'grid', icon: 'âŠž', label: 'Sales Data Grid', desc: 'Sortable/filterable table (Sales)', layoutProps: { widgetHeight: 7, datasetId: 'ds-sales', label: 'Sales Grid', variant: 'data-table' as DttWidgetVariant } },
-  { id: 'grid-mkt', type: 'grid', icon: 'âŠž', label: 'Marketing Campaigns Grid', desc: 'Campaign spend & ROI (Marketing)', layoutProps: { widgetHeight: 7, datasetId: 'ds-marketing', label: 'Campaigns Grid', variant: 'data-table' as DttWidgetVariant } },
-  { id: 'pivot-grid', type: 'grid', icon: 'â—«', label: 'Pivot Matrix Grid', desc: 'Cross-tab totals (Sales)', layoutProps: { widgetHeight: 7, datasetId: 'ds-sales', label: 'Region Ã— Category Pivot', variant: 'pivot-grid' as DttWidgetVariant, dimension: 'region', columnDimension: 'category', metric: 'revenue' } },
-  { id: 'kpi-grid', type: 'grid', icon: 'â–¤', label: 'SLA Scorecard Grid', desc: 'Progress & CSAT grid (Support)', layoutProps: { widgetHeight: 7, datasetId: 'ds-support', label: 'SLA Scorecard Grid', variant: 'kpi-grid' as DttWidgetVariant, dimension: 'priority', metric: 'tickets', secondaryMetric: 'csatPct' } },
+  { id: 'bar', type: 'chart', icon: '\u25AC', label: 'Bar Chart', desc: 'Compare by dimension (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Revenue by Region', variant: 'bar-chart' as DttWidgetVariant, dimension: 'region', metric: 'revenue' } },
+  { id: 'stacked', type: 'chart', icon: '\u258A', label: 'Grouped Column Chart', desc: 'Compare 2 metrics (Support)', layoutProps: { columnWidth: 6, datasetId: 'ds-support', label: 'Tickets vs Resolved', variant: 'stacked-bar' as DttWidgetVariant, dimension: 'priority', metric: 'tickets', secondaryMetric: 'resolved' } },
+  { id: 'line', type: 'chart', icon: '\u2571', label: 'Time-Series Line', desc: 'Monthly trend line (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Revenue Trend', variant: 'line-chart' as DttWidgetVariant, dimension: 'month', metric: 'revenue' } },
+  { id: 'area', type: 'chart', icon: '\u25E2', label: 'Area Trend Chart', desc: 'Filled trend curve (Sales)', layoutProps: { columnWidth: 6, datasetId: 'ds-sales', label: 'Monthly Revenue Area', variant: 'area-chart' as DttWidgetVariant, dimension: 'month', metric: 'revenue' } },
+  { id: 'donut', type: 'chart', icon: '\u25D4', label: 'Donut Ring Chart', desc: 'Share breakdown (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Spend by Channel', variant: 'donut-chart' as DttWidgetVariant, dimension: 'channel', metric: 'spend' } },
+  { id: 'scatter', type: 'chart', icon: '\u2059', label: 'Scatter / XY Plot', desc: 'Correlation plot (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Spend vs Leads', variant: 'scatter-chart' as DttWidgetVariant, dimension: 'channel', metric: 'leads', secondaryMetric: 'spend' } },
+  { id: 'funnel', type: 'chart', icon: '\u25BC', label: 'Conversion Funnel', desc: 'Ranked funnel (Marketing)', layoutProps: { columnWidth: 6, datasetId: 'ds-marketing', label: 'Leads Funnel', variant: 'funnel-chart' as DttWidgetVariant, dimension: 'channel', metric: 'leads' } },
+  { id: 'heatmap', type: 'chart', icon: '\u25A6', label: 'Matrix Heatmap', desc: '2D intensity grid (Support)', layoutProps: { columnWidth: 6, datasetId: 'ds-support', label: 'Support Heatmap', variant: 'heatmap' as DttWidgetVariant, dimension: 'region', columnDimension: 'category', metric: 'tickets' } },
+  { id: 'grid-sales', type: 'grid', icon: '\u229E', label: 'Sales Data Grid', desc: 'Sortable/filterable table (Sales)', layoutProps: { widgetHeight: 7, datasetId: 'ds-sales', label: 'Sales Grid', variant: 'data-table' as DttWidgetVariant } },
+  { id: 'grid-mkt', type: 'grid', icon: '\u229E', label: 'Marketing Campaigns Grid', desc: 'Campaign spend & ROI (Marketing)', layoutProps: { widgetHeight: 7, datasetId: 'ds-marketing', label: 'Campaigns Grid', variant: 'data-table' as DttWidgetVariant } },
+  { id: 'pivot-grid', type: 'grid', icon: '\u25EB', label: 'Pivot Matrix Grid', desc: 'Cross-tab totals (Sales)', layoutProps: { widgetHeight: 7, datasetId: 'ds-sales', label: 'Region \u00D7 Category Pivot', variant: 'pivot-grid' as DttWidgetVariant, dimension: 'region', columnDimension: 'category', metric: 'revenue' } },
+  { id: 'kpi-grid', type: 'grid', icon: '\u25A4', label: 'SLA Scorecard Grid', desc: 'Progress & CSAT grid (Support)', layoutProps: { widgetHeight: 7, datasetId: 'ds-support', label: 'SLA Scorecard Grid', variant: 'kpi-grid' as DttWidgetVariant, dimension: 'priority', metric: 'tickets', secondaryMetric: 'csatPct' } },
 ];
 
 const LAYOUT_ITEMS: PaletteBlock[] = [
@@ -327,8 +327,14 @@ export class WidgetPaletteComponent {
     this.store.addSectionFromTemplate(item.template);
   }
 
-  deleteSavedSection(id: string, event: Event) {
+  deleteSavedSection(id: string, name: string, event: Event) {
     event.stopPropagation();
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Remove saved section "${name}" from Sections Library?`)
+    ) {
+      return;
+    }
     this.store.sectionLibrary.deleteSavedSection(id);
   }
 

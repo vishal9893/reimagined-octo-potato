@@ -53,7 +53,7 @@
       <button
         class="tab-close"
         title="Delete tab"
-        (click)="store.deleteSectionTab(tab.id)"
+        (click)="confirmDeleteTab(tab.id, tab.title)"
       >
         &times;
       </button>

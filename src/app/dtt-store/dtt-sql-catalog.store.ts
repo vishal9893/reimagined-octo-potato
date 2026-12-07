@@ -1,10 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { catchError, of } from 'rxjs';
+import { catchError, from, of, switchMap } from 'rxjs';
 import { DatasetStore } from './dtt-dataset.store';
-import { DttDataRow } from './dtt.model';
-import sqlMetadataJson from './dtt-sql-metadata.json';
 import { DTT_API_ENDPOINTS } from './dtt-storage.config';
+import { DttDataRow } from './dtt.model';
 
 export interface DttSqlColumnMeta {
   name: string;
@@ -76,17 +75,19 @@ export interface DttSqlMetadataCatalog {
   dialectMeta?: Record<string, DttSqlDialectMeta>;
 }
 
+const EMPTY_CATALOG: DttSqlMetadataCatalog = {
+  databases: [],
+  sqlKeywords: [],
+  sqlFunctions: [],
+};
+
 @Injectable({ providedIn: 'root' })
 export class DttSqlCatalogStore {
   private readonly http = inject(HttpClient);
   private readonly datasetStore = inject(DatasetStore);
 
-  private readonly _metadata = signal<DttSqlMetadataCatalog>(
-    sqlMetadataJson as DttSqlMetadataCatalog
-  );
-  private readonly _activeDatabaseId = signal<string>(
-    (sqlMetadataJson as DttSqlMetadataCatalog).databases[0]?.id ?? ''
-  );
+  private readonly _metadata = signal<DttSqlMetadataCatalog>(EMPTY_CATALOG);
+  private readonly _activeDatabaseId = signal<string>('');
   private readonly _isLoading = signal(false);
 
   readonly isLoading = this._isLoading.asReadonly();
@@ -159,7 +160,13 @@ export class DttSqlCatalogStore {
     this._isLoading.set(true);
     this.http
       .get<DttSqlMetadataCatalog>(DTT_API_ENDPOINTS.sqlMetadata)
-      .pipe(catchError(() => of(null)))
+      .pipe(
+        catchError(() =>
+          from(import('./dtt-sql-metadata.json')).pipe(
+            switchMap((mod) => of((mod.default ?? mod) as DttSqlMetadataCatalog))
+          )
+        )
+      )
       .subscribe((res) => {
         if (res && Array.isArray(res.databases) && res.databases.length) {
           this._metadata.set(res);

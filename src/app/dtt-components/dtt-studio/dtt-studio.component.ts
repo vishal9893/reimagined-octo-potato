@@ -3,7 +3,7 @@ import { Component, HostListener, OnInit, computed, inject, signal } from '@angu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
-import { exportRowsToCsv, exportWidgetAsPng } from '../../dtt-core/dtt-utils/dtt-csv-export.util';
+import { exportRowsToCsv } from '../../dtt-core/dtt-utils/dtt-csv-export.util';
 import { DttDndService, DttDropZoneDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import { DTT_FILTER_DEFINITIONS, DragPayload, FlatNode } from '../../dtt-store/dtt.model';
@@ -15,9 +15,9 @@ import { LayoutNodeComponent } from '../dtt-layout-node/dtt-layout-node.componen
 import { LayoutToolbarComponent } from '../dtt-layout-toolbar/dtt-layout-toolbar.component';
 import { NativeFilterPanelComponent } from '../dtt-native-filter-panel/dtt-native-filter-panel.component';
 import { PropertyInspectorComponent } from '../dtt-property-inspector/dtt-property-inspector.component';
+import { WidgetFocusModalComponent } from '../dtt-shared/dtt-widget-focus-modal/dtt-widget-focus-modal.component';
 import { SqlLabViewComponent } from '../dtt-sql-lab-view/dtt-sql-lab-view.component';
 import { WidgetPaletteComponent } from '../dtt-widget-palette/dtt-widget-palette.component';
-import { DttWidgetRendererComponent } from '../dtt-widget-renderer/dtt-widget-renderer.component';
 
 @Component({
   selector: 'dtt-studio',
@@ -36,7 +36,7 @@ import { DttWidgetRendererComponent } from '../dtt-widget-renderer/dtt-widget-re
     SqlLabViewComponent,
     DatasetsViewComponent,
     PropertyInspectorComponent,
-    DttWidgetRendererComponent,
+    WidgetFocusModalComponent,
   ],
   templateUrl: './dtt-studio.component.html',
   styleUrl: './dtt-studio.component.scss',
@@ -74,7 +74,13 @@ export class StudioComponent implements OnInit {
     this.store.catalog.cloneDashboard(id);
   }
 
-  deleteSavedDashboard(id: string) {
+  deleteSavedDashboard(id: string, title?: string) {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Delete dashboard "${title || id}"? This action cannot be undone.`)
+    ) {
+      return;
+    }
     this.store.catalog.deleteDashboard(id);
   }
 
@@ -190,11 +196,6 @@ export class StudioComponent implements OnInit {
       dataset.columns.map((c) => c.name),
       String(fn.layoutProps.label || dataset.name)
     );
-  }
-
-  exportFocusedPng(event: Event, fn: FlatNode) {
-    const card = (event.currentTarget as HTMLElement | null)?.closest('.focus-modal') as HTMLElement | null;
-    exportWidgetAsPng(card?.querySelector('.focus-body') ?? card, String(fn.layoutProps.label || fn.id), String(fn.layoutProps.label || 'Chart'));
   }
 
   @HostListener('window:keydown', ['$event'])

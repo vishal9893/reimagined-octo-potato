@@ -28,7 +28,7 @@
     <div class="list">
       @for (item of filteredChartItems(); track item.id) {
         <div class="card" [class.is-grid]="item.type === 'grid'" [dttDraggable]="toNodePayload(item)">
-          <span class="type-icon" title="Drag to canvas">{{ item.icon ?? 'â—ˆ' }}</span>
+          <span class="type-icon" title="Drag to canvas">{{ item.icon ?? '\u25C8' }}</span>
           <div class="card-info">
             <div class="title">{{ item.label }}</div>
             <div class="desc">{{ item.desc }}</div>
@@ -86,7 +86,7 @@
             <button
               class="chip-del"
               title="Delete saved section"
-              (click)="deleteSavedSection(item.id, $event)"
+              (click)="deleteSavedSection(item.id, item.name, $event)"
             >
               &times;
             </button>

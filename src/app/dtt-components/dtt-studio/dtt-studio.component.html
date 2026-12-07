@@ -1,5 +1,12 @@
 <dtt-layout-toolbar (toggleJson)="showJson.set(!showJson())" (saveClicked)="onSaveClick()" />
 
+@if (store.refreshError(); as rErr) {
+  <div class="refresh-error-banner">
+    <span>{{ rErr }}</span>
+    <button (click)="store.clearRefreshError()">Dismiss &times;</button>
+  </div>
+}
+
 @switch (store.activeModule()) {
   @case ('dashboards') {
     @if (!store.activeDashboardId()) {
@@ -63,7 +70,7 @@
                   <a class="hub-btn primary" [routerLink]="['/dashboard', d.id]">Open Studio</a>
                   <a class="hub-btn" [routerLink]="['/publish', d.id]">Publish View</a>
                   <button class="hub-btn" (click)="cloneSavedDashboard(d.id)">Clone</button>
-                  <button class="hub-btn danger" (click)="deleteSavedDashboard(d.id)">Delete</button>
+                  <button class="hub-btn danger" (click)="deleteSavedDashboard(d.id, d.title)">Delete</button>
                 </div>
               </article>
             } @empty {
@@ -76,7 +83,9 @@
     <div class="studio-shell">
       @if (store.isEditMode()) {
         <div class="left-col">
-          <dtt-widget-palette />
+          @defer (when store.isEditMode()) {
+            <dtt-widget-palette />
+          }
         </div>
       }
 
@@ -198,7 +207,7 @@
                   [dttDropAccept]="acceptNodeOnRoot"
                   (dttDropped)="onRowInsertDrop($event, i)"
                 >
-                  {{ isDraggingRow() ? 'â†• Drop Row Here' : '+ Drop Here to Insert New Row' }}
+                  {{ isDraggingRow() ? '\u21F5 Drop Row Here' : '+ Drop Here to Insert New Row' }}
                 </div>
               }
               <dtt-layout-node [nodeId]="rowId" />
@@ -217,7 +226,7 @@
                 [dttDropAccept]="acceptNodeOnRoot"
                 (dttDropped)="onRowInsertDrop($event, store.activeRowIds().length)"
               >
-                {{ isDraggingRow() ? 'â†• Drop Row at End' : '+ Drop Here to Add Row at End' }}
+                {{ isDraggingRow() ? '\u21F5 Drop Row at End' : '+ Drop Here to Add Row at End' }}
               </div>
             }
           </div>
@@ -265,50 +274,40 @@
   }
 
   @case ('charts') {
-    <dtt-chart-explore-view />
+    @defer (when store.activeModule() === 'charts') {
+      <dtt-chart-explore-view />
+    }
   }
 
   @case ('sqllab') {
-    <dtt-sql-lab-view />
+    @defer (when store.activeModule() === 'sqllab') {
+      <dtt-sql-lab-view />
+    }
   }
 
   @case ('datasets') {
-    <dtt-datasets-view />
+    @defer (when store.activeModule() === 'datasets') {
+      <dtt-datasets-view />
+    }
   }
 }
 
 @if (store.isChartModalOpen()) {
-  <dtt-chart-builder-modal />
+  @defer (when store.isChartModalOpen()) {
+    <dtt-chart-builder-modal />
+  }
 }
 
 @if (store.focusedWidgetNode(); as fn) {
-  <div class="focus-backdrop" (click)="store.closeWidgetFocus()">
-    <div class="focus-modal" (click)="$event.stopPropagation()">
-      <header class="focus-head">
-        <div>
-          <h3>{{ fn.layoutProps.label ?? fn.id }}</h3>
-          <span class="focus-sub">Full-Screen Focus View &middot; Esc to close</span>
-        </div>
-        <div class="focus-actions">
-          <button
-            class="hub-btn"
-            [disabled]="store.isWidgetRefreshing(fn.id)"
-            (click)="store.refreshWidgetData(fn.id, $any(fn.layoutProps.datasetId))"
-          >
-            &#x21bb; {{ store.isWidgetRefreshing(fn.id) ? 'Refreshing...' : 'Refresh' }}
-          </button>
-          <button class="hub-btn" (click)="exportFocusedPng($event, fn)">PNG</button>
-          <button class="hub-btn" (click)="exportFocusedCsv(fn)">&#8595; CSV</button>
-          <button class="hub-btn danger" (click)="store.closeWidgetFocus()">&times;</button>
-        </div>
-      </header>
-      <div class="focus-body">
-        <dtt-widget-renderer
-          [widgetId]="fn.id"
-          [nodeType]="fn.type"
-          [layoutProps]="fn.layoutProps"
-        />
-      </div>
-    </div>
-  </div>
+  @defer (when !!store.focusedWidgetNode()) {
+    <dtt-widget-focus-modal
+      [widgetId]="fn.id"
+      [nodeType]="fn.type"
+      [layoutProps]="fn.layoutProps"
+      [isRefreshing]="store.isWidgetRefreshing(fn.id)"
+      (closed)="store.closeWidgetFocus()"
+      (refreshClicked)="store.refreshWidgetData(fn.id, $any(fn.layoutProps.datasetId))"
+      (csvExportClicked)="exportFocusedCsv(fn)"
+    />
+  }
 }

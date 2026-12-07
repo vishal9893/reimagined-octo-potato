@@ -1,7 +1,6 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
-import { delay, of } from 'rxjs';
+import { delay, from, map, of } from 'rxjs';
 import { INITIAL_DATASETS } from '../dtt-store/dtt-sample-data';
-import sqlMetadataJson from '../dtt-store/dtt-sql-metadata.json';
 import { DTT_API_ENDPOINTS, DTT_STORAGE_KEYS } from '../dtt-store/dtt-storage.config';
 import { DttDataRow, DttDataset } from '../dtt-store/dtt.model';
 
@@ -63,7 +62,10 @@ export const mockLayoutInterceptor: HttpInterceptorFn = (req, next) => {
     return of(new HttpResponse({ status: 200, body: cloneWithLiveTick(source) })).pipe(delay(250));
   }
   if (req.url.startsWith(DTT_API_ENDPOINTS.sqlMetadata) && req.method === 'GET') {
-    return of(new HttpResponse({ status: 200, body: sqlMetadataJson })).pipe(delay(120));
+    return from(import('../dtt-store/dtt-sql-metadata.json')).pipe(
+      map((mod) => new HttpResponse({ status: 200, body: mod.default ?? mod })),
+      delay(120)
+    );
   }
   return next(req);
 };

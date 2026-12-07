@@ -48,6 +48,7 @@ export class PublishStore {
   readonly publishedAt = signal<string | null>(null);
   readonly isRefreshingData = this.datasetStore.isRefreshing;
   readonly lastRefreshedAt = this.datasetStore.lastRefreshedAt;
+  readonly refreshError = this.datasetStore.refreshError;
   readonly autoRefreshSec = signal<number>(0);
   readonly focusedNodeId = signal<string | null>(null);
   private readonly _widgetDrillStack = signal<Record<string, DttDrillStep[]>>({});
@@ -364,6 +365,10 @@ export class PublishStore {
 
   getWidgetRefreshedAt(widgetId: string): string | null {
     return this.datasetStore.widgetRefreshedAt()[widgetId] ?? null;
+  }
+
+  clearRefreshError(): void {
+    this.datasetStore.clearRefreshError();
   }
 
   setAutoRefresh(seconds: number): void {

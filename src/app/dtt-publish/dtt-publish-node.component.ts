@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { DttWidgetRendererComponent } from '../dtt-components/dtt-widget-renderer/dtt-widget-renderer.component';
 import { exportRowsToCsv, exportWidgetAsPng } from '../dtt-core/dtt-utils/dtt-csv-export.util';
 import { LayoutNodeJson, NodeType, clampColumnSpan, toWidgetHeightPx } from '../dtt-store/dtt.model';
@@ -16,6 +16,20 @@ export class PublishNodeComponent {
   readonly node = input.required<LayoutNodeJson>();
 
   readonly widgetData = computed(() => this.publishStore.getRowsForWidget(this.node()));
+
+  constructor() {
+    effect((onCleanup) => {
+      const n = this.node();
+      const sec = this.isWidget(n.type) ? Number(n.layoutProps?.refreshIntervalSec ?? 0) : 0;
+      if (sec > 0 && typeof window !== 'undefined') {
+        const timer = setInterval(
+          () => this.publishStore.refreshWidgetData(n.id, n.layoutProps?.datasetId),
+          sec * 1000
+        );
+        onCleanup(() => clearInterval(timer));
+      }
+    });
+  }
 
   isWidget(type: NodeType): boolean {
     return type === 'chart' || type === 'grid';

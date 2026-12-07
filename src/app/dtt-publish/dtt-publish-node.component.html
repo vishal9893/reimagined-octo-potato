@@ -24,6 +24,9 @@
           <span class="ds-pill">{{ widgetData().dataset.label ?? widgetData().dataset.name }}</span>
         </div>
         <div class="pub-widget-actions">
+          @if (n.layoutProps?.refreshIntervalSec; as rSec) {
+            <span class="pub-ref-time" title="Auto-refresh interval">&#x27F3; {{ rSec }}s</span>
+          }
           @if (publishStore.getWidgetRefreshedAt(n.id); as wt) {
             <span class="pub-ref-time">{{ wt }}</span>
           }

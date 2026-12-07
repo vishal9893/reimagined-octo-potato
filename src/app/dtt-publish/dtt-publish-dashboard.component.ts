@@ -2,8 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
+import { WidgetFocusModalComponent } from '../dtt-components/dtt-shared/dtt-widget-focus-modal/dtt-widget-focus-modal.component';
 import { DynamicFilterControlsComponent } from '../dtt-components/dtt-shared/dtt-dynamic-filter-controls/dtt-dynamic-filter-controls.component';
-import { exportRowsToCsv, exportWidgetAsPng } from '../dtt-core/dtt-utils/dtt-csv-export.util';
+import { exportRowsToCsv } from '../dtt-core/dtt-utils/dtt-csv-export.util';
 import { DttDashboardStore } from '../dtt-store/dtt-dashboard.store';
 import {
   AUTO_REFRESH_OPTIONS,
@@ -13,14 +14,13 @@ import {
   ColorPaletteId,
   LayoutNodeJson,
 } from '../dtt-store/dtt.model';
-import { DttWidgetRendererComponent } from '../dtt-components/dtt-widget-renderer/dtt-widget-renderer.component';
 import { PublishNodeComponent } from './dtt-publish-node.component';
 import { PublishStore } from './dtt-publish.store';
 
 @Component({
   selector: 'dtt-publish-dashboard',
   standalone: true,
-  imports: [RouterLink, PublishNodeComponent, DynamicFilterControlsComponent, DttWidgetRendererComponent],
+  imports: [RouterLink, PublishNodeComponent, DynamicFilterControlsComponent, WidgetFocusModalComponent],
   templateUrl: './dtt-publish-dashboard.component.html',
   styleUrl: './dtt-publish-dashboard.component.scss',
 })
@@ -123,10 +123,5 @@ export class PublishDashboardComponent implements OnInit {
   exportFocusedCsv(node: LayoutNodeJson) {
     const { dataset, rows } = this.publishStore.getRowsForWidget(node);
     exportRowsToCsv(rows, dataset.columns.map((c) => c.name), String(node.layoutProps?.label || dataset.name));
-  }
-
-  exportFocusedPng(event: Event, node: LayoutNodeJson) {
-    const modal = (event.currentTarget as HTMLElement | null)?.closest('.focus-modal') as HTMLElement | null;
-    exportWidgetAsPng(modal?.querySelector('.focus-body') ?? modal, String(node.layoutProps?.label || node.id), String(node.layoutProps?.label || 'Chart'));
   }
 }
