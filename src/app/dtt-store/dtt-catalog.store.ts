@@ -21,7 +21,7 @@ export interface DashboardCatalogEntry {
 }
 
 @Injectable({ providedIn: 'root' })
-export class DashboardCatalogStore {
+export class DttDashboardCatalogStore {
   private readonly _entries = signal<DashboardCatalogEntry[]>(this.loadInitialCatalog());
   readonly entries = this._entries.asReadonly();
 

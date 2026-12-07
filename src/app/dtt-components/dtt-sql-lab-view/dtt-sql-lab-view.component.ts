@@ -15,7 +15,7 @@ import { DttSqlCatalogStore, DttSqlJoinMeta, DttSqlTableMeta } from '../../dtt-s
   templateUrl: './dtt-sql-lab-view.component.html',
   styleUrl: './dtt-sql-lab-view.component.scss',
 })
-export class SqlLabViewComponent {
+export class DttSqlLabViewComponent {
   readonly store = inject(DttDashboardStore);
   readonly sqlCatalog = inject(DttSqlCatalogStore);
 

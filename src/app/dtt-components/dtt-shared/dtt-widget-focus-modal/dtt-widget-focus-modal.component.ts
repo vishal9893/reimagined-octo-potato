@@ -10,7 +10,7 @@ import { DttWidgetRendererComponent } from '../../dtt-widget-renderer/dtt-widget
   templateUrl: './dtt-widget-focus-modal.component.html',
   styleUrl: './dtt-widget-focus-modal.component.scss',
 })
-export class WidgetFocusModalComponent {
+export class DttWidgetFocusModalComponent {
   readonly widgetId = input.required<string>();
   readonly nodeType = input.required<NodeType>();
   readonly layoutProps = input.required<LayoutProps>();

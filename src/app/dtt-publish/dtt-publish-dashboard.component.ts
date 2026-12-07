@@ -2,8 +2,8 @@ import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
-import { WidgetFocusModalComponent } from '../dtt-components/dtt-shared/dtt-widget-focus-modal/dtt-widget-focus-modal.component';
-import { DynamicFilterControlsComponent } from '../dtt-components/dtt-shared/dtt-dynamic-filter-controls/dtt-dynamic-filter-controls.component';
+import { DttWidgetFocusModalComponent } from '../dtt-components/dtt-shared/dtt-widget-focus-modal/dtt-widget-focus-modal.component';
+import { DttDynamicFilterControlsComponent } from '../dtt-components/dtt-shared/dtt-dynamic-filter-controls/dtt-dynamic-filter-controls.component';
 import { exportRowsToCsv } from '../dtt-core/dtt-utils/dtt-csv-export.util';
 import { DttDashboardStore } from '../dtt-store/dtt-dashboard.store';
 import {
@@ -14,18 +14,18 @@ import {
   ColorPaletteId,
   LayoutNodeJson,
 } from '../dtt-store/dtt.model';
-import { PublishNodeComponent } from './dtt-publish-node.component';
-import { PublishStore } from './dtt-publish.store';
+import { DttPublishNodeComponent } from './dtt-publish-node.component';
+import { DttPublishStore } from './dtt-publish.store';
 
 @Component({
   selector: 'dtt-publish-dashboard',
   standalone: true,
-  imports: [RouterLink, PublishNodeComponent, DynamicFilterControlsComponent, WidgetFocusModalComponent],
+  imports: [RouterLink, DttPublishNodeComponent, DttDynamicFilterControlsComponent, DttWidgetFocusModalComponent],
   templateUrl: './dtt-publish-dashboard.component.html',
   styleUrl: './dtt-publish-dashboard.component.scss',
 })
-export class PublishDashboardComponent implements OnInit {
-  readonly publishStore = inject(PublishStore);
+export class DttPublishDashboardComponent implements OnInit {
+  readonly publishStore = inject(DttPublishStore);
   readonly studioStore = inject(DttDashboardStore);
   private readonly route = inject(ActivatedRoute);
   private readonly routeParams$ = combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(

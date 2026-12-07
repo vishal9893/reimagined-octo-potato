@@ -28,7 +28,7 @@ function countSectionStats(node: LayoutNodeJson): { rows: number; widgets: numbe
 }
 
 @Injectable({ providedIn: 'root' })
-export class SectionLibraryStore {
+export class DttSectionLibraryStore {
   private readonly _savedSections = signal<DttSavedSectionTemplate[]>(this.loadInitial());
   readonly savedSections = this._savedSections.asReadonly();
 

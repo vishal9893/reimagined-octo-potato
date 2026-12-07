@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, EMPTY, filter, finalize, switchMap, tap } from 'rxjs';
-import { DashboardCatalogStore } from './dtt-catalog.store';
+import { DttDashboardCatalogStore } from './dtt-catalog.store';
 import { DTT_API_ENDPOINTS } from './dtt-storage.config';
 import { LayoutNodeJson, NodeChangeEvent, SavedWorkspacePayload } from './dtt.model';
 
@@ -24,7 +24,7 @@ export function hasAnyWidgetInNodes(nodes: LayoutNodeJson[]): boolean {
 @Injectable({ providedIn: 'root' })
 export class DttPersistenceStore {
   private readonly http = inject(HttpClient);
-  private readonly catalog = inject(DashboardCatalogStore);
+  private readonly catalog = inject(DttDashboardCatalogStore);
 
   private readonly _isSaving = signal(false);
   private readonly _lastSavedAt = signal<string | null>(null);

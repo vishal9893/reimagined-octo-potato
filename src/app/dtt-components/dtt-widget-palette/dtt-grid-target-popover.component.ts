@@ -12,7 +12,7 @@ export type PlacementTargetItem =
   templateUrl: './dtt-grid-target-popover.component.html',
   styleUrl: './dtt-grid-target-popover.component.scss',
 })
-export class GridTargetPopoverComponent {
+export class DttGridTargetPopoverComponent {
   readonly store = inject(DttDashboardStore);
 
   readonly item = input.required<PlacementTargetItem>();

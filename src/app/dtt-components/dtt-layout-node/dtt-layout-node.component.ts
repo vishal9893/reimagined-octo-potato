@@ -31,7 +31,7 @@ const GRID_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   templateUrl: './dtt-layout-node.component.html',
   styleUrl: './dtt-layout-node.component.scss',
 })
-export class LayoutNodeComponent {
+export class DttLayoutNodeComponent {
   readonly store = inject(DttDashboardStore);
   readonly dnd = inject(DttDndService<DragPayload>);
   readonly nodeId = input.required<string>();

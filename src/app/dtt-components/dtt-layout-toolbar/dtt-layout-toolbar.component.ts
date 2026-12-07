@@ -1,6 +1,6 @@
 import { Component, HostListener, computed, inject, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PublishStore } from '../../dtt-publish/dtt-publish.store';
+import { DttPublishStore } from '../../dtt-publish/dtt-publish.store';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import { AUTO_REFRESH_OPTIONS, DTT_COLOR_PALETTES, ColorPaletteId } from '../../dtt-store/dtt.model';
 
@@ -11,9 +11,9 @@ import { AUTO_REFRESH_OPTIONS, DTT_COLOR_PALETTES, ColorPaletteId } from '../../
   templateUrl: './dtt-layout-toolbar.component.html',
   styleUrl: './dtt-layout-toolbar.component.scss',
 })
-export class LayoutToolbarComponent {
+export class DttLayoutToolbarComponent {
   readonly store = inject(DttDashboardStore);
-  private readonly publishStore = inject(PublishStore);
+  private readonly publishStore = inject(DttPublishStore);
   private readonly router = inject(Router);
   readonly toggleJson = output<void>();
   readonly saveClicked = output<void>();

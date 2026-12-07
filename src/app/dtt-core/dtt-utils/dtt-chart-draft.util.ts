@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { DatasetStore } from '../../dtt-store/dtt-dataset.store';
+import { DttDatasetStore } from '../../dtt-store/dtt-dataset.store';
 import {
   ColorPaletteId,
   DttDimension,
@@ -11,7 +11,7 @@ import {
 } from '../../dtt-store/dtt.model';
 
 export function createChartBuilderDraft(
-  datasetStore: DatasetStore,
+  datasetStore: DttDatasetStore,
   options: {
     defaultTitle: string;
     defaultDimension: DttDimension;

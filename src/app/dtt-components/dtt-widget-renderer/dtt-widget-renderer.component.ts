@@ -11,6 +11,7 @@ import {
   buildScorecardRows,
   formatMetricValue,
 } from '../../dtt-core/dtt-utils/dtt-widget-aggregators.util';
+import { DttAgGridWidgetComponent } from '../dtt-shared/dtt-ag-grid-widget/dtt-ag-grid-widget.component';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import {
   DttDataRow,
@@ -26,7 +27,7 @@ import {
 @Component({
   selector: 'dtt-widget-renderer',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, DttAgGridWidgetComponent],
   templateUrl: './dtt-widget-renderer.component.html',
   styleUrl: './dtt-widget-renderer.component.scss',
 })
@@ -71,10 +72,11 @@ export class DttWidgetRendererComponent {
     return hexToRgba(this.paletteColors()[0], alpha);
   }
 
-  readonly gridSearch = signal('');
-  readonly sortCol = signal<string | null>(null);
-  readonly sortDir = signal<'asc' | 'desc'>('desc');
-  readonly visibleLimit = signal(25);
+  readonly themeMode = this.store.theme;
+  readonly activeCrossFilterValue = computed(() => {
+    const cf = this.externalRows() !== undefined ? this.externalCrossFilter() : this.store.crossFilter();
+    return cf && cf.dimension === this.resolvedDimension() ? cf.value : null;
+  });
 
   readonly dataset = computed(() => this.store.datasetStore.getDatasetById(this.config().datasetId));
 
@@ -131,48 +133,6 @@ export class DttWidgetRendererComponent {
       .map((c) => c.name)
   );
 
-  readonly filteredSortedTableRows = computed(() => {
-    const q = this.gridSearch().trim().toLowerCase();
-    const col = this.sortCol();
-    const dir = this.sortDir();
-
-    let list = this.records();
-    if (q) {
-      list = list.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(q)));
-    }
-    if (col) {
-      list = [...list].sort((a, b) => {
-        const av = a[col];
-        const bv = b[col];
-        if (typeof av === 'number' && typeof bv === 'number') {
-          return dir === 'asc' ? av - bv : bv - av;
-        }
-        return dir === 'asc'
-          ? String(av ?? '').localeCompare(String(bv ?? ''))
-          : String(bv ?? '').localeCompare(String(av ?? ''));
-      });
-    }
-    return list;
-  });
-
-  readonly visibleTableRows = computed(() => this.filteredSortedTableRows().slice(0, this.visibleLimit()));
-  readonly remainingRows = computed(() =>
-    Math.max(0, this.filteredSortedTableRows().length - this.visibleLimit())
-  );
-
-  loadMoreRows() {
-    this.visibleLimit.update((n) => n + 25);
-  }
-
-  toggleSort(col: string) {
-    if (this.sortCol() === col) {
-      this.sortDir.update((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      this.sortCol.set(col);
-      this.sortDir.set('desc');
-    }
-  }
-
   onCrossFilter(dim: string, value: string) {
     if (this.interactionMode() === 'drill' && this.widgetId()) {
       if (this.externalRows() !== undefined) {
@@ -216,28 +176,12 @@ export class DttWidgetRendererComponent {
     return formatMetricValue(val, metricName, this.config().decimals);
   }
 
-  formatCell(val: string | number | undefined, col: string): string {
-    if (val === undefined || val === null) return '-';
-    if (typeof val === 'number') return this.formatVal(val, col);
-    return String(val);
-  }
-
   evaluateThreshold(value: number): 'good' | 'alert' | null {
     const target = this.config().targetValue;
     if (target === undefined) return null;
     const isGood =
       this.config().targetDirection === 'below' ? value <= target : value >= target;
     return isGood ? 'good' : 'alert';
-  }
-
-  cellAlertClass(val: string | number | undefined, col: string): string {
-    if (typeof val !== 'number') return '';
-    const isNum = 'num';
-    if (col !== this.resolvedMetric() || this.config().targetValue === undefined) {
-      return isNum;
-    }
-    const status = this.evaluateThreshold(val);
-    return status ? `${isNum} cell-${status}` : isNum;
   }
 
   readonly kpiSummary = computed(() => {

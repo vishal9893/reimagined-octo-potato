@@ -1,0 +1,33 @@
+<div class="ag-widget-shell">
+  <div class="ag-toolbar">
+    <input
+      type="text"
+      class="ag-search-input"
+      placeholder="Search AG Grid rows..."
+      [value]="quickFilter()"
+      (input)="quickFilter.set($any($event.target).value)"
+    />
+    <span class="ag-meta">
+      {{ datasetLabel() }} ({{ displayedCount() ?? rows().length }})
+    </span>
+  </div>
+
+  <div class="ag-box">
+    <ag-grid-angular
+      class="ag-grid-host"
+      [theme]="agTheme()"
+      [rowData]="rows()"
+      [columnDefs]="colDefs()"
+      [defaultColDef]="defaultColDef"
+      [quickFilterText]="quickFilter()"
+      [pagination]="true"
+      [paginationPageSize]="10"
+      [paginationPageSizeSelector]="paginationSizes"
+      [rowClassRules]="rowClassRules()"
+      [animateRows]="true"
+      (gridReady)="onGridReady($event)"
+      (modelUpdated)="onModelUpdated()"
+      (rowClicked)="onRowClicked($event)"
+    />
+  </div>
+</div>

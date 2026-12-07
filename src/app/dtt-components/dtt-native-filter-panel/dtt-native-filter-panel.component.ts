@@ -2,16 +2,16 @@ import { Component, computed, inject } from '@angular/core';
 import { DttDndService, DttDropZoneDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import { DttFilterState, DragPayload } from '../../dtt-store/dtt.model';
-import { DynamicFilterControlsComponent } from '../dtt-shared/dtt-dynamic-filter-controls/dtt-dynamic-filter-controls.component';
+import { DttDynamicFilterControlsComponent } from '../dtt-shared/dtt-dynamic-filter-controls/dtt-dynamic-filter-controls.component';
 
 @Component({
   selector: 'dtt-native-filter-panel',
   standalone: true,
-  imports: [DttDropZoneDirective, DynamicFilterControlsComponent],
+  imports: [DttDropZoneDirective, DttDynamicFilterControlsComponent],
   templateUrl: './dtt-native-filter-panel.component.html',
   styleUrl: './dtt-native-filter-panel.component.scss',
 })
-export class NativeFilterPanelComponent {
+export class DttNativeFilterPanelComponent {
   readonly store = inject(DttDashboardStore);
   readonly dnd = inject(DttDndService<DragPayload>);
 

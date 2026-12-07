@@ -7,8 +7,8 @@ import {
   resolveDatasetMetricKey,
   upsertScopedChipInList,
 } from '../dtt-core/dtt-utils/dtt-scoped-filters.util';
-import { DashboardCatalogStore } from '../dtt-store/dtt-catalog.store';
-import { DatasetStore } from '../dtt-store/dtt-dataset.store';
+import { DttDashboardCatalogStore } from '../dtt-store/dtt-catalog.store';
+import { DttDatasetStore } from '../dtt-store/dtt-dataset.store';
 import { DEFAULT_FILTERS } from '../dtt-store/dtt-filter.store';
 import { DEFAULT_SECTIONS } from '../dtt-store/dtt-sample-data';
 import { DTT_STORAGE_KEYS } from '../dtt-store/dtt-storage.config';
@@ -27,9 +27,9 @@ import {
 } from '../dtt-store/dtt.model';
 
 @Injectable({ providedIn: 'root' })
-export class PublishStore {
-  private readonly datasetStore = inject(DatasetStore);
-  private readonly catalog = inject(DashboardCatalogStore);
+export class DttPublishStore {
+  private readonly datasetStore = inject(DttDatasetStore);
+  private readonly catalog = inject(DttDashboardCatalogStore);
 
   readonly activeDashboardId = signal<string | null>(null);
   readonly activeDashboardTitle = signal<string>('Published View');

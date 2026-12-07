@@ -14,7 +14,7 @@ export interface WidgetDataRef {
 }
 
 @Injectable({ providedIn: 'root' })
-export class DatasetStore {
+export class DttDatasetStore {
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
   private readonly _datasets = signal<DttDataset[]>(INITIAL_DATASETS);

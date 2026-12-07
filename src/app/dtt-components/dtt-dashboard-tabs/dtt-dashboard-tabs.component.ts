@@ -23,7 +23,7 @@ interface DraftTab {
   templateUrl: './dtt-dashboard-tabs.component.html',
   styleUrl: './dtt-dashboard-tabs.component.scss',
 })
-export class DashboardTabsComponent {
+export class DttDashboardTabsComponent {
   readonly store = inject(DttDashboardStore);
   readonly dnd = inject(DttDndService<DragPayload>);
 

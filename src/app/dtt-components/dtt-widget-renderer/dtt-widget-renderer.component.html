@@ -393,52 +393,23 @@
   }
 
   @case ('data-table') {
-    <div class="grid-toolbar">
-      <input
-        type="text"
-        class="grid-filter-input"
-        placeholder="Filter grid rows..."
-        [value]="gridSearch()"
-        (input)="gridSearch.set($any($event.target).value)"
+    @defer (on viewport) {
+      <dtt-ag-grid-widget
+        [rows]="records()"
+        [columns]="tableColumns()"
+        [datasetColumns]="dataset().columns"
+        [datasetLabel]="dataset().label ?? dataset().name"
+        [primaryMetric]="resolvedMetric()"
+        [decimals]="config().decimals"
+        [targetValue]="config().targetValue"
+        [targetDirection]="config().targetDirection"
+        [crossFilterDim]="resolvedDimension()"
+        [crossFilterValue]="activeCrossFilterValue()"
+        [themeMode]="themeMode()"
+        (rowSelected)="onTableRowClick($event)"
       />
-      <span class="grid-meta">{{ dataset().label ?? dataset().name }} ({{ filteredSortedTableRows().length }})</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            @for (col of tableColumns(); track col) {
-              <th class="sortable" (click)="toggleSort(col)">
-                {{ col }}
-                @if (sortCol() === col) {
-                  <span>{{ sortDir() === 'asc' ? '▲' : '▼' }}</span>
-                }
-              </th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of visibleTableRows(); track row['id'] ?? $index) {
-            <tr
-              class="clickable"
-              [class.selected]="isCrossFiltered(resolvedDimension(), '' + row[resolvedDimension()])"
-              (click)="onTableRowClick(row)"
-            >
-              @for (col of tableColumns(); track col) {
-                <td [class]="cellAlertClass(row[col], col)">{{ formatCell(row[col], col) }}</td>
-              }
-            </tr>
-          } @empty {
-            <tr><td [attr.colspan]="tableColumns().length" class="no-data">No matching records</td></tr>
-          }
-        </tbody>
-      </table>
-      @if (remainingRows() > 0) {
-        <div class="load-more-bar">
-          <span>Showing {{ visibleTableRows().length }} of {{ filteredSortedTableRows().length }}</span>
-          <button class="load-more-btn" (click)="loadMoreRows()">Load {{ remainingRows() }} more</button>
-        </div>
-      }
-    </div>
+    } @placeholder (minimum 60ms) {
+      <div class="no-data">Loading AG Grid...</div>
+    }
   }
 }

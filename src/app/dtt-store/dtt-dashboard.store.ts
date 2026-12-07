@@ -1,12 +1,12 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
-import { DashboardCatalogStore, DashboardVersionEntry } from './dtt-catalog.store';
-import { DatasetStore } from './dtt-dataset.store';
-import { DEFAULT_FILTERS, FilterStore } from './dtt-filter.store';
-import { NodeTreeStore } from './dtt-node-tree.store';
+import { DttDashboardCatalogStore, DashboardVersionEntry } from './dtt-catalog.store';
+import { DttDatasetStore } from './dtt-dataset.store';
+import { DEFAULT_FILTERS, DttFilterStore } from './dtt-filter.store';
+import { DttNodeTreeStore } from './dtt-node-tree.store';
 import { DttPersistenceStore, hasAnyWidgetInNodes } from './dtt-persistence.store';
 import { DEFAULT_SECTIONS } from './dtt-sample-data';
-import { DttSavedSectionTemplate, SectionLibraryStore } from './dtt-section-library.store';
+import { DttSavedSectionTemplate, DttSectionLibraryStore } from './dtt-section-library.store';
 import { DTT_STORAGE_KEYS } from './dtt-storage.config';
 import { DttThemeStore } from './dtt-theme.store';
 import {
@@ -28,11 +28,11 @@ import {
  */
 @Injectable({ providedIn: 'root' })
 export class DttDashboardStore {
-  readonly tree = inject(NodeTreeStore);
-  readonly filterStore = inject(FilterStore);
-  readonly datasetStore = inject(DatasetStore);
-  readonly catalog = inject(DashboardCatalogStore);
-  readonly sectionLibrary = inject(SectionLibraryStore);
+  readonly tree = inject(DttNodeTreeStore);
+  readonly filterStore = inject(DttFilterStore);
+  readonly datasetStore = inject(DttDatasetStore);
+  readonly catalog = inject(DttDashboardCatalogStore);
+  readonly sectionLibrary = inject(DttSectionLibraryStore);
   readonly themeStore = inject(DttThemeStore);
   readonly persistence = inject(DttPersistenceStore);
 

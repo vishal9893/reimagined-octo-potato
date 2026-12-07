@@ -15,7 +15,7 @@ import {
   templateUrl: './dtt-property-inspector.component.html',
   styleUrl: './dtt-property-inspector.component.scss',
 })
-export class PropertyInspectorComponent {
+export class DttPropertyInspectorComponent {
   readonly store = inject(DttDashboardStore);
   readonly variants = DTT_WIDGET_VARIANTS;
   readonly palettes = DTT_COLOR_PALETTES;

@@ -9,7 +9,7 @@ import { DTT_COLOR_PALETTES, DTT_WIDGET_VARIANTS } from '../../dtt-store/dtt.mod
   templateUrl: './dtt-chart-builder-modal.component.html',
   styleUrl: './dtt-chart-builder-modal.component.scss',
 })
-export class ChartBuilderModalComponent {
+export class DttChartBuilderModalComponent {
   readonly store = inject(DttDashboardStore);
   readonly variants = DTT_WIDGET_VARIANTS;
   readonly palettes = DTT_COLOR_PALETTES;

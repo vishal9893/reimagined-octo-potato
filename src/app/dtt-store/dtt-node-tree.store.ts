@@ -12,7 +12,7 @@ import { createBlankSectionLayout } from './dtt-sample-data';
 const MAX_HISTORY = 50;
 
 @Injectable({ providedIn: 'root' })
-export class NodeTreeStore {
+export class DttNodeTreeStore {
   private readonly _sectionIds = signal<string[]>([]);
   private readonly _activeSectionId = signal<string>('');
   readonly selectedNodeId = signal<string | null>(null);

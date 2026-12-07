@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { catchError, from, of, switchMap } from 'rxjs';
-import { DatasetStore } from './dtt-dataset.store';
+import { DttDatasetStore } from './dtt-dataset.store';
 import { DTT_API_ENDPOINTS } from './dtt-storage.config';
 import { DttDataRow } from './dtt.model';
 
@@ -84,7 +84,7 @@ const EMPTY_CATALOG: DttSqlMetadataCatalog = {
 @Injectable({ providedIn: 'root' })
 export class DttSqlCatalogStore {
   private readonly http = inject(HttpClient);
-  private readonly datasetStore = inject(DatasetStore);
+  private readonly datasetStore = inject(DttDatasetStore);
 
   private readonly _metadata = signal<DttSqlMetadataCatalog>(EMPTY_CATALOG);
   private readonly _activeDatabaseId = signal<string>('');

@@ -7,17 +7,17 @@ import { exportRowsToCsv } from '../../dtt-core/dtt-utils/dtt-csv-export.util';
 import { DttDndService, DttDropZoneDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import { DTT_FILTER_DEFINITIONS, DragPayload, FlatNode } from '../../dtt-store/dtt.model';
-import { ChartBuilderModalComponent } from '../dtt-chart-builder-modal/dtt-chart-builder-modal.component';
-import { ChartExploreViewComponent } from '../dtt-chart-explore-view/dtt-chart-explore-view.component';
-import { DashboardTabsComponent } from '../dtt-dashboard-tabs/dtt-dashboard-tabs.component';
-import { DatasetsViewComponent } from '../dtt-datasets-view/dtt-datasets-view.component';
-import { LayoutNodeComponent } from '../dtt-layout-node/dtt-layout-node.component';
-import { LayoutToolbarComponent } from '../dtt-layout-toolbar/dtt-layout-toolbar.component';
-import { NativeFilterPanelComponent } from '../dtt-native-filter-panel/dtt-native-filter-panel.component';
-import { PropertyInspectorComponent } from '../dtt-property-inspector/dtt-property-inspector.component';
-import { WidgetFocusModalComponent } from '../dtt-shared/dtt-widget-focus-modal/dtt-widget-focus-modal.component';
-import { SqlLabViewComponent } from '../dtt-sql-lab-view/dtt-sql-lab-view.component';
-import { WidgetPaletteComponent } from '../dtt-widget-palette/dtt-widget-palette.component';
+import { DttChartBuilderModalComponent } from '../dtt-chart-builder-modal/dtt-chart-builder-modal.component';
+import { DttChartExploreViewComponent } from '../dtt-chart-explore-view/dtt-chart-explore-view.component';
+import { DttDashboardTabsComponent } from '../dtt-dashboard-tabs/dtt-dashboard-tabs.component';
+import { DttDatasetsViewComponent } from '../dtt-datasets-view/dtt-datasets-view.component';
+import { DttLayoutNodeComponent } from '../dtt-layout-node/dtt-layout-node.component';
+import { DttLayoutToolbarComponent } from '../dtt-layout-toolbar/dtt-layout-toolbar.component';
+import { DttNativeFilterPanelComponent } from '../dtt-native-filter-panel/dtt-native-filter-panel.component';
+import { DttPropertyInspectorComponent } from '../dtt-property-inspector/dtt-property-inspector.component';
+import { DttWidgetFocusModalComponent } from '../dtt-shared/dtt-widget-focus-modal/dtt-widget-focus-modal.component';
+import { DttSqlLabViewComponent } from '../dtt-sql-lab-view/dtt-sql-lab-view.component';
+import { DttWidgetPaletteComponent } from '../dtt-widget-palette/dtt-widget-palette.component';
 
 @Component({
   selector: 'dtt-studio',
@@ -26,22 +26,22 @@ import { WidgetPaletteComponent } from '../dtt-widget-palette/dtt-widget-palette
     JsonPipe,
     RouterLink,
     DttDropZoneDirective,
-    LayoutToolbarComponent,
-    DashboardTabsComponent,
-    NativeFilterPanelComponent,
-    LayoutNodeComponent,
-    WidgetPaletteComponent,
-    ChartBuilderModalComponent,
-    ChartExploreViewComponent,
-    SqlLabViewComponent,
-    DatasetsViewComponent,
-    PropertyInspectorComponent,
-    WidgetFocusModalComponent,
+    DttLayoutToolbarComponent,
+    DttDashboardTabsComponent,
+    DttNativeFilterPanelComponent,
+    DttLayoutNodeComponent,
+    DttWidgetPaletteComponent,
+    DttChartBuilderModalComponent,
+    DttChartExploreViewComponent,
+    DttSqlLabViewComponent,
+    DttDatasetsViewComponent,
+    DttPropertyInspectorComponent,
+    DttWidgetFocusModalComponent,
   ],
   templateUrl: './dtt-studio.component.html',
   styleUrl: './dtt-studio.component.scss',
 })
-export class StudioComponent implements OnInit {
+export class DttStudioComponent implements OnInit {
   readonly store = inject(DttDashboardStore);
   readonly dnd = inject(DttDndService<DragPayload>);
   private readonly route = inject(ActivatedRoute);

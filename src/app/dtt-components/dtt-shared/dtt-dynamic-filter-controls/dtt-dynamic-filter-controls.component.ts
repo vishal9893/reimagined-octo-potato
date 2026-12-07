@@ -7,7 +7,7 @@ import { DTT_FILTER_DEFINITIONS, DttFilterState } from '../../../dtt-core/dtt-re
   templateUrl: './dtt-dynamic-filter-controls.component.html',
   styleUrl: './dtt-dynamic-filter-controls.component.scss',
 })
-export class DynamicFilterControlsComponent {
+export class DttDynamicFilterControlsComponent {
   readonly definitions = DTT_FILTER_DEFINITIONS;
   readonly filters = input.required<DttFilterState>();
   readonly layout = input<'vertical' | 'horizontal'>('vertical');

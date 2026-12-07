@@ -11,7 +11,7 @@ import { DttWidgetRendererComponent } from '../dtt-widget-renderer/dtt-widget-re
   templateUrl: './dtt-chart-explore-view.component.html',
   styleUrl: './dtt-chart-explore-view.component.scss',
 })
-export class ChartExploreViewComponent {
+export class DttChartExploreViewComponent {
   readonly store = inject(DttDashboardStore);
   readonly variants = DTT_WIDGET_VARIANTS;
   readonly palettes = DTT_COLOR_PALETTES;

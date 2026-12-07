@@ -16,16 +16,16 @@ import {
   ScopedFilterChip,
   createDefaultFilters,
 } from './dtt.model';
-import { DatasetStore } from './dtt-dataset.store';
-import { NodeTreeStore } from './dtt-node-tree.store';
+import { DttDatasetStore } from './dtt-dataset.store';
+import { DttNodeTreeStore } from './dtt-node-tree.store';
 
 export const DEFAULT_FILTERS: DttFilterState = createDefaultFilters();
 export { countActiveFilters, filterDatasetRows, resolveDatasetMetricKey };
 
 @Injectable({ providedIn: 'root' })
-export class FilterStore {
-  private readonly datasetStore = inject(DatasetStore);
-  private readonly treeStore = inject(NodeTreeStore);
+export class DttFilterStore {
+  private readonly datasetStore = inject(DttDatasetStore);
+  private readonly treeStore = inject(DttNodeTreeStore);
 
   private readonly _filters = signal<DttFilterState>(createDefaultFilters());
   readonly filters = this._filters.asReadonly();

@@ -7,6 +7,6 @@ import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
   templateUrl: './dtt-datasets-view.component.html',
   styleUrl: './dtt-datasets-view.component.scss',
 })
-export class DatasetsViewComponent {
+export class DttDatasetsViewComponent {
   readonly store = inject(DttDashboardStore);
 }

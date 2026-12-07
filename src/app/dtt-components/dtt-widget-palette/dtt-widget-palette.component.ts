@@ -10,7 +10,7 @@ import {
   LayoutNodeJson,
   LayoutProps,
 } from '../../dtt-store/dtt.model';
-import { GridTargetPopoverComponent, PlacementTargetItem } from './dtt-grid-target-popover.component';
+import { DttGridTargetPopoverComponent, PlacementTargetItem } from './dtt-grid-target-popover.component';
 import { DttSavedSectionTemplate } from '../../dtt-store/dtt-section-library.store';
 export type { DragPayload } from '../../dtt-store/dtt.model';
 
@@ -188,11 +188,11 @@ const DEFAULT_FILTER_CHIPS: FilterPreset[] = [
 @Component({
   selector: 'dtt-widget-palette',
   standalone: true,
-  imports: [DttDraggableDirective, GridTargetPopoverComponent],
+  imports: [DttDraggableDirective, DttGridTargetPopoverComponent],
   templateUrl: './dtt-widget-palette.component.html',
   styleUrl: './dtt-widget-palette.component.scss',
 })
-export class WidgetPaletteComponent {
+export class DttWidgetPaletteComponent {
   readonly store = inject(DttDashboardStore);
   readonly tab = signal<'charts' | 'sections'>('charts');
   readonly chartItems = CHART_ITEMS;

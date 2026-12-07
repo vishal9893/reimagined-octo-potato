@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { DttWidgetRendererComponent } from '../dtt-components/dtt-widget-renderer/dtt-widget-renderer.component';
 import { exportRowsToCsv, exportWidgetAsPng } from '../dtt-core/dtt-utils/dtt-csv-export.util';
 import { LayoutNodeJson, NodeType, clampColumnSpan, toWidgetHeightPx } from '../dtt-store/dtt.model';
-import { PublishStore } from './dtt-publish.store';
+import { DttPublishStore } from './dtt-publish.store';
 
 @Component({
   selector: 'dtt-publish-node',
@@ -11,8 +11,8 @@ import { PublishStore } from './dtt-publish.store';
   templateUrl: './dtt-publish-node.component.html',
   styleUrl: './dtt-publish-node.component.scss',
 })
-export class PublishNodeComponent {
-  readonly publishStore = inject(PublishStore);
+export class DttPublishNodeComponent {
+  readonly publishStore = inject(DttPublishStore);
   readonly node = input.required<LayoutNodeJson>();
 
   readonly widgetData = computed(() => this.publishStore.getRowsForWidget(this.node()));
