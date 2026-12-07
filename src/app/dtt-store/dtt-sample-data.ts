@@ -1,33 +1,33 @@
+import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import { DEFAULT_COLUMN_SPAN, DttDataRow, DttDataset, LayoutNodeJson } from './dtt.model';
 
 export function createBlankSectionLayout(title: string): LayoutNodeJson {
-  const uid = () => crypto.randomUUID().slice(0, 8);
   return {
     type: 'section',
-    id: `section-${uid()}`,
+    id: generateId('section'),
     name: 'section',
     widgets: [
       {
         type: 'header',
-        id: `header-${uid()}`,
+        id: generateId('header'),
         name: 'header',
         value: title,
       },
       {
         type: 'row',
-        id: `row-${uid()}`,
+        id: generateId('row'),
         name: 'row',
         widgets: [
           {
             type: 'column',
-            id: `column-${uid()}`,
+            id: generateId('column'),
             name: 'column',
             layoutProps: { columnWidth: DEFAULT_COLUMN_SPAN },
             widgets: [],
           },
           {
             type: 'column',
-            id: `column-${uid()}`,
+            id: generateId('column'),
             name: 'column',
             layoutProps: { columnWidth: DEFAULT_COLUMN_SPAN },
             widgets: [],

@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import { DttDataset } from './dtt.model';
 import { INITIAL_DATASETS } from './dtt-sample-data';
 
@@ -26,7 +27,7 @@ export class DatasetStore {
     this._datasets.update((list) => [
       ...list,
       {
-        id: crypto.randomUUID(),
+        id: generateId(),
         name: name.trim() || `virtual_dataset_${list.length + 1}`,
         label: name.trim() || `Virtual Dataset ${list.length + 1}`,
         kind: 'virtual',

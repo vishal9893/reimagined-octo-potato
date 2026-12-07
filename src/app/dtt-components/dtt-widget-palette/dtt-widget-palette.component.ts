@@ -1,4 +1,5 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { generateId } from '../../dtt-core/dtt-utils/dtt-id-generator.util';
 import { DttDraggableDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import {
@@ -295,7 +296,7 @@ export class WidgetPaletteComponent {
     const val = this.customValue().trim();
     if (!val) return;
 
-    const id = `custom-${crypto.randomUUID().slice(0, 6)}`;
+    const id = generateId('custom', 6);
     this.filterChips.update((list) => [
       ...list,
       { id, key, value: val, label: `${key}: ${val}`, custom: true },

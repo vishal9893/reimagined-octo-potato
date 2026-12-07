@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import { DashboardCatalogStore } from './dtt-catalog.store';
 import { DatasetStore } from './dtt-dataset.store';
 import { DEFAULT_FILTERS, FilterStore } from './dtt-filter.store';
@@ -106,7 +107,7 @@ export class DttDashboardStore {
   }
 
   startDraftDashboard(title?: string, explicitId?: string): string {
-    const id = explicitId?.trim() || `dash-${crypto.randomUUID().slice(0, 8)}`;
+    const id = explicitId?.trim() || generateId('dash');
     const cleanTitle = title?.trim() || `New Dashboard ${this.catalog.entries().length + 1}`;
     this.missingDashboardId.set(null);
     this.activeDashboardId.set(id);

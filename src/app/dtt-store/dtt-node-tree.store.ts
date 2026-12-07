@@ -1,4 +1,5 @@
 import { Injectable, Signal, WritableSignal, computed, signal } from '@angular/core';
+import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import {
   FlatNode,
   LayoutNodeJson,
@@ -114,7 +115,7 @@ export class NodeTreeStore {
   addSectionFromTemplate(template: LayoutNodeJson): string {
     this.recordHistory();
     const clone = (node: LayoutNodeJson, parentId: string | null): string => {
-      const id = `${node.type}-${crypto.randomUUID().slice(0, 8)}`;
+      const id = generateId(node.type);
       const childIds = (node.widgets ?? []).map((c) => clone(c, id));
       this.getOrCreateSignal(id).set({
         id,
@@ -184,7 +185,7 @@ export class NodeTreeStore {
   ): string {
     const effectiveParentId = parentId ?? (this._activeSectionId() || this.createSection('My Dashboard 1'));
     this.recordHistory();
-    const id = `${type}-${crypto.randomUUID().slice(0, 8)}`;
+    const id = generateId(type);
 
     this.getOrCreateSignal(id).set({
       id,
@@ -355,7 +356,7 @@ export class NodeTreeStore {
     this.nodeMap.clear();
     const secIds: string[] = [];
     const walk = (node: LayoutNodeJson, parentId: string | null): string => {
-      const id = node.id || `${node.type}-${crypto.randomUUID().slice(0, 8)}`;
+      const id = node.id || generateId(node.type);
       const childIds = (node.widgets ?? []).map((c) => walk(c, id));
       this.getOrCreateSignal(id).set({
         id,

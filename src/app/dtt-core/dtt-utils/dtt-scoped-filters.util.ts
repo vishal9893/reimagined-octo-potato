@@ -3,6 +3,7 @@ import {
   DttDataRow,
   DttFilterState,
 } from '../dtt-registries/dtt-filter.registry';
+import { generateId } from './dtt-id-generator.util';
 
 export type DttFilterScopeLevel = 'dashboard' | 'section' | 'widget';
 
@@ -85,7 +86,7 @@ export function upsertScopedChipInList(
   value: string
 ): ScopedFilterChip[] {
   const chip: ScopedFilterChip = {
-    id: `${level}-${key}-${value}-${crypto.randomUUID().slice(0, 4)}`,
+    id: generateId(`${level}-${key}-${value}`, 4),
     key,
     value,
     label: `${key}: ${value}`,

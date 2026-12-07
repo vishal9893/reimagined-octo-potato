@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { createDefaultFilters } from '../dtt-core/dtt-registries/dtt-filter.registry';
+import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import { LayoutNodeJson, SavedWorkspacePayload } from './dtt.model';
 import { DEFAULT_SECTIONS, createBlankSectionLayout } from './dtt-sample-data';
 import { DTT_STORAGE_KEYS } from './dtt-storage.config';
@@ -52,7 +53,7 @@ export class DashboardCatalogStore {
     explicitId?: string
   ): DashboardCatalogEntry {
     const cleanTitle = title.trim() || `New Dashboard ${this._entries().length + 1}`;
-    const id = explicitId?.trim() || `dash-${crypto.randomUUID().slice(0, 8)}`;
+    const id = explicitId?.trim() || generateId('dash');
 
     const sections: LayoutNodeJson[] =
       mode === 'sample' ? structuredClone(DEFAULT_SECTIONS) : [createBlankSectionLayout(cleanTitle)];
