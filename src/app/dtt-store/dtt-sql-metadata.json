@@ -1,0 +1,507 @@
+{
+  "databases": [
+    {
+      "id": "db-analytics",
+      "name": "analytics_prod",
+      "label": "Analytics Production",
+      "engine": "PostgreSQL 16",
+      "dialect": "postgres",
+      "defaultSchema": "public",
+      "tables": [
+        {
+          "name": "sales_records",
+          "schema": "public",
+          "datasetId": "ds-sales",
+          "defaultAlias": "s",
+          "description": "Monthly sales revenue, orders, and growth percentage",
+          "columns": [
+            { "name": "id", "sqlType": "VARCHAR(16)", "kind": "string", "primaryKey": true },
+            { "name": "month", "sqlType": "VARCHAR(12)", "kind": "string" },
+            { "name": "daysAgo", "sqlType": "INT", "kind": "number" },
+            { "name": "region", "sqlType": "VARCHAR(32)", "kind": "string", "foreignKey": "regions_dim.region" },
+            { "name": "category", "sqlType": "VARCHAR(32)", "kind": "string" },
+            { "name": "channel", "sqlType": "VARCHAR(32)", "kind": "string" },
+            { "name": "revenue", "sqlType": "DECIMAL(12,2)", "kind": "number" },
+            { "name": "orders", "sqlType": "INT", "kind": "number" },
+            { "name": "growthPct", "sqlType": "DECIMAL(5,2)", "kind": "number" }
+          ]
+        },
+        {
+          "name": "marketing_campaigns",
+          "schema": "public",
+          "datasetId": "ds-marketing",
+          "defaultAlias": "m",
+          "description": "Campaign ad spend, leads, conversions, and ROI",
+          "columns": [
+            { "name": "id", "sqlType": "VARCHAR(16)", "kind": "string", "primaryKey": true },
+            { "name": "month", "sqlType": "VARCHAR(12)", "kind": "string" },
+            { "name": "daysAgo", "sqlType": "INT", "kind": "number" },
+            { "name": "region", "sqlType": "VARCHAR(32)", "kind": "string", "foreignKey": "regions_dim.region" },
+            { "name": "category", "sqlType": "VARCHAR(32)", "kind": "string" },
+            { "name": "channel", "sqlType": "VARCHAR(32)", "kind": "string" },
+            { "name": "spend", "sqlType": "DECIMAL(12,2)", "kind": "number" },
+            { "name": "leads", "sqlType": "INT", "kind": "number" },
+            { "name": "conversions", "sqlType": "INT", "kind": "number" },
+            { "name": "roiPct", "sqlType": "DECIMAL(6,2)", "kind": "number" }
+          ]
+        },
+        {
+          "name": "support_tickets",
+          "schema": "public",
+          "datasetId": "ds-support",
+          "defaultAlias": "t",
+          "description": "Support volume, SLA resolution time, and CSAT scores",
+          "columns": [
+            { "name": "id", "sqlType": "VARCHAR(16)", "kind": "string", "primaryKey": true },
+            { "name": "month", "sqlType": "VARCHAR(12)", "kind": "string" },
+            { "name": "daysAgo", "sqlType": "INT", "kind": "number" },
+            { "name": "region", "sqlType": "VARCHAR(32)", "kind": "string", "foreignKey": "regions_dim.region" },
+            { "name": "category", "sqlType": "VARCHAR(32)", "kind": "string" },
+            { "name": "priority", "sqlType": "VARCHAR(16)", "kind": "string" },
+            { "name": "tickets", "sqlType": "INT", "kind": "number" },
+            { "name": "resolved", "sqlType": "INT", "kind": "number" },
+            { "name": "avgHours", "sqlType": "DECIMAL(5,2)", "kind": "number" },
+            { "name": "csatPct", "sqlType": "DECIMAL(5,2)", "kind": "number" }
+          ]
+        },
+        {
+          "name": "regions_dim",
+          "schema": "public",
+          "defaultAlias": "r",
+          "description": "Regional dimension table with territory managers & targets",
+          "columns": [
+            { "name": "region", "sqlType": "VARCHAR(32)", "kind": "string", "primaryKey": true },
+            { "name": "territory", "sqlType": "VARCHAR(32)", "kind": "string" },
+            { "name": "vp_owner", "sqlType": "VARCHAR(48)", "kind": "string" },
+            { "name": "annual_quota", "sqlType": "DECIMAL(12,2)", "kind": "number" }
+          ],
+          "rows": [
+            { "region": "North", "territory": "NAMER-North", "vp_owner": "A. Mehta", "annual_quota": 250000 },
+            { "region": "South", "territory": "NAMER-South", "vp_owner": "R. Alvarez", "annual_quota": 210000 },
+            { "region": "East", "territory": "EMEA-East", "vp_owner": "K. Lindqvist", "annual_quota": 180000 },
+            { "region": "West", "territory": "APAC-West", "vp_owner": "M. Takahashi", "annual_quota": 230000 }
+          ]
+        }
+      ],
+      "joins": [
+        {
+          "fromTable": "sales_records",
+          "toTable": "marketing_campaigns",
+          "joinType": "INNER JOIN",
+          "conditions": [
+            { "fromColumn": "month", "toColumn": "month" },
+            { "fromColumn": "region", "toColumn": "region" }
+          ],
+          "description": "Join monthly regional revenue with campaign spend & leads"
+        },
+        {
+          "fromTable": "sales_records",
+          "toTable": "support_tickets",
+          "joinType": "LEFT JOIN",
+          "conditions": [
+            { "fromColumn": "month", "toColumn": "month" },
+            { "fromColumn": "region", "toColumn": "region" }
+          ],
+          "description": "Correlate sales volume with regional support ticket load"
+        },
+        {
+          "fromTable": "sales_records",
+          "toTable": "regions_dim",
+          "joinType": "INNER JOIN",
+          "conditions": [
+            { "fromColumn": "region", "toColumn": "region" }
+          ],
+          "description": "Enrich sales rows with VP owner and annual quota"
+        },
+        {
+          "fromTable": "marketing_campaigns",
+          "toTable": "regions_dim",
+          "joinType": "INNER JOIN",
+          "conditions": [
+            { "fromColumn": "region", "toColumn": "region" }
+          ],
+          "description": "Enrich marketing rows with territory metadata"
+        },
+        {
+          "fromTable": "support_tickets",
+          "toTable": "regions_dim",
+          "joinType": "INNER JOIN",
+          "conditions": [
+            { "fromColumn": "region", "toColumn": "region" }
+          ],
+          "description": "Enrich support tickets with territory owner"
+        }
+      ],
+      "presetQueries": [
+        {
+          "label": "Sales by Region",
+          "sql": "SELECT s.region, SUM(s.revenue) AS total_revenue, SUM(s.orders) AS total_orders\nFROM sales_records s\nGROUP BY s.region\nORDER BY total_revenue DESC"
+        },
+        {
+          "label": "Sales × Marketing JOIN",
+          "sql": "SELECT s.region, SUM(s.revenue) AS total_revenue, SUM(m.spend) AS total_spend, SUM(m.leads) AS total_leads\nFROM sales_records s\nINNER JOIN marketing_campaigns m ON s.month = m.month AND s.region = m.region\nGROUP BY s.region\nORDER BY total_revenue DESC"
+        },
+        {
+          "label": "Sales + Region Quota JOIN",
+          "sql": "SELECT s.region, r.vp_owner, r.annual_quota, SUM(s.revenue) AS actual_revenue\nFROM sales_records s\nINNER JOIN regions_dim r ON s.region = r.region\nGROUP BY s.region, r.vp_owner, r.annual_quota"
+        }
+      ]
+    },
+    {
+      "id": "db-crm",
+      "name": "crm_warehouse",
+      "label": "CRM Warehouse",
+      "engine": "Snowflake",
+      "dialect": "snowflake",
+      "defaultSchema": "dw",
+      "tables": [
+        {
+          "name": "accounts",
+          "schema": "dw",
+          "defaultAlias": "a",
+          "description": "Enterprise customer accounts and ARR tiers",
+          "columns": [
+            { "name": "account_id", "sqlType": "VARCHAR(16)", "kind": "string", "primaryKey": true },
+            { "name": "account_name", "sqlType": "VARCHAR(64)", "kind": "string" },
+            { "name": "region", "sqlType": "VARCHAR(32)", "kind": "string" },
+            { "name": "tier", "sqlType": "VARCHAR(24)", "kind": "string" },
+            { "name": "arr", "sqlType": "DECIMAL(12,2)", "kind": "number" }
+          ],
+          "rows": [
+            { "account_id": "ACC-01", "account_name": "Acme Cloud Corp", "region": "North", "tier": "Enterprise", "arr": 145000 },
+            { "account_id": "ACC-02", "account_name": "Nova Systems", "region": "South", "tier": "Growth", "arr": 64000 },
+            { "account_id": "ACC-03", "account_name": "Helios Retail", "region": "East", "tier": "Enterprise", "arr": 182000 },
+            { "account_id": "ACC-04", "account_name": "Pacific Bio", "region": "West", "tier": "Starter", "arr": 24000 },
+            { "account_id": "ACC-05", "account_name": "Vertex FinTech", "region": "North", "tier": "Enterprise", "arr": 210000 }
+          ]
+        },
+        {
+          "name": "subscriptions",
+          "schema": "dw",
+          "defaultAlias": "sub",
+          "description": "Active product subscriptions and seat counts per account",
+          "columns": [
+            { "name": "sub_id", "sqlType": "VARCHAR(16)", "kind": "string", "primaryKey": true },
+            { "name": "account_id", "sqlType": "VARCHAR(16)", "kind": "string", "foreignKey": "accounts.account_id" },
+            { "name": "plan", "sqlType": "VARCHAR(32)", "kind": "string" },
+            { "name": "seats", "sqlType": "INT", "kind": "number" },
+            { "name": "mrr", "sqlType": "DECIMAL(10,2)", "kind": "number" },
+            { "name": "status", "sqlType": "VARCHAR(16)", "kind": "string" }
+          ],
+          "rows": [
+            { "sub_id": "SUB-101", "account_id": "ACC-01", "plan": "BI Enterprise", "seats": 120, "mrr": 12080, "status": "Active" },
+            { "sub_id": "SUB-102", "account_id": "ACC-02", "plan": "BI Pro", "seats": 45, "mrr": 5330, "status": "Active" },
+            { "sub_id": "SUB-103", "account_id": "ACC-03", "plan": "BI Enterprise", "seats": 160, "mrr": 15160, "status": "Active" },
+            { "sub_id": "SUB-104", "account_id": "ACC-04", "plan": "BI Team", "seats": 18, "mrr": 2000, "status": "Trial" },
+            { "sub_id": "SUB-105", "account_id": "ACC-05", "plan": "BI Enterprise", "seats": 210, "mrr": 17500, "status": "Active" }
+          ]
+        }
+      ],
+      "joins": [
+        {
+          "fromTable": "accounts",
+          "toTable": "subscriptions",
+          "joinType": "INNER JOIN",
+          "conditions": [
+            { "fromColumn": "account_id", "toColumn": "account_id" }
+          ],
+          "description": "Link CRM accounts to their active product subscriptions"
+        }
+      ],
+      "presetQueries": [
+        {
+          "label": "Accounts × Subscriptions",
+          "sql": "SELECT a.account_name, a.region, a.tier, sub.plan, sub.seats, sub.mrr\nFROM accounts a\nINNER JOIN subscriptions sub ON a.account_id = sub.account_id\nORDER BY sub.mrr DESC"
+        },
+        {
+          "label": "ARR by Tier",
+          "sql": "SELECT a.tier, COUNT(a.account_id) AS accounts_count, SUM(a.arr) AS total_arr\nFROM accounts a\nGROUP BY a.tier\nORDER BY total_arr DESC"
+        }
+      ]
+    },
+    {
+      "id": "db-impala",
+      "name": "impala_lakehouse",
+      "label": "Impala Hadoop Lakehouse",
+      "engine": "Apache Impala",
+      "dialect": "impala",
+      "defaultSchema": "default",
+      "tables": [
+        {
+          "name": "fact_web_events",
+          "schema": "default",
+          "defaultAlias": "ev",
+          "description": "Clickstream events stored in Parquet on HDFS",
+          "columns": [
+            { "name": "event_id", "sqlType": "STRING", "kind": "string", "primaryKey": true },
+            { "name": "session_id", "sqlType": "STRING", "kind": "string", "foreignKey": "dim_sessions.session_id" },
+            { "name": "page_path", "sqlType": "STRING", "kind": "string" },
+            { "name": "country", "sqlType": "STRING", "kind": "string" },
+            { "name": "latency_ms", "sqlType": "INT", "kind": "number" },
+            { "name": "conversions", "sqlType": "BIGINT", "kind": "number" }
+          ],
+          "rows": [
+            { "event_id": "EV-101", "session_id": "SES-01", "page_path": "/pricing", "country": "US", "latency_ms": 142, "conversions": 12 },
+            { "event_id": "EV-102", "session_id": "SES-02", "page_path": "/docs/sql-lab", "country": "DE", "latency_ms": 96, "conversions": 4 },
+            { "event_id": "EV-103", "session_id": "SES-01", "page_path": "/checkout", "country": "US", "latency_ms": 210, "conversions": 9 },
+            { "event_id": "EV-104", "session_id": "SES-03", "page_path": "/pricing", "country": "IN", "latency_ms": 178, "conversions": 7 },
+            { "event_id": "EV-105", "session_id": "SES-04", "page_path": "/dashboards", "country": "UK", "latency_ms": 115, "conversions": 6 }
+          ]
+        },
+        {
+          "name": "dim_sessions",
+          "schema": "default",
+          "defaultAlias": "sess",
+          "description": "User web session metadata & traffic device channel",
+          "columns": [
+            { "name": "session_id", "sqlType": "STRING", "kind": "string", "primaryKey": true },
+            { "name": "device_type", "sqlType": "STRING", "kind": "string" },
+            { "name": "utm_source", "sqlType": "STRING", "kind": "string" },
+            { "name": "duration_sec", "sqlType": "INT", "kind": "number" }
+          ],
+          "rows": [
+            { "session_id": "SES-01", "device_type": "Desktop", "utm_source": "organic", "duration_sec": 420 },
+            { "session_id": "SES-02", "device_type": "Mobile", "utm_source": "paid_search", "duration_sec": 195 },
+            { "session_id": "SES-03", "device_type": "Desktop", "utm_source": "partner", "duration_sec": 310 },
+            { "session_id": "SES-04", "device_type": "Tablet", "utm_source": "email", "duration_sec": 265 }
+          ]
+        }
+      ],
+      "joins": [
+        {
+          "fromTable": "fact_web_events",
+          "toTable": "dim_sessions",
+          "joinType": "INNER JOIN",
+          "conditions": [
+            { "fromColumn": "session_id", "toColumn": "session_id" }
+          ],
+          "description": "Join Impala clickstream events with session attributes"
+        }
+      ],
+      "presetQueries": [
+        {
+          "label": "Impala Events × Sessions",
+          "sql": "SELECT sess.device_type, ev.country, NDV(ev.session_id) AS unique_sessions, AVG(ev.latency_ms) AS avg_latency\nFROM fact_web_events ev\nINNER JOIN dim_sessions sess ON ev.session_id = sess.session_id\nGROUP BY sess.device_type, ev.country\nLIMIT 10"
+        },
+        {
+          "label": "SHOW TABLES",
+          "sql": "SHOW TABLES"
+        }
+      ]
+    },
+    {
+      "id": "db-spark",
+      "name": "spark_deltalake",
+      "label": "Spark Delta Warehouse",
+      "engine": "Spark SQL 3.5",
+      "dialect": "spark",
+      "defaultSchema": "lakehouse",
+      "tables": [
+        {
+          "name": "delta_orders",
+          "schema": "lakehouse",
+          "defaultAlias": "ord",
+          "description": "Delta Lake e-commerce orders partitioned by order_date",
+          "columns": [
+            { "name": "order_id", "sqlType": "STRING", "kind": "string", "primaryKey": true },
+            { "name": "warehouse_code", "sqlType": "STRING", "kind": "string", "foreignKey": "delta_shipments.warehouse_code" },
+            { "name": "segment", "sqlType": "STRING", "kind": "string" },
+            { "name": "order_amount", "sqlType": "DOUBLE", "kind": "number" },
+            { "name": "discount", "sqlType": "DOUBLE", "kind": "number" }
+          ],
+          "rows": [
+            { "order_id": "ORD-901", "warehouse_code": "WH-WEST", "segment": "Enterprise", "order_amount": 18400, "discount": 920 },
+            { "order_id": "ORD-902", "warehouse_code": "WH-EAST", "segment": "SMB", "order_amount": 6200, "discount": 0 },
+            { "order_id": "ORD-903", "warehouse_code": "WH-WEST", "segment": "Mid-Market", "order_amount": 11500, "discount": 450 },
+            { "order_id": "ORD-904", "warehouse_code": "WH-EU", "segment": "Enterprise", "order_amount": 24900, "discount": 1200 }
+          ]
+        },
+        {
+          "name": "delta_shipments",
+          "schema": "lakehouse",
+          "defaultAlias": "sh",
+          "description": "Fulfillment hub capacity and SLA transit days",
+          "columns": [
+            { "name": "warehouse_code", "sqlType": "STRING", "kind": "string", "primaryKey": true },
+            { "name": "carrier", "sqlType": "STRING", "kind": "string" },
+            { "name": "avg_transit_days", "sqlType": "DOUBLE", "kind": "number" },
+            { "name": "on_time_pct", "sqlType": "DOUBLE", "kind": "number" }
+          ],
+          "rows": [
+            { "warehouse_code": "WH-WEST", "carrier": "FedEx Priority", "avg_transit_days": 2.1, "on_time_pct": 97.4 },
+            { "warehouse_code": "WH-EAST", "carrier": "UPS Ground", "avg_transit_days": 3.4, "on_time_pct": 94.8 },
+            { "warehouse_code": "WH-EU", "carrier": "DHL Express", "avg_transit_days": 2.6, "on_time_pct": 96.2 }
+          ]
+        }
+      ],
+      "joins": [
+        {
+          "fromTable": "delta_orders",
+          "toTable": "delta_shipments",
+          "joinType": "LEFT JOIN",
+          "conditions": [
+            { "fromColumn": "warehouse_code", "toColumn": "warehouse_code" }
+          ],
+          "description": "Join Delta orders with warehouse fulfillment SLA metrics"
+        }
+      ],
+      "presetQueries": [
+        {
+          "label": "Spark Delta Orders × SLA",
+          "sql": "SELECT `ord`.`segment`, `sh`.`carrier`, SUM(`ord`.`order_amount`) AS gross_sales, AVG(`sh`.`on_time_pct`) AS avg_on_time\nFROM `delta_orders` `ord`\nLEFT JOIN `delta_shipments` `sh` ON `ord`.`warehouse_code` = `sh`.`warehouse_code`\nGROUP BY `ord`.`segment`, `sh`.`carrier`\nORDER BY gross_sales DESC\nLIMIT 10"
+        },
+        {
+          "label": "DESCRIBE delta_orders",
+          "sql": "DESCRIBE delta_orders"
+        }
+      ]
+    },
+    {
+      "id": "db-oracle",
+      "name": "oracle_erp",
+      "label": "Oracle ERP Core",
+      "engine": "Oracle 19c",
+      "dialect": "oracle",
+      "defaultSchema": "ERP",
+      "tables": [
+        {
+          "name": "ERP_INVOICES",
+          "schema": "ERP",
+          "defaultAlias": "inv",
+          "description": "Oracle AP/AR invoice ledger lines",
+          "columns": [
+            { "name": "INVOICE_ID", "sqlType": "VARCHAR2(20)", "kind": "string", "primaryKey": true },
+            { "name": "VENDOR_ID", "sqlType": "VARCHAR2(16)", "kind": "string", "foreignKey": "ERP_VENDORS.VENDOR_ID" },
+            { "name": "COST_CENTER", "sqlType": "VARCHAR2(24)", "kind": "string" },
+            { "name": "INVOICE_AMT", "sqlType": "NUMBER(12,2)", "kind": "number" },
+            { "name": "TAX_AMT", "sqlType": "NUMBER(10,2)", "kind": "number" }
+          ],
+          "rows": [
+            { "INVOICE_ID": "INV-5001", "VENDOR_ID": "VND-10", "COST_CENTER": "CLOUD-INFRA", "INVOICE_AMT": 48200, "TAX_AMT": 3856 },
+            { "INVOICE_ID": "INV-5002", "VENDOR_ID": "VND-20", "COST_CENTER": "DATA-ENG", "INVOICE_AMT": 19500, "TAX_AMT": 1560 },
+            { "INVOICE_ID": "INV-5003", "VENDOR_ID": "VND-10", "COST_CENTER": "SECURITY", "INVOICE_AMT": 27400, "TAX_AMT": 2192 },
+            { "INVOICE_ID": "INV-5004", "VENDOR_ID": "VND-30", "COST_CENTER": "MARKETING", "INVOICE_AMT": 12800, "TAX_AMT": 1024 }
+          ]
+        },
+        {
+          "name": "ERP_VENDORS",
+          "schema": "ERP",
+          "defaultAlias": "ven",
+          "description": "Master Oracle vendor directory",
+          "columns": [
+            { "name": "VENDOR_ID", "sqlType": "VARCHAR2(16)", "kind": "string", "primaryKey": true },
+            { "name": "VENDOR_NAME", "sqlType": "VARCHAR2(64)", "kind": "string" },
+            { "name": "COUNTRY_CODE", "sqlType": "VARCHAR2(8)", "kind": "string" },
+            { "name": "PAYMENT_TERMS", "sqlType": "VARCHAR2(16)", "kind": "string" }
+          ],
+          "rows": [
+            { "VENDOR_ID": "VND-10", "VENDOR_NAME": "Oracle Cloud Infrastructure", "COUNTRY_CODE": "US", "PAYMENT_TERMS": "NET30" },
+            { "VENDOR_ID": "VND-20", "VENDOR_NAME": "Databricks Partner Services", "COUNTRY_CODE": "US", "PAYMENT_TERMS": "NET45" },
+            { "VENDOR_ID": "VND-30", "VENDOR_NAME": "EMEA Media Group", "COUNTRY_CODE": "UK", "PAYMENT_TERMS": "NET30" }
+          ]
+        }
+      ],
+      "joins": [
+        {
+          "fromTable": "ERP_INVOICES",
+          "toTable": "ERP_VENDORS",
+          "joinType": "INNER JOIN",
+          "conditions": [
+            { "fromColumn": "VENDOR_ID", "toColumn": "VENDOR_ID" }
+          ],
+          "description": "Join Oracle invoice lines with master vendor directory"
+        }
+      ],
+      "presetQueries": [
+        {
+          "label": "Oracle FETCH FIRST + JOIN",
+          "sql": "SELECT ven.VENDOR_NAME, inv.COST_CENTER, SUM(inv.INVOICE_AMT) AS TOTAL_BILLED\nFROM ERP_INVOICES inv\nINNER JOIN ERP_VENDORS ven ON inv.VENDOR_ID = ven.VENDOR_ID\nGROUP BY ven.VENDOR_NAME, inv.COST_CENTER\nORDER BY TOTAL_BILLED DESC\nFETCH FIRST 5 ROWS ONLY"
+        },
+        {
+          "label": "Oracle ROWNUM + NVL",
+          "sql": "SELECT inv.INVOICE_ID, inv.COST_CENTER, NVL(inv.TAX_AMT, 0) AS TAX_SAFE\nFROM ERP_INVOICES inv\nWHERE ROWNUM <= 3"
+        },
+        {
+          "label": "SELECT SYSDATE FROM DUAL",
+          "sql": "SELECT SYSDATE AS CURRENT_DB_DATE, USER AS CURRENT_SCHEMA FROM DUAL"
+        }
+      ]
+    }
+  ],
+  "sqlKeywords": [
+    "SELECT",
+    "FROM",
+    "WHERE",
+    "INNER JOIN",
+    "LEFT JOIN",
+    "RIGHT JOIN",
+    "ON",
+    "AND",
+    "OR",
+    "AS",
+    "GROUP BY",
+    "ORDER BY",
+    "DESC",
+    "ASC",
+    "LIMIT",
+    "DISTINCT",
+    "USE",
+    "SHOW TABLES",
+    "SHOW DATABASES",
+    "DESCRIBE"
+  ],
+  "sqlFunctions": [
+    { "name": "SUM", "signature": "SUM(col)", "description": "Sum numeric values" },
+    { "name": "AVG", "signature": "AVG(col)", "description": "Average numeric values" },
+    { "name": "COUNT", "signature": "COUNT(col)", "description": "Count matching rows" },
+    { "name": "MIN", "signature": "MIN(col)", "description": "Minimum value" },
+    { "name": "MAX", "signature": "MAX(col)", "description": "Maximum value" }
+  ],
+  "dialectMeta": {
+    "postgres": {
+      "label": "PostgreSQL",
+      "keywords": ["ILIKE", "RETURNING", "NULLS LAST", "DATE_TRUNC"],
+      "functions": [
+        { "name": "COALESCE", "signature": "COALESCE(a, b)", "description": "First non-null expression" },
+        { "name": "DATE_TRUNC", "signature": "DATE_TRUNC('month', col)", "description": "Truncate timestamp to unit" }
+      ]
+    },
+    "snowflake": {
+      "label": "Snowflake",
+      "keywords": ["QUALIFY", "IFF", "FLATTEN"],
+      "functions": [
+        { "name": "COALESCE", "signature": "COALESCE(a, b)", "description": "First non-null expression" },
+        { "name": "IFF", "signature": "IFF(cond, a, b)", "description": "Inline conditional expression" }
+      ]
+    },
+    "impala": {
+      "label": "Apache Impala",
+      "keywords": ["COMPUTE STATS", "REFRESH", "INVALIDATE METADATA", "STRAIGHT_JOIN", "LIMIT"],
+      "functions": [
+        { "name": "NDV", "signature": "NDV(col)", "description": "Approximate distinct count (Impala)" },
+        { "name": "IFNULL", "signature": "IFNULL(expr, fallback)", "description": "Replace NULL with fallback" },
+        { "name": "APPX_MEDIAN", "signature": "APPX_MEDIAN(col)", "description": "Approximate median (Impala)" }
+      ]
+    },
+    "spark": {
+      "label": "Spark SQL",
+      "keywords": ["LATERAL VIEW", "DISTRIBUTE BY", "CLUSTER BY", "CACHE TABLE", "LIMIT"],
+      "functions": [
+        { "name": "COALESCE", "signature": "COALESCE(a, b)", "description": "First non-null value" },
+        { "name": "COLLECT_LIST", "signature": "COLLECT_LIST(col)", "description": "Aggregate column values into array" },
+        { "name": "EXPLODE", "signature": "EXPLODE(array_col)", "description": "Explode array elements to rows" },
+        { "name": "DATE_TRUNC", "signature": "DATE_TRUNC('MONTH', col)", "description": "Truncate timestamp in Spark SQL" }
+      ]
+    },
+    "oracle": {
+      "label": "Oracle SQL",
+      "keywords": ["FETCH FIRST 5 ROWS ONLY", "ROWNUM", "DUAL", "MINUS", "CONNECT BY", "START WITH"],
+      "functions": [
+        { "name": "NVL", "signature": "NVL(expr, fallback)", "description": "Oracle null replacement" },
+        { "name": "DECODE", "signature": "DECODE(expr, s1, r1, def)", "description": "Oracle inline switch" },
+        { "name": "TO_DATE", "signature": "TO_DATE(str, 'YYYY-MM-DD')", "description": "Parse string into Oracle DATE" },
+        { "name": "SYSDATE", "signature": "SYSDATE", "description": "Current Oracle database timestamp" }
+      ]
+    }
+  }
+}

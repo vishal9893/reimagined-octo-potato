@@ -1,40 +1,207 @@
 <div class="sqllab-shell">
   <aside class="schema-panel">
-    <h3>Database Schema</h3>
-    @for (ds of store.datasets(); track ds.id) {
-      <div class="table-box">
-        <div class="table-name">{{ ds.name }}</div>
-        <ul>
-          @for (col of ds.columns; track col.name) {
-            <li>
-              <span>{{ col.name }}</span>
-              <span class="type">{{ col.type }}</span>
-            </li>
-          }
-        </ul>
+    <div class="db-header">
+      <div class="db-title-row">
+        <h3>Database Explorer</h3>
+        <button
+          class="icon-btn"
+          title="Reload metadata from database JSON endpoint"
+          (click)="sqlCatalog.refreshFromBackend()"
+        >
+          &#x21bb;
+        </button>
       </div>
+
+      <select
+        class="db-select"
+        title="Select active database"
+        [value]="sqlCatalog.activeDatabaseId()"
+        (change)="onDatabaseChange($event)"
+      >
+        @for (db of sqlCatalog.databases(); track db.id) {
+          <option [value]="db.id">{{ db.name }} ({{ db.engine }})</option>
+        }
+      </select>
+
+      <input
+        class="schema-search"
+        type="text"
+        placeholder="Filter tables or attributes..."
+        [value]="schemaSearch()"
+        (input)="schemaSearch.set($any($event.target).value)"
+      />
+    </div>
+
+    @if (sqlCatalog.activeDatabase(); as db) {
+      <div class="schema-section-lbl">
+        Tables in {{ db.name }}.{{ db.defaultSchema }} ({{ filteredTables().length }})
+      </div>
+
+      @for (tbl of filteredTables(); track tbl.name) {
+        <div class="table-box">
+          <div class="table-head">
+            <button class="table-toggle" (click)="toggleTable(tbl.name)">
+              <span class="caret">{{ collapsedTables()[tbl.name] ? '▸' : '▾' }}</span>
+              <span class="table-name">{{ tbl.name }}</span>
+              <span class="alias-pill" title="Suggested alias">{{ tbl.defaultAlias }}</span>
+              @if (tbl.isVirtual) {
+                <span class="virtual-pill">VIRT</span>
+              }
+            </button>
+            <button
+              class="mini-insert"
+              title="Insert table & alias at cursor"
+              (click)="insertTableSnippet(tbl)"
+            >
+              + Table
+            </button>
+          </div>
+
+          @if (!collapsedTables()[tbl.name]) {
+            <ul>
+              @for (col of tbl.columns; track col.name) {
+                <li
+                  class="col-row"
+                  title="Click to insert attribute at cursor"
+                  (click)="insertColumnSnippet(tbl, col.name)"
+                >
+                  <span class="col-left">
+                    <span class="col-name">{{ col.name }}</span>
+                    @if (col.primaryKey) {
+                      <span class="key-badge pk">PK</span>
+                    }
+                    @if (col.foreignKey) {
+                      <span class="key-badge fk" [title]="'References ' + col.foreignKey">FK</span>
+                    }
+                  </span>
+                  <span class="type">{{ col.sqlType }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      @if (db.joins.length > 0) {
+        <div class="schema-section-lbl joins-lbl">Suggested Joins ({{ db.joins.length }})</div>
+        <div class="joins-list">
+          @for (j of db.joins; track $index) {
+            <button
+              class="join-card"
+              [title]="j.description || 'Click to insert JOIN clause'"
+              (click)="insertJoinSnippet(j)"
+            >
+              <div class="join-title">
+                <span class="join-type">{{ j.joinType }}</span>
+                <span>{{ j.fromTable }} → {{ j.toTable }}</span>
+              </div>
+              @if (j.description) {
+                <div class="join-desc">{{ j.description }}</div>
+              }
+            </button>
+          }
+        </div>
+      }
     }
   </aside>
 
   <section class="editor-panel">
     <div class="editor-bar">
-      <h3>SQL Lab</h3>
+      <div class="editor-title-group">
+        <h3>SQL Editor</h3>
+        @if (sqlCatalog.activeDatabase(); as db) {
+          <span class="db-badge">{{ db.name }} · {{ db.engine }}</span>
+          @if (sqlCatalog.activeDialectMeta(); as dMeta) {
+            <span class="dialect-badge">{{ dMeta.label }}</span>
+          }
+        }
+      </div>
+
       <div class="btns">
-        <button class="btn primary" (click)="runQuery()">Run Query</button>
+        <button class="btn" title="Trigger autocomplete (Ctrl+Space)" (click)="triggerManualSuggestions()">
+          &#x2728; Suggest (Ctrl+Space)
+        </button>
+        <button class="btn primary" title="Run query (Ctrl+Enter)" (click)="runQuery()">
+          &#9654; Run Query
+        </button>
         <button class="btn" [disabled]="!results().length" (click)="saveDataset()">
           Save as Virtual Dataset
         </button>
       </div>
     </div>
 
-    <textarea
-      class="sql-input"
-      rows="6"
-      [value]="sql()"
-      (input)="onSqlInput($event)"
-    ></textarea>
+    @if (sqlCatalog.activeDatabase(); as db) {
+      <div class="preset-bar">
+        <span class="preset-lbl">Templates:</span>
+        @for (p of db.presetQueries; track p.label) {
+          <button class="preset-chip" (click)="loadPreset(p.sql)">{{ p.label }}</button>
+        }
 
-    @if (statusMsg(); as msg) {
+        @if (detectedAliases().length > 0) {
+          <span class="alias-divider">Active Aliases:</span>
+          @for (b of detectedAliases(); track b.alias) {
+            <button
+              class="active-alias-chip"
+              title="Insert alias prefix & show attributes"
+              (click)="insertSnippetAtCursor(b.alias + '.')"
+            >
+              <strong>{{ b.alias }}</strong> &rarr; {{ b.tableName }}
+            </button>
+          }
+        }
+      </div>
+    }
+
+    <div class="editor-wrapper">
+      <textarea
+        #sqlEditor
+        class="sql-input"
+        rows="7"
+        spellcheck="false"
+        placeholder="Type SQL (e.g. SELECT s.region FROM sales_records s INNER JOIN ...). Press Ctrl+Space for suggestions."
+        [value]="sql()"
+        (input)="onSqlInput($event)"
+        (click)="onEditorClick()"
+        (keydown)="onEditorKeydown($event)"
+      ></textarea>
+
+      @if (isSuggestOpen() && suggestionState(); as state) {
+        <div
+          class="autocomplete-popover"
+          [style.top.px]="popupTop()"
+          [style.left.px]="popupLeft()"
+        >
+          <div class="ac-header">
+            <span>{{ state.contextLabel }}</span>
+            <button class="ac-close" (click)="closeSuggestions()">Esc &times;</button>
+          </div>
+          <div class="ac-list">
+            @for (item of state.items; track $index) {
+              <button
+                type="button"
+                class="ac-item"
+                [class.active]="$index === activeSuggestIdx()"
+                (mousedown)="$event.preventDefault(); applySuggestion(item)"
+                (mouseenter)="activeSuggestIdx.set($index)"
+              >
+                <span class="ac-badge" [class]="'ac-badge kind-' + item.kind">{{ item.badge }}</span>
+                <span class="ac-main">
+                  <span class="ac-label">{{ item.label }}</span>
+                  <span class="ac-detail">{{ item.detail }}</span>
+                </span>
+              </button>
+            }
+          </div>
+          <div class="ac-footer">
+            ↑↓ Navigate · Tab / Enter Insert · Ctrl+Enter Run
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (errorMsg(); as err) {
+      <div class="error-msg">{{ err }}</div>
+    } @else if (statusMsg(); as msg) {
       <div class="status-msg">{{ msg }}</div>
     }
 
@@ -59,7 +226,9 @@
           </tbody>
         </table>
       } @else {
-        <p class="empty">Click "Run Query" to execute SQL against sales_records.</p>
+        <p class="empty">
+          Type a query with database, table aliases, or JOINs — press <code>Ctrl+Space</code> for suggestions and <code>Ctrl+Enter</code> to run.
+        </p>
       }
     </div>
   </section>

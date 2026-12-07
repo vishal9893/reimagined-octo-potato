@@ -12,4 +12,5 @@ export const DTT_STORAGE_KEYS = {
 
 export const DTT_API_ENDPOINTS = {
   dashboards: '/api/dashboards',
+  sqlMetadata: '/api/sql/metadata',
 } as const;
