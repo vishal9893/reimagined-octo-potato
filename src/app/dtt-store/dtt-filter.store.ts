@@ -126,14 +126,14 @@ export class FilterStore {
     widgetId?: string,
     metricOverride?: string
   ): { dataset: DttDataset; rows: DttDataRow[] } {
-    const dataset = this.datasetStore.getDatasetById(datasetId);
+    const { dataset, rows: sourceRows } = this.datasetStore.getRowsForWidget(datasetId, widgetId);
     const metricKey = resolveDatasetMetricKey(dataset, metricOverride);
     const allChips = [
       ...this._dashboardFilterChips(),
       ...this.activeSectionFilterChips(),
       ...(widgetId ? this._widgetFilterChips()[widgetId] ?? [] : []),
     ];
-    const rows = filterDatasetRows(dataset.rows, this._filters(), metricKey, this.crossFilter(), allChips);
+    const rows = filterDatasetRows(sourceRows, this._filters(), metricKey, this.crossFilter(), allChips);
     return { dataset, rows };
   }
 

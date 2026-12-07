@@ -50,6 +50,11 @@ export class DashboardTabsComponent {
   readonly newName = signal('');
   readonly showArrangeModal = signal(false);
   readonly draftTabs = signal<DraftTab[]>([]);
+  readonly showSaveModal = signal(false);
+  readonly saveTargetId = signal<string | null>(null);
+  readonly saveSectionName = signal('');
+  readonly saveSectionDesc = signal('');
+  readonly savedToast = signal<string | null>(null);
 
   startRename(id: string) {
     this.store.switchSectionTab(id);
@@ -102,5 +107,32 @@ export class DashboardTabsComponent {
   applyArrangeOrder() {
     this.store.reorderSectionTabs(this.draftTabs().map((t) => t.id));
     this.showArrangeModal.set(false);
+  }
+
+  openSaveSectionModal(sectionId?: string, title?: string) {
+    const id = sectionId || this.store.activeSectionId();
+    if (!id) return;
+    const resolvedTitle = title ?? this.store.tabs().find((t) => t.id === id)?.title ?? '';
+    this.saveTargetId.set(id);
+    this.saveSectionName.set(resolvedTitle);
+    this.saveSectionDesc.set('');
+    this.showSaveModal.set(true);
+  }
+
+  closeSaveSectionModal() {
+    this.showSaveModal.set(false);
+  }
+
+  confirmSaveSection() {
+    const saved = this.store.saveSectionAsTemplate(
+      this.saveTargetId() ?? undefined,
+      this.saveSectionName(),
+      this.saveSectionDesc()
+    );
+    this.showSaveModal.set(false);
+    if (saved) {
+      this.savedToast.set(`Saved "${saved.name}" to Sections`);
+      setTimeout(() => this.savedToast.set(null), 2600);
+    }
   }
 }

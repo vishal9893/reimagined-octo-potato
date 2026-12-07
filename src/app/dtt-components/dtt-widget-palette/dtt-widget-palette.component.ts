@@ -11,6 +11,7 @@ import {
   LayoutProps,
 } from '../../dtt-store/dtt.model';
 import { GridTargetPopoverComponent, PlacementTargetItem } from './dtt-grid-target-popover.component';
+import { DttSavedSectionTemplate } from '../../dtt-store/dtt-section-library.store';
 export type { DragPayload } from '../../dtt-store/dtt.model';
 
 interface PaletteBlock {
@@ -197,6 +198,8 @@ export class WidgetPaletteComponent {
 
   readonly paletteSearch = signal('');
   readonly datasetFilter = signal<'all' | 'ds-sales' | 'ds-marketing' | 'ds-support'>('all');
+  readonly quickSectionName = signal('');
+  readonly sectionSavedNote = signal<string | null>(null);
 
   readonly placementItem = signal<PlacementTargetItem | null>(null);
   readonly placementKey = signal<string | null>(null);
@@ -306,6 +309,37 @@ export class WidgetPaletteComponent {
 
   removePaletteFilter(id: string) {
     this.filterChips.update((list) => list.filter((f) => f.id !== id));
+  }
+
+  saveActiveSectionToLibrary() {
+    const saved = this.store.saveSectionAsTemplate(
+      this.store.activeSectionId(),
+      this.quickSectionName()
+    );
+    if (saved) {
+      this.quickSectionName.set('');
+      this.sectionSavedNote.set(`Saved "${saved.name}"`);
+      setTimeout(() => this.sectionSavedNote.set(null), 2200);
+    }
+  }
+
+  addSavedSection(item: DttSavedSectionTemplate) {
+    this.store.addSectionFromTemplate(item.template);
+  }
+
+  deleteSavedSection(id: string, event: Event) {
+    event.stopPropagation();
+    this.store.sectionLibrary.deleteSavedSection(id);
+  }
+
+  toSavedSectionPayload(item: DttSavedSectionTemplate): DragPayload {
+    return {
+      source: 'palette-node',
+      type: 'section',
+      name: 'section',
+      layoutProps: { label: item.name },
+      template: item.template,
+    };
   }
 
   toNodePayload(item: PaletteBlock): DragPayload {

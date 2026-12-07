@@ -61,6 +61,9 @@
 }
 .view-actions { opacity: 0.45; transition: opacity 0.18s ease; }
 .node-chart:hover .view-actions, .node-grid:hover .view-actions { opacity: 1; }
+.widget-ref-time { font-size: 0.65rem; color: var(--text-muted); margin-right: 2px; }
+.spin-icon { display: inline-block; animation: dttWidgetSpin 0.8s linear infinite; }
+@keyframes dttWidgetSpin { to { transform: rotate(360deg); } }
 .ghost-btn { font-size: 0.7rem; color: var(--text-secondary); }
 .ghost-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
 .type-pill { font-size: 0.68rem; text-transform: uppercase; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--border-color); }

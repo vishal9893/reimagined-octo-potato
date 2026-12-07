@@ -75,6 +75,23 @@ export class DashboardCatalogStore {
     this.persist();
   }
 
+  cloneDashboard(id: string): DashboardCatalogEntry | null {
+    const source = this.getById(id);
+    if (!source) return null;
+    const reIdTree = (node: LayoutNodeJson): LayoutNodeJson => ({
+      ...node,
+      id: generateId(node.type),
+      ...(node.layoutProps ? { layoutProps: { ...node.layoutProps } } : {}),
+      ...(node.widgets ? { widgets: node.widgets.map(reIdTree) } : {}),
+    });
+    const clonedPayload: SavedWorkspacePayload = {
+      ...structuredClone(source.payload),
+      sections: (source.payload.sections ?? []).map(reIdTree),
+    };
+    const nextId = generateId('dash');
+    return this.saveDashboard(nextId, clonedPayload, `${source.title} (Copy)`);
+  }
+
   deleteDashboard(id: string) {
     this._entries.update((list) => list.filter((e) => e.id !== id));
     this.persist();

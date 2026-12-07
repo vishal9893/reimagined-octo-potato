@@ -177,3 +177,22 @@
   cursor: pointer;
   padding: 0 2px;
 }
+.save-sec-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+.save-sec-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sec-saved-note {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--status-success-text);
+}

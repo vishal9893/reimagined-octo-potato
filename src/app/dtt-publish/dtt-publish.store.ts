@@ -45,6 +45,8 @@ export class PublishStore {
   readonly rawJsonText = signal<string>('');
   readonly parseError = signal<string | null>(null);
   readonly publishedAt = signal<string | null>(null);
+  readonly isRefreshingData = this.datasetStore.isRefreshing;
+  readonly lastRefreshedAt = this.datasetStore.lastRefreshedAt;
 
   readonly tabs = computed(() =>
     this.sections().map((sec) => {
@@ -309,15 +311,47 @@ export class PublishStore {
     }
   }
 
+  refreshDashboardData(): void {
+    const refs: { widgetId: string; datasetId?: string }[] = [];
+    const collect = (nodes: LayoutNodeJson[]) => {
+      for (const n of nodes) {
+        if (n.type === 'chart' || n.type === 'grid') {
+          refs.push({
+            widgetId: n.id,
+            datasetId: typeof n.layoutProps?.datasetId === 'string' ? n.layoutProps.datasetId : undefined,
+          });
+        }
+        if (n.widgets?.length) collect(n.widgets);
+      }
+    };
+    collect(this.sections());
+    this.datasetStore.refreshAllDatasets(refs);
+  }
+
+  refreshWidgetData(widgetId: string, datasetId?: string): void {
+    this.datasetStore.refreshWidgetData(widgetId, datasetId);
+  }
+
+  isWidgetRefreshing(widgetId: string): boolean {
+    return this.datasetStore.isWidgetRefreshing(widgetId);
+  }
+
+  getWidgetRefreshedAt(widgetId: string): string | null {
+    return this.datasetStore.widgetRefreshedAt()[widgetId] ?? null;
+  }
+
   getRowsForWidget(node: LayoutNodeJson): { dataset: DttDataset; rows: DttDataRow[] } {
-    const dataset = this.datasetStore.getDatasetById(node.layoutProps?.datasetId);
+    const { dataset, rows: sourceRows } = this.datasetStore.getRowsForWidget(
+      node.layoutProps?.datasetId,
+      node.id
+    );
     const metricKey = resolveDatasetMetricKey(dataset, node.layoutProps?.metric);
     const chips = [
       ...this.dashboardFilterChips(),
       ...this.activeSectionChips(),
       ...(this.widgetFilterChips()[node.id] ?? []),
     ];
-    const rows = filterDatasetRows(dataset.rows, this.filters(), metricKey, this.crossFilter(), chips);
+    const rows = filterDatasetRows(sourceRows, this.filters(), metricKey, this.crossFilter(), chips);
     return { dataset, rows };
   }
 

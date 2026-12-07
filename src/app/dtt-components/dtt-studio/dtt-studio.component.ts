@@ -65,6 +65,10 @@ export class StudioComponent implements OnInit {
     this.router.navigate(['/dashboard', entry.id]);
   }
 
+  cloneSavedDashboard(id: string) {
+    this.store.catalog.cloneDashboard(id);
+  }
+
   deleteSavedDashboard(id: string) {
     this.store.catalog.deleteDashboard(id);
   }

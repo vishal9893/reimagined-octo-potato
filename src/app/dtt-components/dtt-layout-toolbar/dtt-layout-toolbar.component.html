@@ -86,6 +86,16 @@
         <button class="btn" (click)="toggleJson.emit()">JSON</button>
       }
 
+      <button
+        class="btn"
+        [disabled]="store.isRefreshingData()"
+        title="Refresh all dashboard widgets with latest separate data"
+        (click)="store.refreshDashboardData()"
+      >
+        <span [class.spin-icon]="store.isRefreshingData()">&#x21bb;</span>
+        {{ store.isRefreshingData() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+
       <button class="btn" title="Reset dashboards to default" (click)="store.resetToDefault()">
         Reset
       </button>
@@ -124,6 +134,10 @@
       >
         {{ store.isEditMode() ? 'Done Editing' : 'Edit Dashboard' }}
       </button>
+    }
+
+    @if (store.lastRefreshedAt(); as refreshedAt) {
+      <span class="badge" title="Last dashboard data refresh">Data {{ refreshedAt }}</span>
     }
 
     @if (store.isDraftDashboard() && !store.hasWidgets()) {

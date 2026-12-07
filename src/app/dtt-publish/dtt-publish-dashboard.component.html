@@ -9,7 +9,9 @@
       <span class="pub-brand">&#9670; Superset Dtt</span>
     }
     <span class="pub-badge">Published View</span>
-    @if (publishStore.publishedAt(); as ts) {
+    @if (publishStore.lastRefreshedAt(); as rts) {
+      <span class="pub-time">Data {{ rts }}</span>
+    } @else if (publishStore.publishedAt(); as ts) {
       <span class="pub-time">Updated {{ ts }}</span>
     }
   </div>
@@ -35,6 +37,15 @@
       @if (publishStore.activeFilterCount() > 0) {
         ({{ publishStore.activeFilterCount() }})
       }
+    </button>
+
+    <button
+      class="btn"
+      [disabled]="publishStore.isRefreshingData()"
+      title="Refresh all widgets with latest separate data"
+      (click)="publishStore.refreshDashboardData()"
+    >
+      {{ publishStore.isRefreshingData() ? 'Refreshing...' : '&#x21bb; Refresh Data' }}
     </button>
 
     <button class="btn" (click)="syncFromStudio()" title="Reload latest saved dashboard from Studio">

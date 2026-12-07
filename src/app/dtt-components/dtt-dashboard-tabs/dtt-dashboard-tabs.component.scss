@@ -46,6 +46,27 @@
   white-space: nowrap;
 }
 .tab-item.active .tab-label { color: var(--text-primary); }
+.tab-save,
+.tab-clone {
+  border: none;
+  background: transparent;
+  padding: 6px 4px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.tab-save:hover,
+.tab-clone:hover { color: var(--accent-strong); }
+.saved-toast {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+  white-space: nowrap;
+}
 .tab-close {
   border: none;
   background: transparent;
@@ -284,4 +305,23 @@
   background: var(--accent);
   border-color: var(--accent);
   color: var(--text-inverse);
+}
+.save-sec-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.save-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.save-field input {
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 0.84rem;
 }

@@ -23,9 +23,22 @@
           <span class="title-text">{{ n.layoutProps?.label ?? n.id }}</span>
           <span class="ds-pill">{{ widgetData().dataset.label ?? widgetData().dataset.name }}</span>
         </div>
-        <button class="csv-btn" title="Export filtered rows to CSV" (click)="exportCsv()">
-          &#8595; CSV
-        </button>
+        <div class="pub-widget-actions">
+          @if (publishStore.getWidgetRefreshedAt(n.id); as wt) {
+            <span class="pub-ref-time">{{ wt }}</span>
+          }
+          <button
+            class="csv-btn"
+            [disabled]="publishStore.isWidgetRefreshing(n.id)"
+            title="Refresh only this widget's data"
+            (click)="publishStore.refreshWidgetData(n.id, n.layoutProps?.datasetId)"
+          >
+            <span [class.spin-icon]="publishStore.isWidgetRefreshing(n.id)">&#x21bb;</span>
+          </button>
+          <button class="csv-btn" title="Export filtered rows to CSV" (click)="exportCsv()">
+            &#8595; CSV
+          </button>
+        </div>
       </header>
 
       @if (publishStore.getWidgetChips(n.id).length > 0) {

@@ -112,26 +112,29 @@ export class NodeTreeStore {
     return this.addSectionFromTemplate(createBlankSectionLayout(cleanTitle));
   }
 
-  addSectionFromTemplate(template: LayoutNodeJson): string {
+  addSectionFromTemplate(template: LayoutNodeJson, insertAfterId?: string): string {
     this.recordHistory();
-    const clone = (node: LayoutNodeJson, parentId: string | null): string => {
-      const id = generateId(node.type);
-      const childIds = (node.widgets ?? []).map((c) => clone(c, id));
-      this.getOrCreateSignal(id).set({
-        id,
-        type: node.type,
-        name: node.name ?? node.type,
-        value: node.value,
-        parentId,
-        layoutProps: { ...(node.layoutProps ?? {}) },
-        childIds,
-      });
-      return id;
-    };
-    const secId = clone(template, null);
-    this._sectionIds.update((ids) => [...ids, secId]);
+    const secId = this.instantiateSubtree(template, null);
+    this._sectionIds.update((ids) => {
+      if (insertAfterId) {
+        const idx = ids.indexOf(insertAfterId);
+        if (idx !== -1) return [...ids.slice(0, idx + 1), secId, ...ids.slice(idx + 1)];
+      }
+      return [...ids, secId];
+    });
     this._activeSectionId.set(secId);
     return secId;
+  }
+
+  cloneSection(sectionId: string): string | null {
+    const json = this.serializeSubtree(sectionId);
+    if (!json) return null;
+    const header = json.widgets?.find((w) => w.type === 'header');
+    const baseTitle = header?.value?.trim() || String(json.layoutProps?.label ?? '').trim() || 'Section';
+    const copyTitle = `${baseTitle} (Copy)`;
+    if (header) header.value = copyTitle;
+    if (json.layoutProps?.label) json.layoutProps = { ...json.layoutProps, label: copyTitle };
+    return this.addSectionFromTemplate(json, sectionId);
   }
 
   renameSection(sectionId: string, title: string): string | null {
@@ -213,6 +216,31 @@ export class NodeTreeStore {
     }
 
     return id;
+  }
+
+  cloneNode(id: string): { clonedId: string; parentId: string | null } | null {
+    const existing = this.getOrCreateSignal(id)();
+    if (!existing) return null;
+    if (existing.parentId === null) {
+      const secId = this.cloneSection(id);
+      return secId ? { clonedId: secId, parentId: null } : null;
+    }
+    const json = this.serializeSubtree(id);
+    if (!json) return null;
+    if ((json.type === 'chart' || json.type === 'grid') && json.layoutProps?.label) {
+      json.layoutProps = { ...json.layoutProps, label: `${json.layoutProps.label} (Copy)` };
+    }
+    this.recordHistory();
+    const clonedId = this.instantiateSubtree(json, existing.parentId);
+    this.getOrCreateSignal(existing.parentId).update((p) => {
+      if (!p) return p;
+      const idx = p.childIds.indexOf(id);
+      return {
+        ...p,
+        childIds: this.insertAt(p.childIds, clonedId, idx === -1 ? undefined : idx + 1),
+      };
+    });
+    return { clonedId, parentId: existing.parentId };
   }
 
   deleteNode(id: string): string | null {
@@ -328,28 +356,33 @@ export class NodeTreeStore {
     this._redoStack.set([]);
   }
 
+  exportSectionJson(sectionId: string): LayoutNodeJson | null {
+    return this.serializeSubtree(sectionId);
+  }
+
   exportToJson(): LayoutNodeJson[] {
-    const build = (id: string): LayoutNodeJson | null => {
-      const node = this.getOrCreateSignal(id)();
-      if (!node) return null;
-      return {
-        type: node.type,
-        id: node.id,
-        name: node.name,
-        ...(node.value !== undefined ? { value: node.value } : {}),
-        ...(Object.keys(node.layoutProps).length ? { layoutProps: node.layoutProps } : {}),
-        ...(node.childIds.length
-          ? {
-              widgets: node.childIds
-                .map((cid) => build(cid))
-                .filter((n): n is LayoutNodeJson => n !== null),
-            }
-          : {}),
-      };
-    };
     return this._sectionIds()
-      .map((id) => build(id))
+      .map((id) => this.serializeSubtree(id))
       .filter((n): n is LayoutNodeJson => n !== null);
+  }
+
+  private serializeSubtree(id: string): LayoutNodeJson | null {
+    const node = this.getOrCreateSignal(id)();
+    if (!node) return null;
+    return {
+      type: node.type,
+      id: node.id,
+      name: node.name,
+      ...(node.value !== undefined ? { value: node.value } : {}),
+      ...(Object.keys(node.layoutProps).length ? { layoutProps: node.layoutProps } : {}),
+      ...(node.childIds.length
+        ? {
+            widgets: node.childIds
+              .map((cid) => this.serializeSubtree(cid))
+              .filter((n): n is LayoutNodeJson => n !== null),
+          }
+        : {}),
+    };
   }
 
   restoreSnapshot(sections: LayoutNodeJson[]) {
@@ -380,6 +413,38 @@ export class NodeTreeStore {
 
   getNodeSnapshot(id: string): FlatNode | undefined {
     return this.getOrCreateSignal(id)();
+  }
+
+  getAllWidgetRefs(): { widgetId: string; datasetId?: string }[] {
+    const refs: { widgetId: string; datasetId?: string }[] = [];
+    for (const nodeSig of this.nodeMap.values()) {
+      const node = nodeSig();
+      if (node && (node.type === 'chart' || node.type === 'grid')) {
+        refs.push({
+          widgetId: node.id,
+          datasetId:
+            typeof node.layoutProps?.datasetId === 'string'
+              ? node.layoutProps.datasetId
+              : undefined,
+        });
+      }
+    }
+    return refs;
+  }
+
+  private instantiateSubtree(node: LayoutNodeJson, parentId: string | null): string {
+    const id = generateId(node.type);
+    const childIds = (node.widgets ?? []).map((c) => this.instantiateSubtree(c, id));
+    this.getOrCreateSignal(id).set({
+      id,
+      type: node.type,
+      name: node.name ?? node.type,
+      value: node.value,
+      parentId,
+      layoutProps: { ...(node.layoutProps ?? {}) },
+      childIds,
+    });
+    return id;
   }
 
   private recordHistory() {

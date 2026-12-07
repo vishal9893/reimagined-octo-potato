@@ -35,6 +35,22 @@
       }
 
       <button
+        class="tab-save"
+        title="Save this section as reusable template"
+        (click)="openSaveSectionModal(tab.id, tab.title)"
+      >
+        &#9734;
+      </button>
+
+      <button
+        class="tab-clone"
+        title="Clone this section tab"
+        (click)="store.cloneSectionTab(tab.id)"
+      >
+        &#x2398;
+      </button>
+
+      <button
         class="tab-close"
         title="Delete tab"
         (click)="store.deleteSectionTab(tab.id)"
@@ -66,6 +82,16 @@
       </button>
     }
 
+    @if (store.tabs().length > 0) {
+      <button
+        class="arrange-btn"
+        title="Save active section to reusable Sections Library"
+        (click)="openSaveSectionModal()"
+      >
+        + Save Section
+      </button>
+    }
+
     @if (store.tabs().length > 1) {
       <button
         class="arrange-btn"
@@ -74,6 +100,10 @@
       >
         &#8645; Arrange Tabs
       </button>
+    }
+
+    @if (savedToast(); as msg) {
+      <span class="saved-toast">{{ msg }}</span>
     }
   </div>
 </div>
@@ -128,6 +158,48 @@
       <footer class="arrange-foot">
         <button class="foot-btn" (click)="closeArrangeModal()">Cancel</button>
         <button class="foot-btn primary" (click)="applyArrangeOrder()">Apply Order</button>
+      </footer>
+    </div>
+  </div>
+}
+
+@if (showSaveModal()) {
+  <div class="arrange-backdrop" (click)="closeSaveSectionModal()">
+    <div class="arrange-modal save-sec-modal" (click)="$event.stopPropagation()">
+      <header class="arrange-head">
+        <div>
+          <h3>Save Section Template</h3>
+          <span class="arrange-sub">Reuse this section layout and charts across any dashboard tab bar.</span>
+        </div>
+        <button class="arrange-close" (click)="closeSaveSectionModal()">&times;</button>
+      </header>
+
+      <div class="save-sec-form">
+        <label class="save-field">
+          <span>Section Name</span>
+          <input
+            type="text"
+            placeholder="e.g. Executive Sales Overview"
+            [value]="saveSectionName()"
+            (input)="saveSectionName.set($any($event.target).value)"
+            (keydown.enter)="confirmSaveSection()"
+          />
+        </label>
+        <label class="save-field">
+          <span>Description (optional)</span>
+          <input
+            type="text"
+            placeholder="Auto-summarizes rows & charts if left blank"
+            [value]="saveSectionDesc()"
+            (input)="saveSectionDesc.set($any($event.target).value)"
+            (keydown.enter)="confirmSaveSection()"
+          />
+        </label>
+      </div>
+
+      <footer class="arrange-foot">
+        <button class="foot-btn" (click)="closeSaveSectionModal()">Cancel</button>
+        <button class="foot-btn primary" (click)="confirmSaveSection()">Save Section</button>
       </footer>
     </div>
   </div>

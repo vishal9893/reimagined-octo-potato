@@ -6,6 +6,7 @@ import { DEFAULT_FILTERS, FilterStore } from './dtt-filter.store';
 import { NodeTreeStore } from './dtt-node-tree.store';
 import { DttPersistenceStore, hasAnyWidgetInNodes } from './dtt-persistence.store';
 import { DEFAULT_SECTIONS } from './dtt-sample-data';
+import { DttSavedSectionTemplate, SectionLibraryStore } from './dtt-section-library.store';
 import { DTT_STORAGE_KEYS } from './dtt-storage.config';
 import { DttThemeStore } from './dtt-theme.store';
 import {
@@ -31,6 +32,7 @@ export class DttDashboardStore {
   readonly filterStore = inject(FilterStore);
   readonly datasetStore = inject(DatasetStore);
   readonly catalog = inject(DashboardCatalogStore);
+  readonly sectionLibrary = inject(SectionLibraryStore);
   readonly themeStore = inject(DttThemeStore);
   readonly persistence = inject(DttPersistenceStore);
 
@@ -61,9 +63,12 @@ export class DttDashboardStore {
   readonly activeRowIds = this.tree.activeRowIds;
   readonly canUndo = this.tree.canUndo;
   readonly canRedo = this.tree.canRedo;
+  readonly savedSections = this.sectionLibrary.savedSections;
   readonly hasWidgets = computed(() => hasAnyWidgetInNodes(this.tree.exportToJson()));
 
   readonly datasets = this.datasetStore.datasets;
+  readonly isRefreshingData = this.datasetStore.isRefreshing;
+  readonly lastRefreshedAt = this.datasetStore.lastRefreshedAt;
   readonly filters = this.filterStore.filters;
   readonly activeFilterCount = this.filterStore.activeFilterCount;
   readonly crossFilter = this.filterStore.crossFilter;
@@ -191,6 +196,22 @@ export class DttDashboardStore {
 
   // --- Datasets & Filters ---
 
+  refreshDashboardData(): void {
+    this.datasetStore.refreshAllDatasets(this.tree.getAllWidgetRefs());
+  }
+
+  refreshWidgetData(widgetId: string, datasetId?: string): void {
+    this.datasetStore.refreshWidgetData(widgetId, datasetId);
+  }
+
+  isWidgetRefreshing(widgetId: string): boolean {
+    return this.datasetStore.isWidgetRefreshing(widgetId);
+  }
+
+  getWidgetRefreshedAt(widgetId: string): string | null {
+    return this.datasetStore.widgetRefreshedAt()[widgetId] ?? null;
+  }
+
   saveVirtualDataset(name: string, sql: string, rows: Record<string, string | number>[]): void {
     this.datasetStore.saveVirtualDataset(name, sql, rows);
   }
@@ -309,6 +330,29 @@ export class DttDashboardStore {
     }
   }
 
+  saveSectionAsTemplate(
+    sectionId?: string,
+    customName?: string,
+    description?: string
+  ): DttSavedSectionTemplate | null {
+    const targetId = sectionId || this.activeSectionId();
+    if (!targetId) return null;
+    const sectionJson = this.tree.exportSectionJson(targetId);
+    if (!sectionJson) return null;
+    return this.sectionLibrary.saveSection(customName ?? '', sectionJson, description);
+  }
+
+  cloneSectionTab(sectionId?: string): string | null {
+    const targetId = sectionId || this.activeSectionId();
+    if (!targetId) return null;
+    const clonedId = this.tree.cloneSection(targetId);
+    if (clonedId) {
+      this.activeModule.set('dashboards');
+      this._lastChange.set({ action: 'section', nodeId: clonedId, parentId: null });
+    }
+    return clonedId;
+  }
+
   selectNode(id: string) {
     return this.tree.selectNode(id);
   }
@@ -359,8 +403,16 @@ export class DttDashboardStore {
     this.addNode(firstColId, type, layoutProps);
   }
 
+  cloneNode(id: string): string | null {
+    const res = this.tree.cloneNode(id);
+    if (!res) return null;
+    this._lastChange.set({ action: 'add', nodeId: res.clonedId, parentId: res.parentId });
+    return res.clonedId;
+  }
+
   deleteNode(id: string): void {
     const parentId = this.tree.deleteNode(id);
+    this.datasetStore.clearWidgetData(id);
     this._lastChange.set({ action: 'delete', nodeId: id, parentId });
   }
 

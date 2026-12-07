@@ -5,6 +5,7 @@
 export const DTT_STORAGE_KEYS = {
   catalog: 'angular21_superset_dashboards_v1',
   sections: 'angular21_superset_sections_v1',
+  savedSections: 'angular21_superset_saved_sections_v1',
   published: 'angular21_superset_published_v1',
   theme: 'angular21_superset_theme',
   palette: 'angular21_superset_palette_v1',
@@ -12,5 +13,7 @@ export const DTT_STORAGE_KEYS = {
 
 export const DTT_API_ENDPOINTS = {
   dashboards: '/api/dashboards',
+  datasets: '/api/datasets',
+  widgetData: '/api/widget-data',
   sqlMetadata: '/api/sql/metadata',
 } as const;

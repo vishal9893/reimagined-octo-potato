@@ -62,6 +62,7 @@
                 <div class="dash-actions">
                   <a class="hub-btn primary" [routerLink]="['/dashboard', d.id]">Open Studio</a>
                   <a class="hub-btn" [routerLink]="['/publish', d.id]">Publish View</a>
+                  <button class="hub-btn" (click)="cloneSavedDashboard(d.id)">Clone</button>
                   <button class="hub-btn danger" (click)="deleteSavedDashboard(d.id)">Delete</button>
                 </div>
               </article>

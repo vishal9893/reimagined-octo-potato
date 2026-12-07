@@ -75,6 +75,28 @@
   color: var(--text-muted);
 }
 
+.pub-widget-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pub-ref-time {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.spin-icon {
+  display: inline-block;
+  animation: pubSpin 0.8s linear infinite;
+}
+
+@keyframes pubSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .csv-btn {
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
@@ -88,7 +110,29 @@
   transition: opacity 0.18s ease;
 }
 
-.pub-widget-card:hover .csv-btn {
+.pub-widget-card:hover .pub-widget-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pub-ref-time {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.spin-icon {
+  display: inline-block;
+  animation: pubSpin 0.8s linear infinite;
+}
+
+@keyframes pubSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.csv-btn {
   opacity: 1;
 }
 

@@ -33,6 +33,17 @@
 
         @if (!store.isEditMode() && isWidget(n.type)) {
           <div class="node-actions view-actions">
+            @if (store.getWidgetRefreshedAt(n.id); as wt) {
+              <span class="widget-ref-time">{{ wt }}</span>
+            }
+            <button
+              class="mini-btn ghost-btn"
+              [disabled]="store.isWidgetRefreshing(n.id)"
+              title="Refresh only this widget's data"
+              (click)="store.refreshWidgetData(n.id, $any(n.layoutProps.datasetId))"
+            >
+              <span [class.spin-icon]="store.isWidgetRefreshing(n.id)">&#x21bb;</span>
+            </button>
             <button
               class="mini-btn ghost-btn"
               title="Export filtered rows to CSV"
@@ -118,6 +129,23 @@
             @if (isWidget(n.type) && activeHeightPx(n.layoutProps.widgetHeight)) {
               <span class="height-badge">{{ activeHeightPx(n.layoutProps.widgetHeight) }}px</span>
             }
+            @if (isWidget(n.type)) {
+              <button
+                class="mini-btn"
+                [disabled]="store.isWidgetRefreshing(n.id)"
+                title="Refresh only this widget's data"
+                (click)="store.refreshWidgetData(n.id, $any(n.layoutProps.datasetId))"
+              >
+                <span [class.spin-icon]="store.isWidgetRefreshing(n.id)">&#x21bb;</span>
+              </button>
+            }
+            <button
+              class="mini-btn"
+              title="Clone {{ n.type }}"
+              (click)="store.cloneNode(n.id)"
+            >
+              &#x2398;
+            </button>
             <button class="mini-btn danger" (click)="store.deleteNode(n.id)">&times;</button>
           </div>
         }
