@@ -52,6 +52,7 @@ export class DttDashboardStore {
   readonly autoRefreshSec = signal<number>(0);
   private readonly destroyRef = inject(DestroyRef);
   private autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
+  private filterPanelBeforeEdit: boolean | null = null;
 
   // Delegated Signals
   readonly theme = this.themeStore.theme;
@@ -137,6 +138,7 @@ export class DttDashboardStore {
     this.activeDashboardTitle.set(cleanTitle);
     this.isDraftDashboard.set(true);
     this.isEditMode.set(false);
+    this.filterPanelBeforeEdit = null;
     this.isPresentMode.set(false);
     this.exitFullscreenMode();
     this.persistence.clearStatus();
@@ -165,6 +167,7 @@ export class DttDashboardStore {
     }
     this.missingDashboardId.set(null);
     this.isDraftDashboard.set(false);
+    this.filterPanelBeforeEdit = null;
     this.activeDashboardId.set(entry.id);
     this.activeDashboardTitle.set(entry.title);
     this.initFromSections(entry.payload.sections ?? [], entry.payload.filters, entry.payload);
@@ -187,8 +190,14 @@ export class DttDashboardStore {
     if (this.isEditMode()) {
       this.isPresentMode.set(false);
       this.exitFullscreenMode();
+      this.filterPanelBeforeEdit = this.isFilterPanelOpen();
+      this.isFilterPanelOpen.set(false);
     } else {
       this.tree.selectedNodeId.set(null);
+      if (this.filterPanelBeforeEdit !== null) {
+        this.isFilterPanelOpen.set(this.filterPanelBeforeEdit);
+        this.filterPanelBeforeEdit = null;
+      }
     }
   }
 
@@ -482,7 +491,11 @@ export class DttDashboardStore {
       const rowId = this.addNode(null, 'row', {}, targetIndex);
       colId = this.addNode(rowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
     } else {
-      colId = this.addNode(targetRowId, 'column', { columnWidth: 4 }, targetIndex);
+      const width =
+        source.kind === 'palette' && source.layoutProps.columnWidth
+          ? Number(source.layoutProps.columnWidth)
+          : 4;
+      colId = this.addNode(targetRowId, 'column', { columnWidth: width }, targetIndex);
     }
 
     if (source.kind === 'palette') {

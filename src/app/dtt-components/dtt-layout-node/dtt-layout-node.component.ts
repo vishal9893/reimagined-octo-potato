@@ -39,7 +39,6 @@ export class LayoutNodeComponent {
   readonly dnd = inject(DttDndService<DragPayload>);
   readonly nodeId = input.required<string>();
   readonly previewSpan = input<number | null>(null);
-  readonly resizeStateChange = output<{ active: boolean; colId: string; span: number }>();
 
   readonly gridColumns = GRID_COLUMNS;
   readonly palettes = DTT_COLOR_PALETTES;

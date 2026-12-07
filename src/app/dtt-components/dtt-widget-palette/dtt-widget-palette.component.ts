@@ -147,6 +147,8 @@ const SECTION_TEMPLATES: PaletteBlock[] = [
       ],
     },
   },
+
+
 ];
 
 const CHART_ITEMS: PaletteBlock[] = [
@@ -165,11 +167,12 @@ const CHART_ITEMS: PaletteBlock[] = [
   { id: 'kpi-grid', type: 'grid', icon: '\u25A4', label: 'SLA Scorecard Grid', desc: 'Progress & CSAT grid (Support)', layoutProps: { widgetHeight: 7, datasetId: 'ds-support', label: 'SLA Scorecard Grid', variant: 'kpi-grid' as DttWidgetVariant, dimension: 'priority', metric: 'tickets', secondaryMetric: 'csatPct' } },
 ];
 
-const LAYOUT_ITEMS: PaletteBlock[] = [
-  { id: 'col-4', type: 'column', label: 'Column (4/12)', desc: 'Span 4 of 12 cols', layoutProps: { columnWidth: 4 } },
-  { id: 'col-6', type: 'column', label: 'Column (6/12)', desc: 'Span 6 of 12 cols', layoutProps: { columnWidth: 6 } },
-  { id: 'col-12', type: 'column', label: 'Column (12/12)', desc: 'Span 12 of 12 cols', layoutProps: { columnWidth: 12 } },
-];
+
+
+
+
+
+
 
 const DEFAULT_FILTER_CHIPS: FilterPreset[] = [
   { id: 'f-30d', label: 'dateRange: 30d', key: 'dateRange', value: '30d' },
@@ -181,6 +184,7 @@ const DEFAULT_FILTER_CHIPS: FilterPreset[] = [
   { id: 'f-min', label: 'minValue: 40000', key: 'minValue', value: '40000' },
 ];
 
+
 @Component({
   selector: 'dtt-widget-palette',
   standalone: true,
@@ -190,10 +194,10 @@ const DEFAULT_FILTER_CHIPS: FilterPreset[] = [
 })
 export class WidgetPaletteComponent {
   readonly store = inject(DttDashboardStore);
-  readonly tab = signal<'charts' | 'sections' | 'layout'>('charts');
+  readonly tab = signal<'charts' | 'sections'>('charts');
   readonly chartItems = CHART_ITEMS;
   readonly sectionTemplates = SECTION_TEMPLATES;
-  readonly layoutItems = LAYOUT_ITEMS;
+
   readonly filterDefs = DTT_FILTER_DEFINITIONS;
 
   readonly paletteSearch = signal('');

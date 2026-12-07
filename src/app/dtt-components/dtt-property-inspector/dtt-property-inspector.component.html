@@ -12,6 +12,19 @@
     </header>
 
     <div class="ins-body">
+      @if (parentColumn()) {
+        <label class="ins-field">
+          <span class="ins-lbl-row">
+            <span>Card Width</span>
+          </span>
+          <select [value]="cardWidth()" (change)="onCardWidthChange($event)">
+            @for (w of widthOptions; track w.value) {
+              <option [value]="w.value">{{ w.label }}</option>
+            }
+          </select>
+        </label>
+      }
+
       @for (def of propDefs(); track def.key) {
         <label class="ins-field">
           <span class="ins-lbl-row">

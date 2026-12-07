@@ -257,6 +257,7 @@ export class NodeTreeStore {
     }
 
     this.removeSubtree(id);
+    this.pruneEmptyContainers(node.parentId);
     if (this.selectedNodeId() === id) {
       this.selectedNodeId.set(null);
     }
@@ -324,6 +325,7 @@ export class NodeTreeStore {
         p ? { ...p, childIds: this.insertAt(p.childIds, nodeId, targetIndex) } : p
       );
       nodeSig!.set({ ...node, parentId: effectiveTarget });
+      this.pruneEmptyContainers(sourceParentId);
     }
 
     return effectiveTarget;
@@ -470,6 +472,27 @@ export class NodeTreeStore {
     }
     nodeSig?.set(undefined);
     this.nodeMap.delete(id);
+  }
+
+  private pruneEmptyContainers(containerId: string | null) {
+    let currId = containerId;
+    while (currId !== null) {
+      const node = this.nodeMap.get(currId)?.();
+      if (!node || (node.type !== 'column' && node.type !== 'row') || node.childIds.length > 0) {
+        break;
+      }
+      const parentId = node.parentId;
+      if (parentId !== null) {
+        this.getOrCreateSignal(parentId).update((p) =>
+          p ? { ...p, childIds: p.childIds.filter((cid) => cid !== currId) } : p
+        );
+      }
+      this.removeSubtree(currId);
+      if (this.selectedNodeId() === currId) {
+        this.selectedNodeId.set(null);
+      }
+      currId = parentId;
+    }
   }
 
   private isDescendant(ancestorId: string, candidateId: string): boolean {

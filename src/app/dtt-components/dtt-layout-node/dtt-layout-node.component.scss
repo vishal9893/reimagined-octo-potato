@@ -6,9 +6,8 @@
 }
 .node { border-radius: 8px; min-width: 0; }
 .node-row { margin-bottom: 14px; }
-.node-row.editing { border: 1px dashed var(--text-placeholder); padding: 10px; background: var(--bg-subtle); }
+.node-row.editing { border: 1px dotted var(--text-placeholder); padding: 4px 6px 4px 4px; }
 .node-column { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.node-column.editing { border: 1px dashed var(--dnd-col-border); padding: 8px; background: var(--bg-col-edit); }
 .node-chart, .node-grid {
   position: relative;
   background: var(--bg-surface);
@@ -108,33 +107,41 @@
   z-index: 2;
 }
 .grid-cell { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.cell-layout-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+.cell-node {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
 .col-insert-slot {
-  position: absolute;
-  left: -10px;
-  top: 0;
-  bottom: 0;
-  width: 14px;
-  z-index: 15;
+  flex: 0 0 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--dnd-col-soft);
-  border: 1px dashed var(--dnd-col-accent);
-  border-radius: 6px;
+  background: var(--filter-sec-bg);
+  border: 2px dashed var(--dnd-col-accent);
+  border-radius: 8px;
   color: var(--dnd-col-text);
   font-weight: 800;
-  font-size: 0.85rem;
-  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  font-size: 1rem;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.col-insert-slot.end-slot { left: auto; right: -10px; }
-.col-insert-slot.dtt-drop-over { width: 28px; left: -16px; background: var(--filter-sec-border); border-width: 2px; }
-.col-insert-slot.end-slot.dtt-drop-over { left: auto; right: -16px; }
+.col-insert-slot.dtt-drop-over {
+  flex-basis: 40px;
+  background: var(--dnd-drop-active-bg);
+  border-color: var(--primary);
+  color: var(--primary);
+}
 
 .col-body { position: relative; display: flex; flex: 1; min-height: 70px; min-width: 0; }
 .column-stack { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 70px; min-width: 0; }
 .column-stack > dtt-layout-node { flex: 0 0 auto; display: flex; flex-direction: column; }
-.column-stack.editing-drop { padding: 6px; border-radius: 6px; background: var(--bg-subtle); }
 
 .drop-suggestion {
   border: 2px dashed var(--dnd-drop-border);
@@ -151,17 +158,59 @@
 .empty-row-slot { grid-column: span 12; border-color: var(--dnd-col-grip); background: var(--filter-sec-soft); color: var(--dnd-col-text); }
 
 .resize-handle {
-  width: 10px;
+  position: absolute;
+  right: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 8px;
+  z-index: 12;
   cursor: ew-resize;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-left: 4px;
-  border-radius: 4px;
+  border-radius: 5px;
+  opacity: 0;
+  transition: opacity 0.16s ease, background 0.16s ease;
   touch-action: none;
 }
-.resize-handle:hover { background: var(--dnd-col-soft); }
-.grip { width: 3px; height: 28px; border-radius: 2px; background: var(--dnd-col-grip); }
+.grid-cell.last-cell > .resize-handle {
+  right: -6px;
+  width: 6px;
+}
+.row-wrapper:hover .resize-handle { opacity: 0.35; }
+.grid-cell:hover > .resize-handle { opacity: 0.85; }
+.resize-handle:hover,
+.resize-handle.active { opacity: 1 !important; background: var(--dnd-col-soft); }
+.grip {
+  width: 3px;
+  height: 34px;
+  border-radius: 99px;
+  background: var(--dnd-col-grip);
+  transition: height 0.15s ease, background 0.15s ease;
+}
+.resize-handle:hover .grip,
+.resize-handle.active .grip {
+  height: 48px;
+  background: var(--primary);
+}
+.resize-span-pill {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--text-inverse);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-card);
+}
+@media (hover: none) {
+  .resize-handle { opacity: 0.55; }
+}
 
 .height-resize-handle {
   position: absolute;
@@ -182,6 +231,7 @@
 @media (max-width: 900px) {
   .row-grid-12 { grid-template-columns: 1fr; }
   .grid-cell { grid-column: span 1 !important; }
+  .resize-handle { display: none; }
 }
 
 .widget-skeleton {

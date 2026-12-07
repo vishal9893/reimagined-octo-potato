@@ -2,7 +2,6 @@
   <div class="tabs">
     <button [class.active]="tab() === 'charts'" (click)="tab.set('charts')">Charts</button>
     <button [class.active]="tab() === 'sections'" (click)="tab.set('sections')">Sections</button>
-    <button [class.active]="tab() === 'layout'" (click)="tab.set('layout')">Columns</button>
   </div>
 
   @if (tab() === 'charts') {
@@ -118,18 +117,6 @@
           >
             +
           </button>
-        </div>
-      }
-    </div>
-  } @else {
-    <div class="list">
-      @for (item of layoutItems; track item.id) {
-        <div class="card is-col" [dttDraggable]="toNodePayload(item)">
-          <span class="drag-handle" title="Drag to add">&#x283F;</span>
-          <div class="card-info">
-            <div class="title">{{ item.label }}</div>
-            <div class="desc">{{ item.desc }}</div>
-          </div>
         </div>
       }
     </div>

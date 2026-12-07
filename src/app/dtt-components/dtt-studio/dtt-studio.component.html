@@ -127,7 +127,7 @@
         @if (store.isEditMode()) {
           <div class="studio-guide">
             <span class="guide-badge">Studio Edit Mode</span>
-            <span>Drag widgets or click <strong>+</strong> from the left palette &middot; Drop filter chips on Dashboard, Section, or Cards &middot; Drag edges to resize</span>
+            <span>Drag widgets or click <strong>+</strong> from the left palette &middot; Drop beside cards for side-by-side layout &middot; Drop filter chips on Dashboard, Section, or Cards &middot; Drag edges to resize</span>
           </div>
         }
 
@@ -241,14 +241,14 @@
                   [dttDropAccept]="acceptNodeOnRoot"
                   (dttDropped)="onRowInsertDrop($event, i)"
                 >
-                  {{ isDraggingRow() ? '\u21F5 Drop Row Here' : '+ Drop Here to Insert New Row' }}
+                  + Drop Here to Place Above
                 </div>
               }
               <dtt-layout-node [nodeId]="rowId" />
             } @empty {
               @if (!store.isEditMode() && !dnd.draggingPayload()) {
                 <div class="empty">
-                  No rows in this section. Click "Edit Dashboard" &rarr; drop a Chart or click "+ Row" to begin.
+                  No charts in this section. Click "Edit Dashboard" &rarr; drag or click + on a Chart or Grid to begin.
                 </div>
               }
             }
@@ -260,7 +260,7 @@
                 [dttDropAccept]="acceptNodeOnRoot"
                 (dttDropped)="onRowInsertDrop($event, store.activeRowIds().length)"
               >
-                {{ isDraggingRow() ? '\u21F5 Drop Row at End' : '+ Drop Here to Add Row at End' }}
+                + Drop Here to Add Below
               </div>
             }
           </div>
@@ -272,7 +272,7 @@
               [dttDropAccept]="acceptNodeOnRoot"
               (dttDropped)="onRootCanvasDrop($event)"
             >
-              + Drop any Chart, Grid, or Column here to create a New Row
+              + Drop any Chart or Grid here to get started
             </div>
           }
         }

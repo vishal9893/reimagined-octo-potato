@@ -1,5 +1,5 @@
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
-import { DEFAULT_COLUMN_SPAN, DttDataRow, DttDataset, LayoutNodeJson } from './dtt.model';
+import { DttDataRow, DttDataset, LayoutNodeJson } from './dtt.model';
 
 export function createBlankSectionLayout(title: string): LayoutNodeJson {
   return {
@@ -12,27 +12,6 @@ export function createBlankSectionLayout(title: string): LayoutNodeJson {
         id: generateId('header'),
         name: 'header',
         value: title,
-      },
-      {
-        type: 'row',
-        id: generateId('row'),
-        name: 'row',
-        widgets: [
-          {
-            type: 'column',
-            id: generateId('column'),
-            name: 'column',
-            layoutProps: { columnWidth: DEFAULT_COLUMN_SPAN },
-            widgets: [],
-          },
-          {
-            type: 'column',
-            id: generateId('column'),
-            name: 'column',
-            layoutProps: { columnWidth: DEFAULT_COLUMN_SPAN },
-            widgets: [],
-          },
-        ],
       },
     ],
   };

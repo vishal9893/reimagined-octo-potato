@@ -9,7 +9,7 @@
     dttDragHandleSelector=".drag-handle"
     [style.height.px]="isWidget(n.type) ? activeHeightPx(n.layoutProps.widgetHeight) : null"
   >
-    @if (store.isEditMode() || isWidget(n.type)) {
+    @if (isWidget(n.type)) {
       <div class="node-header">
         <div class="node-title">
           @if (store.isEditMode()) {
@@ -171,6 +171,13 @@
               >
                 <span [class.spin-icon]="store.isWidgetRefreshing(n.id)">&#x21bb;</span>
               </button>
+              <button
+                class="mini-btn"
+                title="Expand widget full-screen"
+                (click)="store.openWidgetFocus(n.id)"
+              >
+                &#x2922;
+              </button>
             }
             <button
               class="mini-btn"
@@ -250,39 +257,59 @@
         }
 
         <div class="row-grid-12">
-          @for (childId of n.childIds; track childId; let i = $index; let last = $last) {
+          @for (childId of n.childIds; track childId; let i = $index; let first = $first; let last = $last) {
             @if (store.selectNode(childId)(); as childNode) {
               <div
                 class="grid-cell"
+                [class.first-cell]="first"
+                [class.last-cell]="last"
                 [style.grid-column]="'span ' + getColSpan(childId, childNode.layoutProps.columnWidth)"
               >
-                @if (showRowDropSuggestion()) {
-                  <div
-                    class="col-insert-slot"
-                    title="Drop here to insert column before"
-                    dttDropZone
-                    [dttDropAccept]="acceptRowItem"
-                    (dttDropped)="onRowDrop($event, n.id, i)"
-                  >
-                    +
-                  </div>
-                }
+                <div class="cell-layout-row">
+                  @if (showRowDropSuggestion()) {
+                    <div
+                      class="col-insert-slot start-slot"
+                      title="Drop here to insert on left"
+                      dttDropZone
+                      [dttDropAccept]="acceptRowItem"
+                      (dttDropped)="onRowDrop($event, n.id, i)"
+                    >
+                      +
+                    </div>
+                  }
 
-                <dtt-layout-node
-                  [nodeId]="childId"
-                  [previewSpan]="resizingColId() === childId ? previewColSpan() : null"
-                  (resizeStateChange)="onChildResizeState($event)"
-                />
+                  <dtt-layout-node
+                    class="cell-node"
+                    [nodeId]="childId"
+                    [previewSpan]="resizingColId() === childId ? previewColSpan() : null"
+                  />
 
-                @if (last && showRowDropSuggestion()) {
+                  @if (last && showRowDropSuggestion()) {
+                    <div
+                      class="col-insert-slot end-slot"
+                      title="Drop here to add on right"
+                      dttDropZone
+                      [dttDropAccept]="acceptRowItem"
+                      (dttDropped)="onRowDrop($event, n.id, n.childIds.length)"
+                    >
+                      +
+                    </div>
+                  }
+                </div>
+
+                @if (store.isEditMode() && childNode.childIds.length > 0 && !showRowDropSuggestion()) {
                   <div
-                    class="col-insert-slot end-slot"
-                    title="Drop here to add column at end"
-                    dttDropZone
-                    [dttDropAccept]="acceptRowItem"
-                    (dttDropped)="onRowDrop($event, n.id, n.childIds.length)"
+                    class="resize-handle"
+                    [class.active]="isRowResizing() && resizingColId() === childId"
+                    [title]="'Drag to resize width (' + getColSpan(childId, childNode.layoutProps.columnWidth) + '/12)'"
+                    [dttWidthResize]="getColSpan(childId, childNode.layoutProps.columnWidth)"
+                    (dttWidthPreview)="onChildResizeState({ active: $event.active, colId: childId, span: $event.span })"
+                    (dttWidthCommit)="store.updateLayoutProp(childId, 'columnWidth', $event)"
                   >
-                    +
+                    <span class="grip"></span>
+                    @if (isRowResizing() && resizingColId() === childId) {
+                      <span class="resize-span-pill">{{ previewColSpan() }}/12</span>
+                    }
                   </div>
                 }
               </div>
@@ -295,7 +322,7 @@
                 [dttDropAccept]="acceptRowItem"
                 (dttDropped)="onRowDrop($event, n.id, 0)"
               >
-                + Drop Column or Chart/Grid here
+                + Drop Chart or Grid here
               </div>
             }
           }
@@ -323,18 +350,6 @@
             </div>
           }
         </div>
-
-        @if (store.isEditMode()) {
-          <div
-            class="resize-handle"
-            title="Drag to resize column width"
-            [dttWidthResize]="$any(n.layoutProps.columnWidth ?? 6)"
-            (dttWidthPreview)="resizeStateChange.emit({ active: $event.active, colId: n.id, span: $event.span })"
-            (dttWidthCommit)="store.updateLayoutProp(n.id, 'columnWidth', $event)"
-          >
-            <span class="grip"></span>
-          </div>
-        }
       </div>
     }
   </div>
