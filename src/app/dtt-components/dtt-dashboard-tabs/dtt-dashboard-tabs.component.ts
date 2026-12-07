@@ -6,7 +6,7 @@ import {
   moveItemInArray,
 } from '@angular/cdk/drag-drop';
 import { Component, inject, signal } from '@angular/core';
-import { DttDndService, DttDropZoneDirective } from '../../dtt-dnd/dtt-index';
+import { DttDndService, DttDropZoneDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import { DragPayload } from '../../dtt-store/dtt.model';
 

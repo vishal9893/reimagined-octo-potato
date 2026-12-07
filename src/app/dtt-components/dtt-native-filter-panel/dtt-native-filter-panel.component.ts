@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { DttDndService, DttDropZoneDirective } from '../../dtt-dnd/dtt-index';
+import { DttDndService, DttDropZoneDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import { DttFilterState, DragPayload } from '../../dtt-store/dtt.model';
 import { DynamicFilterControlsComponent } from '../dtt-shared/dtt-dynamic-filter-controls/dtt-dynamic-filter-controls.component';

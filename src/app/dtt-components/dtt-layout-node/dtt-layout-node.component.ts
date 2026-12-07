@@ -6,7 +6,7 @@ import {
   DttDropZoneDirective,
   DttHeightResizeDirective,
   DttWidthResizeDirective,
-} from '../../dtt-dnd/dtt-index';
+} from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import {
   DEFAULT_COLUMN_SPAN,

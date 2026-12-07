@@ -1,5 +1,5 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
-import { DttDraggableDirective } from '../../dtt-dnd/dtt-index';
+import { DttDraggableDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import {
   DTT_FILTER_DEFINITIONS,

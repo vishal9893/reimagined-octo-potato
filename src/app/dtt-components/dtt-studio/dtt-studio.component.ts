@@ -3,7 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
-import { DttDndService, DttDropZoneDirective } from '../../dtt-dnd/dtt-index';
+import { DttDndService, DttDropZoneDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import { DTT_FILTER_DEFINITIONS, DragPayload } from '../../dtt-store/dtt.model';
 import { ChartBuilderModalComponent } from '../dtt-chart-builder-modal/dtt-chart-builder-modal.component';
