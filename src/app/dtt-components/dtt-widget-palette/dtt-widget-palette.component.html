@@ -44,7 +44,9 @@
           </button>
         </div>
       } @empty {
-        <div class="empty-palette">No matching charts or grids</div>
+        <div class="empty-palette">
+          {{ store.chartStore.isLoading() ? 'Loading charts from API...' : 'No matching charts or grids' }}
+        </div>
       }
     </div>
   } @else if (tab() === 'sections') {
@@ -103,7 +105,7 @@
 
     <div class="subhead">Pre-Built Section Layouts</div>
     <div class="list">
-      @for (item of sectionTemplates; track item.id) {
+      @for (item of sectionTemplates(); track item.id) {
         <div class="card is-sec" [dttDraggable]="toNodePayload(item)">
           <span class="drag-handle" title="Drag section to dashboard">&#x283F;</span>
           <div class="card-info">
@@ -118,6 +120,10 @@
             +
           </button>
         </div>
+      } @empty {
+        <div class="empty-palette">
+          {{ store.sectionLibrary.isLoading() ? 'Loading sections from API...' : 'No section templates available' }}
+        </div>
       }
     </div>
   }
@@ -127,7 +133,7 @@
 
     <div class="custom-filter-form">
       <select [value]="customKey()" (change)="customKey.set($any($event.target).value)">
-        @for (def of filterDefs; track def.key) {
+        @for (def of filterDefs(); track def.key) {
           <option [value]="def.key">{{ def.key }}</option>
         }
       </select>

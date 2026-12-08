@@ -2,7 +2,7 @@ import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { delay, from, map, of } from 'rxjs';
 import { INITIAL_DATASETS } from '../dtt-store/dtt-sample-data';
 import { DTT_API_ENDPOINTS, DTT_STORAGE_KEYS } from '../dtt-store/dtt-storage.config';
-import { DttDataRow, DttDataset } from '../dtt-store/dtt.model';
+import { DTT_FILTER_DEFINITIONS, DttDataRow, DttDataset } from '../dtt-store/dtt.model';
 
 function jitterDatasetRows(ds: DttDataset): DttDataRow[] {
   return ds.rows.map((row) => {
@@ -60,6 +60,38 @@ export const mockLayoutInterceptor: HttpInterceptorFn = (req, next) => {
       ? INITIAL_DATASETS.filter((d) => d.id === datasetId)
       : INITIAL_DATASETS;
     return of(new HttpResponse({ status: 200, body: cloneWithLiveTick(source) })).pipe(delay(250));
+  }
+  if (req.url.startsWith(DTT_API_ENDPOINTS.sections) && req.method === 'GET') {
+    const rawSaved = localStorage.getItem(DTT_STORAGE_KEYS.savedSections);
+    let saved = [];
+    try {
+      const parsed = rawSaved ? JSON.parse(rawSaved) : [];
+      if (Array.isArray(parsed)) saved = parsed;
+    } catch {
+      saved = [];
+    }
+    return from(import('../dtt-store/dtt-palette-catalog.data')).pipe(
+      map((mod) => new HttpResponse({ status: 200, body: { templates: mod.DEFAULT_SECTION_TEMPLATES, saved } })),
+      delay(140)
+    );
+  }
+  if (req.url.startsWith(DTT_API_ENDPOINTS.charts) && req.method === 'GET') {
+    return from(import('../dtt-store/dtt-palette-catalog.data')).pipe(
+      map((mod) => new HttpResponse({ status: 200, body: mod.DEFAULT_CHART_ITEMS })),
+      delay(140)
+    );
+  }
+  if (req.url.startsWith(DTT_API_ENDPOINTS.filters) && req.method === 'GET') {
+    return from(import('../dtt-store/dtt-palette-catalog.data')).pipe(
+      map(
+        (mod) =>
+          new HttpResponse({
+            status: 200,
+            body: { definitions: DTT_FILTER_DEFINITIONS, presets: mod.DEFAULT_FILTER_PRESETS },
+          })
+      ),
+      delay(120)
+    );
   }
   if (req.url.startsWith(DTT_API_ENDPOINTS.sqlMetadata) && req.method === 'GET') {
     return from(import('../dtt-store/dtt-sql-metadata.json')).pipe(

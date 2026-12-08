@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import { DttDashboardCatalogStore, DashboardVersionEntry } from './dtt-catalog.store';
+import { DttChartStore } from './dtt-chart.store';
 import { DttDatasetStore } from './dtt-dataset.store';
 import { DEFAULT_FILTERS, DttFilterStore } from './dtt-filter.store';
 import { DttNodeTreeStore } from './dtt-node-tree.store';
@@ -33,6 +34,7 @@ export class DttDashboardStore {
   readonly datasetStore = inject(DttDatasetStore);
   readonly catalog = inject(DttDashboardCatalogStore);
   readonly sectionLibrary = inject(DttSectionLibraryStore);
+  readonly chartStore = inject(DttChartStore);
   readonly themeStore = inject(DttThemeStore);
   readonly persistence = inject(DttPersistenceStore);
 
@@ -70,6 +72,8 @@ export class DttDashboardStore {
   readonly canUndo = this.tree.canUndo;
   readonly canRedo = this.tree.canRedo;
   readonly savedSections = this.sectionLibrary.savedSections;
+  readonly sectionTemplates = this.sectionLibrary.sectionTemplates;
+  readonly chartItems = this.chartStore.chartItems;
   readonly hasWidgets = computed(() => hasAnyWidgetInNodes(this.tree.exportToJson()));
   readonly focusedWidgetNode = computed(() => {
     const id = this.focusedWidgetId();
@@ -85,6 +89,8 @@ export class DttDashboardStore {
   readonly lastRefreshedAt = this.datasetStore.lastRefreshedAt;
   readonly refreshError = this.datasetStore.refreshError;
   readonly filters = this.filterStore.filters;
+  readonly filterDefinitions = this.filterStore.filterDefinitions;
+  readonly filterPresets = this.filterStore.filterPresets;
   readonly activeFilterCount = this.filterStore.activeFilterCount;
   readonly crossFilter = this.filterStore.crossFilter;
   readonly dashboardFilterChips = this.filterStore.dashboardFilterChips;

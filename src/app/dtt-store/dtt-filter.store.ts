@@ -1,4 +1,7 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { catchError, finalize, of } from 'rxjs';
+import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import {
   countActiveFilters,
   filterDatasetRows,
@@ -7,10 +10,14 @@ import {
   resolveDatasetMetricKey,
   upsertScopedChipInList,
 } from '../dtt-core/dtt-utils/dtt-scoped-filters.util';
+import { DTT_API_ENDPOINTS } from './dtt-storage.config';
 import {
+  DTT_FILTER_DEFINITIONS,
   DttDataRow,
   DttDataset,
   DttDrillStep,
+  DttFilterDefinition,
+  DttFilterPreset,
   DttFilterScopeLevel,
   DttFilterState,
   ScopedFilterChip,
@@ -24,8 +31,19 @@ export { countActiveFilters, filterDatasetRows, resolveDatasetMetricKey };
 
 @Injectable({ providedIn: 'root' })
 export class DttFilterStore {
+  private readonly http = inject(HttpClient);
   private readonly datasetStore = inject(DttDatasetStore);
   private readonly treeStore = inject(DttNodeTreeStore);
+
+  private readonly _filterDefinitions = signal<DttFilterDefinition[]>(DTT_FILTER_DEFINITIONS);
+  private readonly _filterPresets = signal<DttFilterPreset[]>([]);
+  private readonly _isLoadingPresets = signal(false);
+  private readonly _presetError = signal<string | null>(null);
+
+  readonly filterDefinitions = this._filterDefinitions.asReadonly();
+  readonly filterPresets = this._filterPresets.asReadonly();
+  readonly isLoadingPresets = this._isLoadingPresets.asReadonly();
+  readonly presetError = this._presetError.asReadonly();
 
   private readonly _filters = signal<DttFilterState>(createDefaultFilters());
   readonly filters = this._filters.asReadonly();
@@ -40,6 +58,49 @@ export class DttFilterStore {
   readonly sectionFilterChips = this._sectionFilterChips.asReadonly();
   readonly widgetFilterChips = this._widgetFilterChips.asReadonly();
   readonly widgetDrillStack = this._widgetDrillStack.asReadonly();
+
+  constructor() {
+    this.loadFiltersFromApi();
+  }
+
+  loadFiltersFromApi(): void {
+    this._isLoadingPresets.set(true);
+    this._presetError.set(null);
+
+    this.http
+      .get<{ definitions?: DttFilterDefinition[]; presets?: DttFilterPreset[] }>(DTT_API_ENDPOINTS.filters)
+      .pipe(
+        catchError(() => {
+          this._presetError.set('Failed to load filter presets from API.');
+          return of(null);
+        }),
+        finalize(() => this._isLoadingPresets.set(false))
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        if (Array.isArray(res.definitions) && res.definitions.length) {
+          this._filterDefinitions.set(res.definitions);
+        }
+        if (Array.isArray(res.presets)) {
+          const custom = this._filterPresets().filter((p) => p.custom);
+          this._filterPresets.set([...res.presets, ...custom]);
+        }
+      });
+  }
+
+  createCustomPreset(key: keyof DttFilterState, value: string): void {
+    const val = value.trim();
+    if (!val) return;
+    const id = generateId('custom', 6);
+    this._filterPresets.update((list) => [
+      ...list,
+      { id, key, value: val, label: `${key}: ${val}`, custom: true },
+    ]);
+  }
+
+  removeCustomPreset(id: string): void {
+    this._filterPresets.update((list) => list.filter((f) => f.id !== id));
+  }
 
   readonly activeSectionFilterChips = computed(
     () => this._sectionFilterChips()[this.treeStore.activeSectionId()] ?? []

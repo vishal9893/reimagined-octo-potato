@@ -1,7 +1,9 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { catchError, finalize, of } from 'rxjs';
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
-import { DTT_STORAGE_KEYS } from './dtt-storage.config';
-import { LayoutNodeJson } from './dtt.model';
+import { DTT_API_ENDPOINTS, DTT_STORAGE_KEYS } from './dtt-storage.config';
+import { DttPaletteBlock, LayoutNodeJson } from './dtt.model';
 
 export interface DttSavedSectionTemplate {
   id: string;
@@ -29,8 +31,44 @@ function countSectionStats(node: LayoutNodeJson): { rows: number; widgets: numbe
 
 @Injectable({ providedIn: 'root' })
 export class DttSectionLibraryStore {
+  private readonly http = inject(HttpClient);
+  private readonly _sectionTemplates = signal<DttPaletteBlock[]>([]);
   private readonly _savedSections = signal<DttSavedSectionTemplate[]>(this.loadInitial());
+  private readonly _isLoading = signal(false);
+  private readonly _error = signal<string | null>(null);
+
+  readonly sectionTemplates = this._sectionTemplates.asReadonly();
   readonly savedSections = this._savedSections.asReadonly();
+  readonly isLoading = this._isLoading.asReadonly();
+  readonly error = this._error.asReadonly();
+
+  constructor() {
+    this.loadSectionsFromApi();
+  }
+
+  loadSectionsFromApi(): void {
+    this._isLoading.set(true);
+    this._error.set(null);
+
+    this.http
+      .get<{ templates: DttPaletteBlock[]; saved?: DttSavedSectionTemplate[] }>(DTT_API_ENDPOINTS.sections)
+      .pipe(
+        catchError(() => {
+          this._error.set('Failed to load sections from API.');
+          return of(null);
+        }),
+        finalize(() => this._isLoading.set(false))
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        if (Array.isArray(res.templates)) {
+          this._sectionTemplates.set(res.templates);
+        }
+        if (Array.isArray(res.saved) && this._savedSections().length === 0) {
+          this._savedSections.set(res.saved);
+        }
+      });
+  }
 
   saveSection(
     name: string,

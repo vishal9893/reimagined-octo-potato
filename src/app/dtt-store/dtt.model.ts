@@ -112,3 +112,21 @@ export interface DttDataset {
   columns: { name: string; type: 'string' | 'number' }[];
   rows: DttDataRow[];
 }
+
+export interface DttPaletteBlock {
+  id: string;
+  type: 'section' | 'column' | 'chart' | 'grid';
+  icon?: string;
+  label: string;
+  desc: string;
+  layoutProps: LayoutProps;
+  template?: LayoutNodeJson;
+}
+
+export interface DttFilterPreset {
+  id: string;
+  label: string;
+  key: keyof DttFilterState;
+  value: string;
+  custom?: boolean;
+}
