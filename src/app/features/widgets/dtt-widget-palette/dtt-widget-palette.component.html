@@ -1,0 +1,185 @@
+<aside class="builder-palette">
+  <div class="tabs">
+    <button [class.active]="tab() === 'charts'" (click)="tab.set('charts')">Charts</button>
+    <button [class.active]="tab() === 'sections'" (click)="tab.set('sections')">Sections</button>
+  </div>
+
+  @if (tab() === 'charts') {
+    <button class="create-chart-btn" (click)="store.isChartModalOpen.set(true)">
+      + Custom Chart Builder
+    </button>
+
+    <input
+      type="text"
+      class="palette-search"
+      placeholder="Search charts &amp; grids..."
+      [value]="paletteSearch()"
+      (input)="paletteSearch.set($any($event.target).value)"
+    />
+
+    <div class="ds-pills">
+      <button [class.active]="datasetFilter() === 'all'" (click)="datasetFilter.set('all')">All</button>
+      <button [class.active]="datasetFilter() === 'ds-sales'" (click)="datasetFilter.set('ds-sales')">Sales</button>
+      <button [class.active]="datasetFilter() === 'ds-marketing'" (click)="datasetFilter.set('ds-marketing')">Mktg</button>
+      <button [class.active]="datasetFilter() === 'ds-support'" (click)="datasetFilter.set('ds-support')">Support</button>
+    </div>
+
+    <div class="list">
+      @for (item of filteredChartItems(); track item.id) {
+        <div class="card" [class.is-grid]="item.type === 'grid'" [dttDraggable]="toNodePayload(item)">
+          <span class="type-icon" title="Drag to canvas">{{ item.icon ?? '\u25C8' }}</span>
+          <div class="card-info">
+            <div class="title">{{ item.label }}</div>
+            <div class="desc">{{ item.desc }}</div>
+          </div>
+          <button
+            class="quick-add-btn"
+            [class.active]="placementKey() === item.id"
+            title="Hover or click to choose grid target"
+            (mouseenter)="openNodePlacement(item, $event, false)"
+            (mouseleave)="scheduleClosePlacement()"
+            (click)="openNodePlacement(item, $event, true)"
+          >
+            +
+          </button>
+        </div>
+      } @empty {
+        <div class="empty-palette">No matching charts or grids</div>
+      }
+    </div>
+  } @else if (tab() === 'sections') {
+    <div class="save-sec-box">
+      <div class="subhead">Save Active Dashboard Tab</div>
+      <div class="save-sec-row">
+        <input
+          type="text"
+          class="palette-search"
+          placeholder="Section name (defaults to tab title)"
+          [value]="quickSectionName()"
+          (input)="quickSectionName.set($any($event.target).value)"
+          (keydown.enter)="saveActiveSectionToLibrary()"
+        />
+        <button
+          class="add-filter-btn"
+          [disabled]="!store.activeSectionId()"
+          (click)="saveActiveSectionToLibrary()"
+        >
+          Save Current Section
+        </button>
+      </div>
+      @if (sectionSavedNote(); as note) {
+        <div class="sec-saved-note">{{ note }}</div>
+      }
+    </div>
+
+    @if (store.savedSections().length > 0) {
+      <div class="subhead">Saved Dashboard Sections ({{ store.savedSections().length }})</div>
+      <div class="list">
+        @for (item of store.savedSections(); track item.id) {
+          <div class="card is-sec" [dttDraggable]="toSavedSectionPayload(item)">
+            <span class="drag-handle" title="Drag saved section to tab bar">&#x283F;</span>
+            <div class="card-info">
+              <div class="title">{{ item.name }}</div>
+              <div class="desc">{{ item.description }}</div>
+            </div>
+            <button
+              class="chip-del"
+              title="Delete saved section"
+              (click)="deleteSavedSection(item.id, item.name, $event)"
+            >
+              &times;
+            </button>
+            <button
+              class="quick-add-btn"
+              title="Add saved section tab to dashboard"
+              (click)="addSavedSection(item)"
+            >
+              +
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="subhead">Pre-Built Section Layouts</div>
+    <div class="list">
+      @for (item of sectionTemplates; track item.id) {
+        <div class="card is-sec" [dttDraggable]="toNodePayload(item)">
+          <span class="drag-handle" title="Drag section to dashboard">&#x283F;</span>
+          <div class="card-info">
+            <div class="title">{{ item.label }}</div>
+            <div class="desc">{{ item.desc }}</div>
+          </div>
+          <button
+            class="quick-add-btn"
+            title="Add section tab"
+            (click)="openNodePlacement(item, $event, true)"
+          >
+            +
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (store.features.filters) {
+  <div class="filter-presets">
+    <div class="subhead">Custom &amp; Quick Filters</div>
+
+    <div class="custom-filter-form">
+      <select [value]="customKey()" (change)="customKey.set($any($event.target).value)">
+        @for (def of filterDefs; track def.key) {
+          <option [value]="def.key">{{ def.key }}</option>
+        }
+      </select>
+      <input
+        type="text"
+        placeholder="Value (e.g. East, 7d)"
+        [value]="customValue()"
+        (input)="customValue.set($any($event.target).value)"
+        (keydown.enter)="createCustomFilter()"
+      />
+      <button class="add-filter-btn" (click)="createCustomFilter()">+ Create</button>
+    </div>
+
+    <div class="list">
+      @for (f of filterChips(); track f.id) {
+        <div class="chip" [dttDraggable]="toFilterPayload(f)">
+          <span class="drag-handle" title="Drag to dashboard, section, or widget">&#x283F;</span>
+          <span class="chip-text">{{ f.label }}</span>
+          @if (f.custom) {
+            <button
+              class="chip-del"
+              title="Delete custom filter"
+              (click)="removePaletteFilter(f.id)"
+            >
+              &times;
+            </button>
+          }
+          <button
+            class="quick-add-btn chip-add"
+            [class.active]="placementKey() === f.id"
+            title="Hover or click to apply filter to dashboard, section, or widget"
+            (mouseenter)="openFilterPlacement(f, $event, false)"
+            (mouseleave)="scheduleClosePlacement()"
+            (click)="openFilterPlacement(f, $event, true)"
+          >
+            +
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+  }
+</aside>
+
+@if (placementItem(); as pItem) {
+  <dtt-grid-target-popover
+    [item]="pItem"
+    [topPx]="popoverTop()"
+    [leftPx]="popoverLeft()"
+    (mouseEntered)="cancelClosePlacement()"
+    (mouseLeft)="scheduleClosePlacement()"
+    (completed)="closePlacement()"
+  />
+}
