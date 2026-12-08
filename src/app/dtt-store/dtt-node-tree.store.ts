@@ -11,6 +11,17 @@ import { createBlankSectionLayout } from './dtt-sample-data';
 
 const MAX_HISTORY = 50;
 
+interface TreeHistorySnapshot {
+  sections: LayoutNodeJson[];
+  activeSectionId: string;
+}
+
+function cloneNodeProps(props: LayoutProps): LayoutProps {
+  return typeof structuredClone === 'function'
+    ? structuredClone(props)
+    : JSON.parse(JSON.stringify(props));
+}
+
 @Injectable({ providedIn: 'root' })
 export class DttNodeTreeStore {
   private readonly _sectionIds = signal<string[]>([]);
@@ -22,8 +33,10 @@ export class DttNodeTreeStore {
 
   private readonly nodeMap = new Map<string, WritableSignal<FlatNode | undefined>>();
 
-  private readonly _undoStack = signal<LayoutNodeJson[][]>([]);
-  private readonly _redoStack = signal<LayoutNodeJson[][]>([]);
+  private readonly _undoStack = signal<TreeHistorySnapshot[]>([]);
+  private readonly _redoStack = signal<TreeHistorySnapshot[]>([]);
+  private transactionDepth = 0;
+  private transactionRecorded = false;
   readonly canUndo = computed(() => this._undoStack().length > 0);
   readonly canRedo = computed(() => this._redoStack().length > 0);
 
@@ -65,7 +78,7 @@ export class DttNodeTreeStore {
   setNodeField(id: string, field: 'name' | 'value', value: string): boolean {
     const nodeSig = this.getOrCreateSignal(id);
     const current = nodeSig();
-    if (!current) return false;
+    if (!current || current[field] === value) return false;
     this.recordHistory();
     nodeSig.set({ ...current, [field]: value });
     return true;
@@ -79,7 +92,7 @@ export class DttNodeTreeStore {
     }
     const nodeSig = this.getOrCreateSignal(id);
     const current = nodeSig();
-    if (!current) return false;
+    if (!current || current.layoutProps?.[cleanKey] === value) return false;
     this.recordHistory();
     nodeSig.set({
       ...current,
@@ -180,42 +193,61 @@ export class DttNodeTreeStore {
 
   // --- Node Tree CRUD ---
 
+  runTransaction<T>(fn: () => T): T {
+    const isOuter = this.transactionDepth === 0;
+    if (isOuter) {
+      this.transactionRecorded = false;
+    }
+    this.transactionDepth++;
+    try {
+      return fn();
+    } finally {
+      this.transactionDepth--;
+      if (isOuter) {
+        this.transactionRecorded = false;
+      }
+    }
+  }
+
   addNode(
     parentId: string | null,
     type: NodeType,
     layoutProps: LayoutProps = {},
     index?: number
   ): string {
-    const effectiveParentId = parentId ?? (this._activeSectionId() || this.createSection('My Dashboard 1'));
-    this.recordHistory();
-    const id = generateId(type);
+    return this.runTransaction(() => {
+      const effectiveParentId =
+        parentId ?? (this._activeSectionId() || this.createSection('My Dashboard 1'));
+      this.recordHistory();
+      const id = generateId(type);
 
-    this.getOrCreateSignal(id).set({
-      id,
-      type,
-      name: type,
-      parentId: effectiveParentId,
-      layoutProps,
-      childIds: [],
-    });
-
-    if (type === 'row' && parentId === null) {
-      this.getOrCreateSignal(effectiveParentId).update((sec) => {
-        if (!sec) return sec;
-        const headerOffset = sec.childIds.filter(
-          (cid) => this.getOrCreateSignal(cid)()?.type === 'header'
-        ).length;
-        const targetIdx =
-          index !== undefined ? Math.max(headerOffset, index + headerOffset) : undefined;
-        return { ...sec, childIds: this.insertAt(sec.childIds, id, targetIdx) };
+      this.getOrCreateSignal(id).set({
+        id,
+        type,
+        name: type,
+        parentId: effectiveParentId,
+        layoutProps: cloneNodeProps(layoutProps),
+        childIds: [],
       });
-    } else {
-      this.getOrCreateSignal(effectiveParentId).update((p) =>
-        p ? { ...p, childIds: this.insertAt(p.childIds, id, index) } : p
-      );
-    }
 
-    return id;
+      if (type === 'row' && parentId === null) {
+        this.getOrCreateSignal(effectiveParentId).update((sec) => {
+          if (!sec) return sec;
+          const headerOffset = sec.childIds.filter(
+            (cid) => this.getOrCreateSignal(cid)()?.type === 'header'
+          ).length;
+          const targetIdx =
+            index !== undefined ? Math.max(headerOffset, index + headerOffset) : undefined;
+          return { ...sec, childIds: this.insertAt(sec.childIds, id, targetIdx) };
+        });
+      } else {
+        this.getOrCreateSignal(effectiveParentId).update((p) =>
+          p ? { ...p, childIds: this.insertAt(p.childIds, id, index) } : p
+        );
+      }
+
+      return id;
+    });
   }
 
   cloneNode(id: string): { clonedId: string; parentId: string | null } | null {
@@ -338,8 +370,11 @@ export class DttNodeTreeStore {
     if (!stack.length) return false;
     const prev = stack[stack.length - 1];
     this._undoStack.set(stack.slice(0, -1));
-    this._redoStack.update((r) => [...r, this.exportToJson()]);
-    this.restoreSnapshot(prev);
+    this._redoStack.update((r) => [
+      ...r,
+      { sections: this.exportToJson(), activeSectionId: this._activeSectionId() },
+    ]);
+    this.restoreSnapshot(prev.sections, prev.activeSectionId);
     return true;
   }
 
@@ -348,9 +383,17 @@ export class DttNodeTreeStore {
     if (!stack.length) return false;
     const next = stack[stack.length - 1];
     this._redoStack.set(stack.slice(0, -1));
-    this._undoStack.update((u) => [...u, this.exportToJson()]);
-    this.restoreSnapshot(next);
+    this._undoStack.update((u) => [
+      ...u,
+      { sections: this.exportToJson(), activeSectionId: this._activeSectionId() },
+    ]);
+    this.restoreSnapshot(next.sections, next.activeSectionId);
     return true;
+  }
+
+  replaceSectionsWithHistory(sections: LayoutNodeJson[]): void {
+    this.recordHistory();
+    this.restoreSnapshot(sections, sections[0]?.id);
   }
 
   resetHistory() {
@@ -376,7 +419,9 @@ export class DttNodeTreeStore {
       id: node.id,
       name: node.name,
       ...(node.value !== undefined ? { value: node.value } : {}),
-      ...(Object.keys(node.layoutProps).length ? { layoutProps: node.layoutProps } : {}),
+      ...(Object.keys(node.layoutProps).length
+        ? { layoutProps: cloneNodeProps(node.layoutProps) }
+        : {}),
       ...(node.childIds.length
         ? {
             widgets: node.childIds
@@ -387,29 +432,51 @@ export class DttNodeTreeStore {
     };
   }
 
-  restoreSnapshot(sections: LayoutNodeJson[]) {
-    this.nodeMap.clear();
+  restoreSnapshot(sections: LayoutNodeJson[], preferredActiveSectionId?: string) {
+    const prevIds = new Set(this.nodeMap.keys());
+    const nextIds = new Set<string>();
     const secIds: string[] = [];
+
     const walk = (node: LayoutNodeJson, parentId: string | null): string => {
       const id = node.id || generateId(node.type);
       const childIds = (node.widgets ?? []).map((c) => walk(c, id));
+      nextIds.add(id);
       this.getOrCreateSignal(id).set({
         id,
         type: node.type,
         name: node.name ?? node.type,
         value: node.value,
         parentId,
-        layoutProps: node.layoutProps ?? {},
+        layoutProps: cloneNodeProps(node.layoutProps ?? {}),
         childIds,
       });
       return id;
     };
+
     for (const sec of sections) {
       secIds.push(walk(sec, null));
     }
+
+    for (const oldId of prevIds) {
+      if (!nextIds.has(oldId)) {
+        this.nodeMap.get(oldId)?.set(undefined);
+        this.nodeMap.delete(oldId);
+      }
+    }
+
     this._sectionIds.set(secIds);
-    if (!secIds.includes(this._activeSectionId())) {
-      this._activeSectionId.set(secIds[0] ?? '');
+
+    const targetActive =
+      preferredActiveSectionId && secIds.includes(preferredActiveSectionId)
+        ? preferredActiveSectionId
+        : secIds.includes(this._activeSectionId())
+          ? this._activeSectionId()
+          : (secIds[0] ?? '');
+    this._activeSectionId.set(targetActive);
+
+    const sel = this.selectedNodeId();
+    if (sel && !nextIds.has(sel)) {
+      this.selectedNodeId.set(null);
     }
   }
 
@@ -450,7 +517,14 @@ export class DttNodeTreeStore {
   }
 
   private recordHistory() {
-    const snapshot = this.exportToJson();
+    if (this.transactionDepth > 0) {
+      if (this.transactionRecorded) return;
+      this.transactionRecorded = true;
+    }
+    const snapshot: TreeHistorySnapshot = {
+      sections: this.exportToJson(),
+      activeSectionId: this._activeSectionId(),
+    };
     this._undoStack.update((s) => [...s.slice(-(MAX_HISTORY - 1)), snapshot]);
     this._redoStack.set([]);
   }

@@ -54,38 +54,8 @@ export class DttStudioComponent implements OnInit {
   readonly copiedMsg = signal(false);
   readonly saveToast = signal(false);
   readonly newTabTitle = signal('');
-  readonly newDashTitle = signal('');
   private nativeFullscreenActive = false;
   private saveToastTimer: ReturnType<typeof setTimeout> | null = null;
-
-  createNewDashboard(mode: 'blank' | 'sample', explicitId?: string) {
-    if (mode === 'blank') {
-      const id = this.store.startDraftDashboard(this.newDashTitle(), explicitId);
-      this.newDashTitle.set('');
-      this.store.activeModule.set('dashboards');
-      this.router.navigate(['/dashboard', id]);
-      return;
-    }
-    const entry = this.store.catalog.createDashboard(this.newDashTitle(), 'sample', explicitId);
-    this.newDashTitle.set('');
-    this.store.activeModule.set('dashboards');
-    this.store.isEditMode.set(false);
-    this.router.navigate(['/dashboard', entry.id]);
-  }
-
-  cloneSavedDashboard(id: string) {
-    this.store.catalog.cloneDashboard(id);
-  }
-
-  deleteSavedDashboard(id: string, title?: string) {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm(`Delete dashboard "${title || id}"? This action cannot be undone.`)
-    ) {
-      return;
-    }
-    this.store.catalog.deleteDashboard(id);
-  }
 
   createFirstTab() {
     this.store.createSectionTab(this.newTabTitle());
@@ -153,11 +123,10 @@ export class DttStudioComponent implements OnInit {
     }
 
     if (payload.type === 'column') {
-      const rowId = this.store.addNode(null, 'row', {}, targetIndex);
       if (payload.source === 'palette-node') {
-        this.store.addNode(rowId, 'column', { ...payload.layoutProps });
+        this.store.dropColumnAsNewRow({ kind: 'palette', layoutProps: payload.layoutProps }, targetIndex);
       } else {
-        this.store.moveNode(payload.nodeId, rowId, 0);
+        this.store.dropColumnAsNewRow({ kind: 'canvas', nodeId: payload.nodeId }, targetIndex);
       }
     }
   }

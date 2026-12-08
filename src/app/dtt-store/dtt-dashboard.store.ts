@@ -143,7 +143,8 @@ export class DttDashboardStore {
     this.activeDashboardId.set(id);
     this.activeDashboardTitle.set(cleanTitle);
     this.isDraftDashboard.set(true);
-    this.isEditMode.set(false);
+    this.isEditMode.set(true);
+    this.isFilterPanelOpen.set(true);
     this.filterPanelBeforeEdit = null;
     this.isPresentMode.set(false);
     this.exitFullscreenMode();
@@ -393,6 +394,14 @@ export class DttDashboardStore {
 
   // --- Section Tabs & Tree Operations ---
 
+  loadSectionsWithHistory(sections: LayoutNodeJson[], filters?: DttFilterState): void {
+    if (filters) {
+      this.filterStore.setAll(filters);
+    }
+    this.tree.replaceSectionsWithHistory(sections);
+    this._lastChange.set({ action: 'restore', nodeId: 'root', parentId: null });
+  }
+
   initFromSections(
     sections: LayoutNodeJson[],
     filters?: DttFilterState,
@@ -502,45 +511,63 @@ export class DttDashboardStore {
     targetRowId: string | null,
     targetIndex?: number
   ): void {
-    let colId: string;
-    if (targetRowId === null) {
+    this.tree.runTransaction(() => {
+      let colId: string;
+      if (targetRowId === null) {
+        const rowId = this.addNode(null, 'row', {}, targetIndex);
+        colId = this.addNode(rowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
+      } else {
+        const width =
+          source.kind === 'palette' && source.layoutProps.columnWidth
+            ? Number(source.layoutProps.columnWidth)
+            : 4;
+        colId = this.addNode(targetRowId, 'column', { columnWidth: width }, targetIndex);
+      }
+
+      if (source.kind === 'palette') {
+        this.addNode(colId, source.type, { ...source.layoutProps });
+      } else {
+        this.moveNode(source.nodeId, colId, 0);
+      }
+
+      if (targetRowId !== null) {
+        this.tree.rebalanceRowColumns(targetRowId);
+      }
+    });
+  }
+
+  dropColumnAsNewRow(
+    source: { kind: 'palette'; layoutProps: LayoutProps } | { kind: 'canvas'; nodeId: string },
+    targetIndex?: number
+  ): void {
+    this.tree.runTransaction(() => {
       const rowId = this.addNode(null, 'row', {}, targetIndex);
-      colId = this.addNode(rowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
-    } else {
-      const width =
-        source.kind === 'palette' && source.layoutProps.columnWidth
-          ? Number(source.layoutProps.columnWidth)
-          : 4;
-      colId = this.addNode(targetRowId, 'column', { columnWidth: width }, targetIndex);
-    }
-
-    if (source.kind === 'palette') {
-      this.addNode(colId, source.type, { ...source.layoutProps });
-    } else {
-      this.moveNode(source.nodeId, colId, 0);
-    }
-
-    if (targetRowId !== null) {
-      this.tree.rebalanceRowColumns(targetRowId);
-    }
+      if (source.kind === 'palette') {
+        this.addNode(rowId, 'column', { ...source.layoutProps });
+      } else {
+        this.moveNode(source.nodeId, rowId, 0);
+      }
+    });
   }
 
   addChartToDashboard(type: 'chart' | 'grid', layoutProps: LayoutProps): void {
-    const firstRowId = this.activeRowIds()[0];
-    if (!firstRowId) {
-      const rowId = this.addNode(null, 'row', {});
-      const colId = this.addNode(rowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
-      this.addNode(colId, type, layoutProps);
-      return;
-    }
-    const row = this.tree.getNodeSnapshot(firstRowId);
-    const firstColId = row?.childIds[0];
-    if (!firstColId) {
-      const colId = this.addNode(firstRowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
-      this.addNode(colId, type, layoutProps);
-      return;
-    }
-    this.addNode(firstColId, type, layoutProps);
+    this.tree.runTransaction(() => {
+      const firstRowId = this.activeRowIds()[0];
+      if (!firstRowId) {
+        const rowId = this.addNode(null, 'row', {});
+        const colId = this.addNode(rowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
+        this.addNode(colId, type, layoutProps);
+        return;
+      }
+      const row = this.tree.getNodeSnapshot(firstRowId);
+      const firstColId = row?.childIds[0];
+      if (!firstColId) {
+        const colId = this.addNode(firstRowId, 'column', { columnWidth: DEFAULT_COLUMN_SPAN });
+        this.addNode(colId, type, layoutProps);
+        return;
+      }
+      this.addNode(firstColId, type, layoutProps);
+    });
   }
 
   cloneNode(id: string): string | null {
@@ -572,12 +599,20 @@ export class DttDashboardStore {
 
   undo(): void {
     if (this.tree.undo()) {
+      const focusedId = this.focusedWidgetId();
+      if (focusedId && !this.tree.getNodeSnapshot(focusedId)) {
+        this.focusedWidgetId.set(null);
+      }
       this._lastChange.set({ action: 'restore', nodeId: 'root', parentId: null });
     }
   }
 
   redo(): void {
     if (this.tree.redo()) {
+      const focusedId = this.focusedWidgetId();
+      if (focusedId && !this.tree.getNodeSnapshot(focusedId)) {
+        this.focusedWidgetId.set(null);
+      }
       this._lastChange.set({ action: 'restore', nodeId: 'root', parentId: null });
     }
   }

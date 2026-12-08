@@ -1,0 +1,70 @@
+<header class="list-header">
+  <div class="list-brand">
+    <span class="brand-mark">&#9670;</span>
+    <span>Superset Dtt</span>
+    <span class="brand-tag">Dashboards</span>
+  </div>
+
+  <div class="list-header-actions">
+    <button class="hub-btn" title="Toggle Dark / Light theme" (click)="themeStore.toggleTheme()">
+      {{ themeStore.theme() === 'dark' ? '&#9728; Light' : '&#9790; Dark' }}
+    </button>
+    <a class="hub-btn primary" routerLink="/create">+ Create Dashboard</a>
+  </div>
+</header>
+
+<main class="hub-shell">
+  <section class="catalog-toolbar">
+    <div class="catalog-title">
+      <h2>Dashboards ({{ listStore.dashboards().length }} / {{ listStore.totalCount() }})</h2>
+      <span>Select a dashboard to edit in Studio or view in Publish mode</span>
+    </div>
+
+    <div class="catalog-controls">
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search by title or #id..."
+        [value]="listStore.searchQuery()"
+        (input)="listStore.searchQuery.set($any($event.target).value)"
+      />
+      <select class="sort-select" [value]="listStore.sortBy()" (change)="onSortChange($event)">
+        <option value="recent">Sort: Recent</option>
+        <option value="title">Sort: Name</option>
+        <option value="tabs">Sort: Most Tabs</option>
+      </select>
+    </div>
+  </section>
+
+  <div class="catalog-grid">
+    @for (d of listStore.dashboards(); track d.id) {
+      <article class="dash-card">
+        <div class="dash-card-top">
+          <h4>{{ d.title }}</h4>
+          <code class="id-chip">#{{ d.id }}</code>
+        </div>
+        <div class="dash-meta">
+          <span>{{ d.payload.sections.length }} tabs</span>
+          <span>Updated {{ d.updatedAt }}</span>
+        </div>
+        <div class="dash-actions">
+          <a class="hub-btn primary" [routerLink]="['/dashboard', d.id]">Open Studio</a>
+          <a class="hub-btn" [routerLink]="['/publish', d.id]">Publish View</a>
+          <button class="hub-btn" (click)="listStore.cloneDashboard(d.id)">Clone</button>
+          <button class="hub-btn danger" (click)="listStore.deleteDashboard(d.id, d.title)">Delete</button>
+        </div>
+      </article>
+    } @empty {
+      <div class="empty">
+        @if (listStore.searchQuery()) {
+          <p>No dashboards match "{{ listStore.searchQuery() }}".</p>
+          <button class="hub-btn" (click)="listStore.resetSearch()">Clear Search</button>
+        } @else {
+          <p>No saved dashboards yet.</p>
+          <a class="hub-btn primary" routerLink="/create">+ Create Your First Dashboard</a>
+        }
+      </div>
+    }
+  </div>
+</main>
+

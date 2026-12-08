@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject, output, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DttPublishStore } from '../../dtt-publish/dtt-publish.store';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
@@ -15,8 +15,10 @@ export class DttLayoutToolbarComponent {
   readonly store = inject(DttDashboardStore);
   private readonly publishStore = inject(DttPublishStore);
   private readonly router = inject(Router);
+  readonly createMode = input<boolean>(false);
   readonly toggleJson = output<void>();
   readonly saveClicked = output<void>();
+  readonly sampleClicked = output<void>();
 
   readonly palettes = DTT_COLOR_PALETTES;
   readonly refreshOptions = AUTO_REFRESH_OPTIONS;

@@ -2,7 +2,7 @@
   <div class="left">
     <span class="brand">
       <span class="brand-mark">&#9670;</span>
-      Superset Dtt <span class="brand-tag">Studio</span>
+      Superset Dtt <span class="brand-tag">{{ createMode() ? 'Create' : 'Studio' }}</span>
     </span>
 
     @if (store.activeDashboardId(); as dashId) {
@@ -56,7 +56,7 @@
         <span class="badge saved" title="Saved at {{ savedAt }}">Saved {{ savedAt }}</span>
       }
 
-      @if (store.tabs().length > 0) {
+      @if (store.tabs().length > 0 || createMode()) {
         @if (store.isEditMode()) {
           <div class="btn-group">
             <button class="btn icon-btn" title="Undo (Ctrl+Z)" [disabled]="!store.canUndo()" (click)="store.undo()">&#x21B6;</button>
@@ -106,13 +106,23 @@
           </svg>
         </button>
 
-        <button
-          class="btn mode-btn"
-          [class.active]="store.isEditMode()"
-          (click)="store.toggleEditMode()"
-        >
-          {{ store.isEditMode() ? 'Done Editing' : 'Edit Dashboard' }}
-        </button>
+        @if (createMode()) {
+          <button
+            class="btn"
+            title="Populate dashboard with sample multi-dataset charts"
+            (click)="sampleClicked.emit()"
+          >
+            + Sample Charts
+          </button>
+        } @else {
+          <button
+            class="btn mode-btn"
+            [class.active]="store.isEditMode()"
+            (click)="store.toggleEditMode()"
+          >
+            {{ store.isEditMode() ? 'Done Editing' : 'Edit Dashboard' }}
+          </button>
+        }
 
         <div class="more-menu-wrap" (click)="$event.stopPropagation()">
           <button
