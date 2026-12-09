@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import { DttDashboardCatalogStore, DashboardVersionEntry } from './dtt-catalog.store';
 import { DttChartStore } from './dtt-chart.store';
@@ -16,6 +16,8 @@ import {
   DEFAULT_COLUMN_SPAN,
   DttFilterScopeLevel,
   DttFilterState,
+  DttWidgetChangeEvent,
+  DttWidgetSummary,
   LayoutNodeJson,
   LayoutProps,
   NodeChangeEvent,
@@ -101,6 +103,8 @@ export class DttDashboardStore {
   readonly widgetDrillStack = this.filterStore.widgetDrillStack;
 
   private readonly _lastChange = signal<NodeChangeEvent | null>(null);
+  readonly widgetChangeEvent = signal<DttWidgetChangeEvent | null>(null);
+  private previousWidgets = new Map<string, DttWidgetSummary>();
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -112,6 +116,34 @@ export class DttDashboardStore {
       payload: this.getFullWorkspacePayload(),
       onPersisted: () => this.isDraftDashboard.set(false),
     }));
+    effect(() => {
+      const change = this._lastChange();
+      if (!change) return;
+
+      const currentList = untracked(() => this.tree.getAllWidgetSummaries());
+      const currentMap = new Map(currentList.map((w) => [w.id, w]));
+
+      const added: DttWidgetSummary[] = [];
+      const removed: DttWidgetSummary[] = [];
+
+      for (const [id, widget] of currentMap) {
+        if (!this.previousWidgets.has(id)) added.push(widget);
+      }
+      for (const [id, widget] of this.previousWidgets) {
+        if (!currentMap.has(id)) removed.push(widget);
+      }
+
+      this.previousWidgets = currentMap;
+
+      if (added.length > 0 || removed.length > 0) {
+        this.widgetChangeEvent.set({
+          added,
+          removed,
+          action: change.action,
+          timestamp: Date.now(),
+        });
+      }
+    });
   }
 
   // --- Save & Dashboard Lifecycle ---
@@ -416,6 +448,10 @@ export class DttDashboardStore {
       scoped?.widgetFilterChips
     );
     this.tree.restoreSnapshot(sections);
+    this.previousWidgets = new Map(
+      this.tree.getAllWidgetSummaries().map((w) => [w.id, w])
+    );
+    this.widgetChangeEvent.set(null);
     this._lastChange.set(null);
   }
 

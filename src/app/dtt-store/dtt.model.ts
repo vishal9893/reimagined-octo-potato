@@ -81,6 +81,20 @@ export interface NodeChangeEvent {
   parentId: string | null;
 }
 
+export interface DttWidgetSummary {
+  id: string;
+  type: 'chart' | 'grid';
+  label: string;
+  datasetId?: string;
+}
+
+export interface DttWidgetChangeEvent {
+  added: DttWidgetSummary[];
+  removed: DttWidgetSummary[];
+  action: NodeChangeEvent['action'];
+  timestamp: number;
+}
+
 export type DragPayload =
   | {
       source: 'palette-node';

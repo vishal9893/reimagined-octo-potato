@@ -1,5 +1,5 @@
 import { JsonPipe } from '@angular/common';
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { combineLatest } from 'rxjs';
@@ -54,6 +54,20 @@ export class DttDashboardCreateComponent implements OnInit {
   readonly saveToast = signal(false);
   private nativeFullscreenActive = false;
   private saveToastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    effect(() => {
+      const evt = this.store.widgetChangeEvent();
+      if (!evt) return;
+
+      if (evt.added.length > 0) {
+        console.log('Widgets added:', evt.added, 'via', evt.action);
+      }
+      if (evt.removed.length > 0) {
+        console.log('Widgets removed:', evt.removed, 'via', evt.action);
+      }
+    });
+  }
 
   readonly acceptNodeOnRoot = (p: DragPayload) => p.source !== 'palette-filter' && p.type !== 'section';
   readonly acceptFilterOnly = (p: DragPayload) => p.source === 'palette-filter';

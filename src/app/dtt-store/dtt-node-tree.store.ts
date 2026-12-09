@@ -1,6 +1,7 @@
 import { Injectable, Signal, WritableSignal, computed, signal } from '@angular/core';
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import {
+  DttWidgetSummary,
   FlatNode,
   LayoutNodeJson,
   LayoutProps,
@@ -499,6 +500,25 @@ export class DttNodeTreeStore {
       }
     }
     return refs;
+  }
+
+  getAllWidgetSummaries(): DttWidgetSummary[] {
+    const list: DttWidgetSummary[] = [];
+    for (const nodeSig of this.nodeMap.values()) {
+      const node = nodeSig();
+      if (node && (node.type === 'chart' || node.type === 'grid')) {
+        list.push({
+          id: node.id,
+          type: node.type,
+          label: String(node.layoutProps?.label ?? node.id),
+          datasetId:
+            typeof node.layoutProps?.datasetId === 'string'
+              ? node.layoutProps.datasetId
+              : undefined,
+        });
+      }
+    }
+    return list;
   }
 
   private instantiateSubtree(node: LayoutNodeJson, parentId: string | null): string {

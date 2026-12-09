@@ -1,5 +1,5 @@
 import { JsonPipe } from '@angular/common';
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
@@ -56,6 +56,20 @@ export class DttStudioComponent implements OnInit {
   readonly newTabTitle = signal('');
   private nativeFullscreenActive = false;
   private saveToastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    effect(() => {
+      const evt = this.store.widgetChangeEvent();
+      if (!evt) return;
+
+      if (evt.added.length > 0) {
+        console.log('Widgets added:', evt.added, 'via', evt.action);
+      }
+      if (evt.removed.length > 0) {
+        console.log('Widgets removed:', evt.removed, 'via', evt.action);
+      }
+    });
+  }
 
   createFirstTab() {
     this.store.createSectionTab(this.newTabTitle());
