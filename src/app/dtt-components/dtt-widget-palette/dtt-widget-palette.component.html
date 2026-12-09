@@ -2,6 +2,12 @@
   <div class="tabs">
     <button [class.active]="tab() === 'charts'" (click)="tab.set('charts')">Charts</button>
     <button [class.active]="tab() === 'sections'" (click)="tab.set('sections')">Sections</button>
+    <button [class.active]="tab() === 'fields'" (click)="tab.set('fields')">
+      Fields
+      @if (fields().length > 0) {
+        <span class="tab-count">{{ fields().length }}</span>
+      }
+    </button>
   </div>
 
   @if (tab() === 'charts') {
@@ -126,32 +132,200 @@
         </div>
       }
     </div>
+  } @else if (tab() === 'fields') {
+    @if (chartGroupedFields().length === 0) {
+      <div class="empty-palette">
+        Drop or add a chart to the dashboard to list fields and categories per chart.
+      </div>
+    } @else {
+      <div class="field-toolbar">
+        <input
+          type="text"
+          class="palette-search"
+          placeholder="Search chart fields or objects..."
+          [value]="fieldSearch()"
+          (input)="fieldSearch.set($any($event.target).value)"
+        />
+        <button
+          class="toggle-field-form-btn"
+          (click)="showCustomFieldForm.set(!showCustomFieldForm())"
+        >
+          {{ showCustomFieldForm() ? 'Close Field Form' : '+ Custom Field + Object' }}
+        </button>
+      </div>
+
+      @if (showCustomFieldForm()) {
+        <div class="custom-filter-form">
+          <input
+            type="text"
+            placeholder="Field name (e.g. country, tier)"
+            [value]="newFieldName()"
+            (input)="newFieldName.set($any($event.target).value)"
+          />
+          <select
+            [value]="newFieldType()"
+            (change)="newFieldType.set($any($event.target).value)"
+          >
+            <option value="string">Dimension (Abc)</option>
+            <option value="number">Metric (#)</option>
+          </select>
+          <input
+            type="text"
+            placeholder="Sample value (e.g. Enterprise, 500)"
+            [value]="newFieldSample()"
+            (input)="newFieldSample.set($any($event.target).value)"
+          />
+          <input
+            type="text"
+            placeholder='Any object JSON (e.g. {"operator":"contains"})'
+            [value]="newFieldObjectJson()"
+            (input)="newFieldObjectJson.set($any($event.target).value)"
+            (keydown.enter)="createCustomFieldItem()"
+          />
+          <button class="add-filter-btn" (click)="createCustomFieldItem()">+ Add Field</button>
+        </div>
+      }
+
+      @if (activeFieldCategories().length > 0) {
+        <div class="cat-pills">
+          <button [class.active]="fieldCategoryFilter() === 'all'" (click)="fieldCategoryFilter.set('all')">
+            All Categories
+          </button>
+          @for (cat of activeFieldCategories(); track cat) {
+            <button [class.active]="fieldCategoryFilter() === cat" (click)="fieldCategoryFilter.set(cat)">
+              {{ cat }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="cat-pills">
+        <button [class.active]="fieldChartFilter() === 'all'" (click)="fieldChartFilter.set('all')">
+          All Charts ({{ chartGroupedFields().length }})
+        </button>
+        @for (grp of chartGroupedFields(); track grp.widgetId) {
+          <button
+            [class.active]="fieldChartFilter() === grp.widgetId"
+            [title]="grp.chartName"
+            (click)="fieldChartFilter.set(grp.widgetId)"
+          >
+            {{ grp.chartName }}
+          </button>
+        }
+      </div>
+
+      <div class="chart-groups-list">
+        @for (grp of filteredChartFieldGroups(); track grp.widgetId) {
+          <div class="chart-field-group">
+            <div class="chart-group-head">
+              <span class="chart-group-title">{{ grp.chartName }}</span>
+              <span class="chart-group-meta">
+                {{ grp.isLoading ? 'Loading...' : grp.fields.length + ' fields' }}
+              </span>
+            </div>
+
+            <div class="list">
+              @for (f of grp.fields; track f.id) {
+                <div
+                  class="card is-field"
+                  [dttDraggable]="toFieldPayload(f)"
+                  title="Drag field to Filters, Dashboard, Section, Widget, or Quick Filters"
+                >
+                  <span class="type-icon field-icon">{{ f.type === 'number' ? '#' : 'Abc' }}</span>
+                  <div class="card-info">
+                    <div class="title">
+                      {{ f.label }}
+                      <span class="cat-tag">{{ f.categoryLabel ?? (f.type === 'number' ? 'Metric' : 'Dimension') }}</span>
+                      @if (f.data) {
+                        <span class="obj-tag" [title]="formatObjectTooltip(f.data)">&#123;obj&#125;</span>
+                      }
+                    </div>
+                    <div class="desc">
+                      Charts: {{ f.chartNames?.join(', ') || grp.chartName }}
+                      @if (f.sampleValues.length > 0) {
+                        &middot; {{ f.sampleValues.slice(0, 2).join(', ') }}
+                      }
+                    </div>
+                  </div>
+                  @if (f.custom) {
+                    <button
+                      class="chip-del"
+                      title="Remove custom field"
+                      (click)="removeCustomFieldItem(f.id, $event)"
+                    >
+                      &times;
+                    </button>
+                  }
+                  <button
+                    class="quick-add-btn"
+                    [class.active]="placementKey() === f.id"
+                    title="Apply field as filter"
+                    (mouseenter)="openFieldPlacement(f, $event, false)"
+                    (mouseleave)="scheduleClosePlacement()"
+                    (click)="openFieldPlacement(f, $event, true)"
+                  >
+                    +
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-palette">No matching fields in selected chart/category</div>
+        }
+      </div>
+    }
   }
 
-  <div class="filter-presets">
+  <div
+    class="filter-presets"
+    [class.filter-drop-ready]="isDraggingFilter()"
+    dttDropZone
+    [dttDropAccept]="isFilterPayload"
+    (dttDropped)="onQuickFilterZoneDrop($event)"
+  >
     <div class="subhead">Custom &amp; Quick Filters</div>
+    @if (isDraggingFilter()) {
+      <div class="drop-filter-hint">+ Drop Field or Filter to save preset</div>
+    }
 
-    <div class="custom-filter-form">
-      <select [value]="customKey()" (change)="customKey.set($any($event.target).value)">
-        @for (def of filterDefs(); track def.key) {
-          <option [value]="def.key">{{ def.key }}</option>
-        }
-      </select>
-      <input
-        type="text"
-        placeholder="Value (e.g. East, 7d)"
-        [value]="customValue()"
-        (input)="customValue.set($any($event.target).value)"
-        (keydown.enter)="createCustomFilter()"
-      />
-      <button class="add-filter-btn" (click)="createCustomFilter()">+ Create</button>
-    </div>
+    @if (filterKeyOptions().length > 0) {
+      <div class="custom-filter-form">
+        <select [value]="effectiveCustomKey()" (change)="customKey.set($any($event.target).value)">
+          @for (k of filterKeyOptions(); track k) {
+            <option [value]="k">{{ k }}</option>
+          }
+        </select>
+        <input
+          type="text"
+          placeholder="Value (e.g. East, >= 500)"
+          [value]="customValue()"
+          (input)="customValue.set($any($event.target).value)"
+          (keydown.enter)="createCustomFilter()"
+        />
+        <input
+          type="text"
+          placeholder='Filter object JSON (e.g. {"operator":"gte"})'
+          [value]="customObjectJson()"
+          (input)="customObjectJson.set($any($event.target).value)"
+          (keydown.enter)="createCustomFilter()"
+        />
+        <button class="add-filter-btn" (click)="createCustomFilter()">+ Create</button>
+      </div>
+    } @else {
+      <div class="empty-palette">Add a chart to create filters from its fields</div>
+    }
 
     <div class="list">
       @for (f of filterChips(); track f.id) {
         <div class="chip" [dttDraggable]="toFilterPayload(f)">
           <span class="drag-handle" title="Drag to dashboard, section, or widget">&#x283F;</span>
-          <span class="chip-text">{{ f.label }}</span>
+          <span class="chip-text">
+            {{ f.label }}
+            @if (f.data) {
+              <span class="obj-tag" [title]="formatObjectTooltip(f.data)">&#123;obj&#125;</span>
+            }
+          </span>
           @if (f.custom) {
             <button
               class="chip-del"

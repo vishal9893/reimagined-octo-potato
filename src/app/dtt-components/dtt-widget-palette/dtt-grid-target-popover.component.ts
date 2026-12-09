@@ -1,10 +1,28 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
-import { DttFilterState, LayoutProps, clampColumnSpan } from '../../dtt-store/dtt.model';
+import {
+  DttFieldItem,
+  LayoutProps,
+  ScopedChipOptions,
+  clampColumnSpan,
+  resolveFieldDefaultFilterValue,
+} from '../../dtt-store/dtt.model';
 
 export type PlacementTargetItem =
   | { kind: 'node'; nodeType: 'chart' | 'grid'; label: string; layoutProps: LayoutProps }
-  | { kind: 'filter'; label: string; filterKey: keyof DttFilterState; filterValue: string };
+  | {
+      kind: 'filter';
+      label: string;
+      filterKey: string;
+      filterValue: string;
+      options?: ScopedChipOptions;
+    }
+  | {
+      kind: 'field';
+      label: string;
+      field: DttFieldItem;
+      defaultValue?: string;
+    };
 
 @Component({
   selector: 'dtt-grid-target-popover',
@@ -81,10 +99,34 @@ export class DttGridTargetPopoverComponent {
     this.completed.emit();
   }
 
+  hasFieldInWidget(widgetId: string): boolean {
+    const current = this.item();
+    if (current.kind !== 'field') return true;
+    return current.field.widgetIds?.includes(widgetId) ?? true;
+  }
+
   applyFilter(level: 'dashboard' | 'section' | 'widget', widgetId?: string) {
     const current = this.item();
-    if (current.kind !== 'filter') return;
-    this.store.addScopedFilterChip(level, current.filterKey, current.filterValue, widgetId);
-    this.completed.emit();
+    if (current.kind === 'filter') {
+      const ok = this.store.addScopedFilterChip(
+        level,
+        current.filterKey,
+        current.filterValue,
+        widgetId,
+        current.options
+      );
+      if (ok) this.completed.emit();
+      return;
+    }
+    if (current.kind === 'field') {
+      const f = current.field;
+      const val = current.defaultValue ?? resolveFieldDefaultFilterValue(f);
+      const ok = this.store.addScopedFilterChip(level, f.name, val, widgetId, {
+        fieldType: f.type,
+        datasetId: f.datasetId,
+        data: { ...(f.data ?? {}), fromField: f.name, sampleValues: f.sampleValues },
+      });
+      if (ok) this.completed.emit();
+    }
   }
 }

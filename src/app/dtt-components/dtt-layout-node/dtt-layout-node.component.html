@@ -111,18 +111,29 @@
     @if (isWidget(n.type)) {
       <div
         class="widget-body"
-        [class.filter-drop-ready]="isDraggingFilter()"
+        [class.filter-drop-ready]="isDraggingFilter() && isFilterCompatible(n.id)"
+        [class.filter-drop-invalid]="isDraggingFilter() && !isFilterCompatible(n.id)"
         dttDropZone
         [dttDropAccept]="acceptFilterOnly"
         (dttDropped)="onWidgetFilterDrop($event, n.id)"
       >
         @if (isDraggingFilter()) {
-          <div class="widget-filter-hint">+ Drop Filter on Widget</div>
+          <div class="widget-filter-hint" [class.invalid]="!isFilterCompatible(n.id)">
+            {{
+              isFilterCompatible(n.id)
+                ? '+ Drop Filter on Widget'
+                : 'Field does not belong to this chart'
+            }}
+          </div>
         }
         @if (widgetChips(n.id).length > 0) {
           <div class="inline-chips">
             @for (chip of widgetChips(n.id); track chip.id) {
-              <div class="inline-chip wid">
+              <div
+                class="inline-chip wid"
+                [dttDraggable]="toScopedFilterPayload(chip, 'widget', n.id)"
+                title="Drag to copy filter to another level or widget"
+              >
                 <span>{{ chip.key }}:</span>
                 <input
                   class="inline-chip-input"

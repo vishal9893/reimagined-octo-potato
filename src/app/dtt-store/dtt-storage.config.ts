@@ -18,5 +18,6 @@ export const DTT_API_ENDPOINTS = {
   sqlMetadata: '/api/sql/metadata',
   sections: '/api/sections',
   charts: '/api/charts',
+  chartColumns: '/api/chart-columns',
   filters: '/api/filters',
 } as const;

@@ -16,7 +16,13 @@ import { DttSqlLabViewComponent } from '../dtt-components/dtt-sql-lab-view/dtt-s
 import { DttWidgetPaletteComponent } from '../dtt-components/dtt-widget-palette/dtt-widget-palette.component';
 import { exportRowsToCsv } from '../dtt-core/dtt-utils/dtt-csv-export.util';
 import { DttDndService, DttDropZoneDirective } from '../dtt-directive/dtt-index';
-import { DTT_FILTER_DEFINITIONS, DragPayload, FlatNode } from '../dtt-store/dtt.model';
+import {
+  DTT_FILTER_DEFINITIONS,
+  DragPayload,
+  FlatNode,
+  isFilterDragPayload,
+  isNodeDragPayload,
+} from '../dtt-store/dtt.model';
 import { DttDashboardCreateStore } from './dtt-dashboard-create.store';
 
 @Component({
@@ -69,8 +75,8 @@ export class DttDashboardCreateComponent implements OnInit {
     });
   }
 
-  readonly acceptNodeOnRoot = (p: DragPayload) => p.source !== 'palette-filter' && p.type !== 'section';
-  readonly acceptFilterOnly = (p: DragPayload) => p.source === 'palette-filter';
+  readonly acceptNodeOnRoot = (p: DragPayload) => isNodeDragPayload(p) && p.type !== 'section';
+  readonly acceptFilterOnly = (p: DragPayload) => isFilterDragPayload(p);
 
   readonly activeGlobalPills = computed(() => {
     const f = this.store.filters();
@@ -118,22 +124,20 @@ export class DttDashboardCreateComponent implements OnInit {
   }
 
   isDraggingFilter(): boolean {
-    return this.dnd.draggingPayload()?.source === 'palette-filter';
+    return isFilterDragPayload(this.dnd.draggingPayload());
   }
 
   showRowInsertSlots(): boolean {
     const p = this.dnd.draggingPayload();
-    return !!p && p.source !== 'palette-filter' && p.type !== 'section';
+    return isNodeDragPayload(p) && p.type !== 'section';
   }
 
   onScopedFilterDrop(payload: DragPayload, level: 'dashboard' | 'section'): void {
-    if (payload.source === 'palette-filter') {
-      this.store.addScopedFilterChip(level, payload.filterKey, payload.filterValue);
-    }
+    this.store.applyDroppedFilter(level, payload);
   }
 
   onRowInsertDrop(payload: DragPayload, targetIndex: number): void {
-    if (payload.source === 'palette-filter') return;
+    if (!isNodeDragPayload(payload)) return;
     if (payload.type === 'row' && payload.source === 'canvas') {
       this.store.moveNode(payload.nodeId, null, targetIndex);
       return;

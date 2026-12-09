@@ -302,3 +302,12 @@
   color: var(--text-primary);
 }
 .inline-chip-del { border: none; background: transparent; color: inherit; cursor: pointer; font-weight: 700; padding: 0 2px; }
+.widget-body.filter-drop-invalid {
+  outline: 2px dashed var(--status-danger-border);
+  border-radius: 6px;
+}
+.widget-filter-hint.invalid {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  border-color: var(--status-danger-border);
+}

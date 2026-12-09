@@ -6,9 +6,10 @@
   (mouseleave)="mouseLeft.emit()"
   (click)="$event.stopPropagation()"
 >
+  @let isFilterMode = item().kind === 'filter' || item().kind === 'field';
   <header class="pop-head">
     <div class="pop-title">
-      <span class="pop-badge">{{ item().kind === 'filter' ? 'Filter' : 'Place' }}</span>
+      <span class="pop-badge">{{ item().kind === 'field' ? 'Field -> Filter' : item().kind === 'filter' ? 'Filter' : 'Place' }}</span>
       <span class="pop-name">{{ item().label }}</span>
     </div>
     <button class="pop-close" title="Close" (click)="completed.emit()">&times;</button>
@@ -16,13 +17,17 @@
 
   <div class="pop-sub">
     {{
-      item().kind === 'filter'
+      isFilterMode
         ? 'Select scope or click any card below:'
         : 'Click any + slot to place beside, above, or below cards:'
     }}
   </div>
 
-  @if (item().kind === 'filter') {
+  @if (store.filterDropError(); as fErr) {
+    <div class="pop-error" role="alert">{{ fErr }}</div>
+  }
+
+  @if (isFilterMode) {
     <div class="scope-targets">
       <button class="scope-btn dash" (click)="applyFilter('dashboard')">
         + Dashboard (All Sections)
@@ -73,15 +78,19 @@
                 <span>{{ col.span }}/12</span>
               </div>
 
-              @if (item().kind === 'filter') {
+              @if (isFilterMode) {
                 <div class="mini-widgets">
                   @for (w of col.widgets; track w.id) {
                     <button
                       class="mini-widget-btn"
+                      [class.has-field]="item().kind === 'field' && hasFieldInWidget(w.id)"
                       title="Apply filter to {{ w.label }}"
                       (click)="applyFilter('widget', w.id); $event.stopPropagation()"
                     >
                       + {{ w.label }}
+                      @if (item().kind === 'field' && hasFieldInWidget(w.id)) {
+                        &#10003;
+                      }
                     </button>
                   } @empty {
                     <span class="mini-empty">Empty slot</span>

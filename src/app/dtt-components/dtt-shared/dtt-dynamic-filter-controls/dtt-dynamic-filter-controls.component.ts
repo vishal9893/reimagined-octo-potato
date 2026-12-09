@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { DTT_FILTER_DEFINITIONS, DttFilterState } from '../../../dtt-core/dtt-registries/dtt-filter.registry';
 
 @Component({
@@ -12,6 +12,19 @@ export class DttDynamicFilterControlsComponent {
   readonly filters = input.required<DttFilterState>();
   readonly layout = input<'vertical' | 'horizontal'>('vertical');
   readonly showReset = input(false);
+  readonly allowedKeys = input<string[] | null>(null);
+
+  readonly visibleDefinitions = computed(() => {
+    const allow = this.allowedKeys();
+    if (!allow) return this.definitions;
+    const set = new Set(allow);
+    return this.definitions.filter(
+      (def) =>
+        set.has(def.key) ||
+        (def.key === 'dateRange' && set.has('daysAgo')) ||
+        ((def.key === 'minValue' || def.key === 'search') && set.size > 0)
+    );
+  });
 
   readonly filterChange = output<{ key: keyof DttFilterState; value: string | number }>();
   readonly resetClicked = output<void>();

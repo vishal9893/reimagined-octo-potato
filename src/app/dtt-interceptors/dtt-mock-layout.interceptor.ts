@@ -2,7 +2,7 @@ import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { delay, from, map, of } from 'rxjs';
 import { INITIAL_DATASETS } from '../dtt-store/dtt-sample-data';
 import { DTT_API_ENDPOINTS, DTT_STORAGE_KEYS } from '../dtt-store/dtt-storage.config';
-import { DTT_FILTER_DEFINITIONS, DttDataRow, DttDataset } from '../dtt-store/dtt.model';
+import { DTT_FILTER_DEFINITIONS, DttDataRow, DttDataset, DttFieldItem } from '../dtt-store/dtt.model';
 
 function jitterDatasetRows(ds: DttDataset): DttDataRow[] {
   return ds.rows.map((row) => {
@@ -80,6 +80,44 @@ export const mockLayoutInterceptor: HttpInterceptorFn = (req, next) => {
       map((mod) => new HttpResponse({ status: 200, body: mod.DEFAULT_CHART_ITEMS })),
       delay(140)
     );
+  }
+  if (req.url.startsWith(DTT_API_ENDPOINTS.chartColumns) && req.method === 'GET') {
+    const widgetId = req.params.get('widgetId') ?? '';
+    const datasetId = req.params.get('datasetId');
+    const widgetLabel = req.params.get('label') ?? widgetId;
+    const ds = INITIAL_DATASETS.find((d) => d.id === datasetId) ?? INITIAL_DATASETS[0];
+    const dsLabel = ds.label ?? ds.name;
+    const columns: DttFieldItem[] = ds.columns
+      .filter((col) => col.name !== 'id')
+      .map((col) => {
+        const seen = new Set<string | number>();
+        for (const row of ds.rows) {
+          const v = row[col.name];
+          if (v !== undefined && v !== null && !seen.has(v)) {
+            seen.add(v);
+            if (seen.size >= 10) break;
+          }
+        }
+        return {
+          id: `chart-col-${widgetId}-${col.name}`,
+          name: col.name,
+          label: col.name,
+          type: col.type,
+          categoryLabel: col.type === 'number' ? 'Metric' : 'Dimension',
+          datasetId: ds.id,
+          datasetName: dsLabel,
+          sampleValues: [...seen],
+          widgetIds: [widgetId],
+          chartNames: [widgetLabel],
+          data: { source: 'chart-columns-api', widgetId, datasetId: ds.id, columnType: col.type },
+        };
+      });
+    return of(
+      new HttpResponse({
+        status: 200,
+        body: { widgetId, widgetLabel, datasetId: ds.id, columns },
+      })
+    ).pipe(delay(160));
   }
   if (req.url.startsWith(DTT_API_ENDPOINTS.filters) && req.method === 'GET') {
     return from(import('../dtt-store/dtt-palette-catalog.data')).pipe(

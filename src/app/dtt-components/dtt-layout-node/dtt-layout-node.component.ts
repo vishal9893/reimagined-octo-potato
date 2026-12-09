@@ -11,7 +11,11 @@ import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import {
   DEFAULT_COLUMN_SPAN,
   DragPayload,
+  DttFilterScopeLevel,
   NodeType,
+  ScopedFilterChip,
+  isFilterDragPayload,
+  isNodeDragPayload,
   toWidgetHeightPx,
 } from '../../dtt-store/dtt.model';
 import { DttWidgetRendererComponent } from '../dtt-widget-renderer/dtt-widget-renderer.component';
@@ -62,29 +66,42 @@ export class DttLayoutNodeComponent {
   }
 
   readonly acceptRowItem = (p: DragPayload) =>
-    p.source !== 'palette-filter' && (p.type === 'column' || p.type === 'chart' || p.type === 'grid');
+    isNodeDragPayload(p) && (p.type === 'column' || p.type === 'chart' || p.type === 'grid');
 
-  readonly acceptFilterOnly = (p: DragPayload) => p.source === 'palette-filter';
+  readonly acceptFilterOnly = (p: DragPayload) => isFilterDragPayload(p);
 
   widgetChips(widgetId: string) {
     return this.store.widgetFilterChips()[widgetId] ?? [];
   }
 
   isDraggingFilter(): boolean {
-    return this.dnd.draggingPayload()?.source === 'palette-filter';
+    return isFilterDragPayload(this.dnd.draggingPayload());
+  }
+
+  isFilterCompatible(widgetId: string): boolean {
+    return this.store.isFilterPayloadCompatibleWithWidget(
+      widgetId,
+      this.dnd.draggingPayload()
+    );
   }
 
   onWidgetFilterDrop(payload: DragPayload, widgetId: string) {
-    if (payload.source === 'palette-filter') {
-      this.store.addScopedFilterChip('widget', payload.filterKey, payload.filterValue, widgetId);
-    }
+    this.store.applyDroppedFilter('widget', payload, widgetId);
   }
 
   readonly acceptWidgetOnly = (p: DragPayload) =>
-    p.source !== 'palette-filter' && (p.type === 'chart' || p.type === 'grid');
+    isNodeDragPayload(p) && (p.type === 'chart' || p.type === 'grid');
 
   toNodePayload(nodeId: string, type: NodeType): DragPayload {
     return { source: 'canvas', nodeId, type };
+  }
+
+  toScopedFilterPayload(
+    chip: ScopedFilterChip,
+    fromLevel: DttFilterScopeLevel,
+    fromTargetId?: string
+  ): DragPayload {
+    return { source: 'scoped-filter', chip, fromLevel, fromTargetId };
   }
 
   isFirstRow(rowId: string): boolean {
@@ -115,7 +132,7 @@ export class DttLayoutNodeComponent {
   }
 
   onRowDrop(payload: DragPayload, rowId: string, index: number) {
-    if (payload.source === 'palette-filter') return;
+    if (!isNodeDragPayload(payload)) return;
     if (payload.type === 'chart' || payload.type === 'grid') {
       if (payload.source === 'palette-node') {
         this.store.dropWidgetAnywhere(

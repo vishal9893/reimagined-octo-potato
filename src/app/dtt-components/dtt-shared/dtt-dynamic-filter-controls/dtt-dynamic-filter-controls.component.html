@@ -1,5 +1,5 @@
 <div class="dyn-filters" [class.horizontal]="layout() === 'horizontal'">
-  @for (def of definitions; track def.key) {
+  @for (def of visibleDefinitions(); track def.key) {
     <div class="f-field" [class.grow]="def.controlType === 'text'">
       <label>{{ def.label }}</label>
       @if (def.controlType === 'text') {

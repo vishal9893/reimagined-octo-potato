@@ -9,6 +9,13 @@
   </div>
 }
 
+@if (store.filterDropError(); as fErr) {
+  <div class="refresh-error-banner" role="alert">
+    <span>{{ fErr }}</span>
+    <button (click)="store.clearFilterDropError()">Dismiss &times;</button>
+  </div>
+}
+
 @switch (store.activeModule()) {
   @case ('dashboards') {
     @if (!store.activeDashboardId()) {

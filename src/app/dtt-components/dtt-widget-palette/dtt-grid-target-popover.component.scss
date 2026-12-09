@@ -307,3 +307,17 @@
   background: var(--accent);
   color: var(--text-inverse);
 }
+
+.pop-error {
+  padding: 5px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--status-danger-border);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.mini-widget-btn.has-field {
+  border-color: var(--accent);
+}

@@ -9,6 +9,13 @@
     <button class="clear-btn" (click)="store.resetFilters()">Clear all</button>
   </div>
 
+  @if (store.filterDropError(); as fErr) {
+    <div class="filter-error-box" role="alert">
+      <span>{{ fErr }}</span>
+      <button class="c-del" title="Dismiss" (click)="store.clearFilterDropError()">&times;</button>
+    </div>
+  }
+
   <!-- 1. DASHBOARD LEVEL FILTERS -->
   <section
     class="level-box"
@@ -19,17 +26,31 @@
   >
     <div class="level-title">1. Dashboard Level</div>
     @if (isDraggingFilter()) {
-      <div class="drop-hint">+ Drop for Dashboard Filter</div>
+      <div class="drop-hint">+ Drop Field or Filter for Dashboard</div>
     }
     <div class="chips-wrap">
       @for (chip of store.dashboardFilterChips(); track chip.id) {
-        <div class="editable-chip dash-chip">
+        <div
+          class="editable-chip dash-chip"
+          [dttDraggable]="toScopedFilterPayload(chip, 'dashboard')"
+          title="Drag to copy filter to another level"
+        >
           <span class="c-key">{{ chip.key }}:</span>
           <input
             class="c-input"
+            [attr.list]="'dl-' + chip.id"
             [value]="chip.value"
             (change)="store.updateScopedFilterChipValue('dashboard', chip.id, $any($event.target).value)"
           />
+          <datalist [id]="'dl-' + chip.id">
+            <option value="all"></option>
+            @for (sv of store.sampleValuesForField(chip.key); track sv) {
+              <option [value]="sv"></option>
+            }
+          </datalist>
+          @if (chip.data) {
+            <span class="c-obj" [title]="formatObjectTooltip(chip.data)">&#123;&#125;</span>
+          }
           <button
             class="c-del"
             (click)="store.removeScopedFilterChip('dashboard', chip.id)"
@@ -39,7 +60,7 @@
           </button>
         </div>
       } @empty {
-        <span class="none">No dashboard chips</span>
+        <span class="none">Drop field or filter here</span>
       }
     </div>
   </section>
@@ -54,17 +75,31 @@
   >
     <div class="level-title">2. Section Level</div>
     @if (isDraggingFilter()) {
-      <div class="drop-hint">+ Drop for Active Section</div>
+      <div class="drop-hint">+ Drop Field or Filter for Active Section</div>
     }
     <div class="chips-wrap">
       @for (chip of store.activeSectionFilterChips(); track chip.id) {
-        <div class="editable-chip sec-chip">
+        <div
+          class="editable-chip sec-chip"
+          [dttDraggable]="toScopedFilterPayload(chip, 'section')"
+          title="Drag to copy filter to another level"
+        >
           <span class="c-key">{{ chip.key }}:</span>
           <input
             class="c-input"
+            [attr.list]="'dl-sec-' + chip.id"
             [value]="chip.value"
             (change)="store.updateScopedFilterChipValue('section', chip.id, $any($event.target).value)"
           />
+          <datalist [id]="'dl-sec-' + chip.id">
+            <option value="all"></option>
+            @for (sv of store.sampleValuesForField(chip.key); track sv) {
+              <option [value]="sv"></option>
+            }
+          </datalist>
+          @if (chip.data) {
+            <span class="c-obj" [title]="formatObjectTooltip(chip.data)">&#123;&#125;</span>
+          }
           <button
             class="c-del"
             (click)="store.removeScopedFilterChip('section', chip.id)"
@@ -74,7 +109,7 @@
           </button>
         </div>
       } @empty {
-        <span class="none">No section chips</span>
+        <span class="none">Drop field or filter here</span>
       }
     </div>
   </section>
@@ -83,17 +118,37 @@
   <section class="level-box">
     <div class="level-title">3. Widget Level</div>
     @for (entry of store.activeWidgetFiltersList(); track entry.widgetId) {
-      <div class="widget-filter-group">
+      <div
+        class="widget-filter-group"
+        [class.drop-ready]="isDraggingFilter()"
+        dttDropZone
+        [dttDropAccept]="isFilterPayload"
+        (dttDropped)="onLevelDrop($event, 'widget', entry.widgetId)"
+      >
         <div class="widget-name">{{ entry.widgetLabel }}</div>
         <div class="chips-wrap">
           @for (chip of entry.chips; track chip.id) {
-            <div class="editable-chip wid-chip">
+            <div
+              class="editable-chip wid-chip"
+              [dttDraggable]="toScopedFilterPayload(chip, 'widget', entry.widgetId)"
+              title="Drag to copy filter to another scope"
+            >
               <span class="c-key">{{ chip.key }}:</span>
               <input
                 class="c-input"
+                [attr.list]="'dl-wid-' + chip.id"
                 [value]="chip.value"
                 (change)="store.updateScopedFilterChipValue('widget', chip.id, $any($event.target).value, entry.widgetId)"
               />
+              <datalist [id]="'dl-wid-' + chip.id">
+                <option value="all"></option>
+                @for (sv of store.sampleValuesForField(chip.key); track sv) {
+                  <option [value]="sv"></option>
+                }
+              </datalist>
+              @if (chip.data) {
+                <span class="c-obj" [title]="formatObjectTooltip(chip.data)">&#123;&#125;</span>
+              }
               <button
                 class="c-del"
                 (click)="store.removeScopedFilterChip('widget', chip.id, entry.widgetId)"
@@ -106,17 +161,137 @@
         </div>
       </div>
     } @empty {
-      <span class="none">Drop filter chip onto any widget card</span>
+      <span class="none">Drop field or filter onto any widget card</span>
     }
   </section>
 
-  <!-- Quick Global Controls -->
+  <!-- Dropped Chart Columns (Loaded from API -> Interactive Filters) -->
+  @if (store.chartColumnGroups().length > 0) {
+    <section class="level-box api-chart-filters">
+      <div class="level-title">Chart Columns Filter (API)</div>
+      @for (group of store.chartColumnGroups(); track group.widgetId) {
+        <div class="api-chart-group">
+          <div class="widget-name">
+            {{ group.widgetLabel }}
+            @if (group.isLoading) {
+              <span class="api-badge">Loading...</span>
+            }
+          </div>
+          @if (group.error) {
+            <div class="api-warn">{{ group.error }}</div>
+          }
+          @for (col of group.columns; track col.id) {
+            <div class="api-col-row">
+              <span
+                class="api-col-label"
+                [dttDraggable]="toFieldPayload(col)"
+                title="Drag column as Dashboard/Section/Widget filter"
+              >
+                <span class="f-type">{{ col.type === 'number' ? '#' : 'Abc' }}</span>
+                {{ col.label }}
+              </span>
+
+              @if (col.type === 'string' && col.sampleValues.length > 0) {
+                <select
+                  class="api-col-control"
+                  [value]="store.getWidgetColumnFilterValue(group.widgetId, col.name) || 'all'"
+                  (change)="store.setWidgetColumnFilterValue(group.widgetId, col, $any($event.target).value)"
+                >
+                  <option value="all">All</option>
+                  @for (sv of col.sampleValues; track sv) {
+                    <option [value]="sv">{{ sv }}</option>
+                  }
+                </select>
+              } @else {
+                <input
+                  type="text"
+                  class="api-col-control"
+                  placeholder=">= 0 or all"
+                  [value]="store.getWidgetColumnFilterValue(group.widgetId, col.name)"
+                  (change)="store.setWidgetColumnFilterValue(group.widgetId, col, $any($event.target).value)"
+                />
+              }
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Chart-Scoped Fields Quick List (Categorized by Chart Name & Field Category) -->
+  <section class="level-box">
+    <div class="fields-head">
+      <div class="level-title">Fields by Chart (Drop as Filter)</div>
+      <button class="clear-btn" (click)="showFieldsList.set(!showFieldsList())">
+        {{ showFieldsList() ? 'Hide' : 'Show' }}
+      </button>
+    </div>
+
+    @if (showFieldsList()) {
+      @if (store.chartGroupedFields().length === 0) {
+        <span class="none">Add a chart to see its fields and categories</span>
+      } @else {
+        <input
+          type="text"
+          class="field-search"
+          placeholder="Search chart or field..."
+          [value]="panelFieldSearch()"
+          (input)="panelFieldSearch.set($any($event.target).value)"
+        />
+
+        @if (store.activeChartCategories().length > 0) {
+          <div class="panel-cat-pills">
+            <button [class.active]="panelCategoryFilter() === 'all'" (click)="panelCategoryFilter.set('all')">
+              All
+            </button>
+            @for (cat of store.activeChartCategories(); track cat) {
+              <button [class.active]="panelCategoryFilter() === cat" (click)="panelCategoryFilter.set(cat)">
+                {{ cat }}
+              </button>
+            }
+          </div>
+        }
+
+        <div class="panel-fields-list">
+          @for (grp of filteredChartFieldGroups(); track grp.widgetId) {
+            <div class="panel-chart-group">
+              <div class="panel-chart-name">{{ grp.chartName }}</div>
+              @for (f of grp.fields; track f.id) {
+                <div
+                  class="panel-field-pill"
+                  [dttDraggable]="toFieldPayload(f)"
+                  title="Charts: {{ f.chartNames?.join(', ') || grp.chartName }} | Drag to Dashboard, Section, or Widget"
+                >
+                  <span class="f-type">{{ f.type === 'number' ? '#' : 'Abc' }}</span>
+                  <span class="f-name">{{ f.label }}</span>
+                  <span class="f-cat">{{ f.categoryLabel ?? (f.type === 'number' ? 'Metric' : 'Dimension') }}</span>
+                  <div class="f-actions">
+                    <button class="f-btn" title="Add as Dashboard Filter" (click)="quickApplyField(f, 'dashboard')">D</button>
+                    <button class="f-btn" title="Add as Section Filter" (click)="quickApplyField(f, 'section')">S</button>
+                  </div>
+                </div>
+              }
+            </div>
+          } @empty {
+            <span class="none">No matching fields in active charts</span>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <!-- Quick Global Controls (Scoped to Active Charts' Fields) -->
   <div class="controls">
-    <dtt-dynamic-filter-controls
-      layout="vertical"
-      [filters]="store.filters()"
-      (filterChange)="onDynamicFilterChange($event)"
-    />
+    @if (activeFieldKeyList().length > 0) {
+      <dtt-dynamic-filter-controls
+        layout="vertical"
+        [allowedKeys]="activeFieldKeyList()"
+        [filters]="store.filters()"
+        (filterChange)="onDynamicFilterChange($event)"
+      />
+    } @else {
+      <span class="none">Add a chart to unlock filters for its columns</span>
+    }
   </div>
 
   <div class="summary">

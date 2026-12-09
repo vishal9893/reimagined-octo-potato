@@ -14,6 +14,8 @@ import {
   AppModuleView,
   ColorPaletteId,
   DEFAULT_COLUMN_SPAN,
+  DragPayload,
+  DttFieldItem,
   DttFilterScopeLevel,
   DttFilterState,
   DttWidgetChangeEvent,
@@ -23,6 +25,7 @@ import {
   NodeChangeEvent,
   NodeType,
   SavedWorkspacePayload,
+  ScopedChipOptions,
 } from './dtt.model';
 
 /**
@@ -87,6 +90,13 @@ export class DttDashboardStore {
   });
 
   readonly datasets = this.datasetStore.datasets;
+  readonly fields = this.filterStore.activeChartFields;
+  readonly activeChartCategories = this.filterStore.activeChartCategories;
+  readonly activeChartFieldNames = this.filterStore.activeChartFieldNames;
+  readonly activeChartFilterPresets = this.filterStore.activeChartFilterPresets;
+  readonly chartColumnGroups = this.filterStore.chartColumnGroups;
+  readonly chartGroupedFields = this.filterStore.chartGroupedFields;
+  readonly filterDropError = this.filterStore.filterDropError;
   readonly isRefreshingData = this.datasetStore.isRefreshing;
   readonly lastRefreshedAt = this.datasetStore.lastRefreshedAt;
   readonly refreshError = this.datasetStore.refreshError;
@@ -136,6 +146,15 @@ export class DttDashboardStore {
       this.previousWidgets = currentMap;
 
       if (added.length > 0 || removed.length > 0) {
+        for (const w of added) {
+          this.filterStore.loadChartColumnsFromApi(w);
+        }
+        if (added.length > 0 && change.action !== 'restore') {
+          this.isFilterPanelOpen.set(true);
+        }
+        for (const w of removed) {
+          this.filterStore.removeChartColumnGroup(w.id);
+        }
         this.widgetChangeEvent.set({
           added,
           removed,
@@ -383,14 +402,50 @@ export class DttDashboardStore {
     this._lastChange.set({ action: 'filter', nodeId: 'reset', parentId: null });
   }
 
+  clearFilterDropError(): void {
+    this.filterStore.clearFilterDropError();
+  }
+
+  isFilterPayloadCompatibleWithWidget(
+    widgetId: string,
+    payload: DragPayload | null | undefined
+  ): boolean {
+    return this.filterStore.isPayloadCompatibleWithWidget(widgetId, payload);
+  }
+
   addScopedFilterChip(
     level: DttFilterScopeLevel,
-    key: keyof DttFilterState,
+    key: string,
     value: string,
-    targetId?: string
-  ): void {
-    this.filterStore.addScopedChip(level, key, value, targetId);
-    this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
+    targetId?: string,
+    options?: ScopedChipOptions
+  ): boolean {
+    const ok = this.filterStore.addScopedChip(level, key, value, targetId, options);
+    if (ok) {
+      this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
+    }
+    return ok;
+  }
+
+  applyDroppedFilter(level: DttFilterScopeLevel, payload: DragPayload, targetId?: string): boolean {
+    const ok = this.filterStore.applyFilterDragPayload(level, payload, targetId);
+    if (ok) {
+      this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
+    }
+    return ok;
+  }
+
+  sampleValuesForField(fieldName: string): string[] {
+    return this.datasetStore.sampleValuesForField(fieldName);
+  }
+
+  setWidgetColumnFilterValue(widgetId: string, col: DttFieldItem, value: string): void {
+    this.filterStore.setWidgetColumnFilterValue(widgetId, col, value);
+    this._lastChange.set({ action: 'filter', nodeId: widgetId, parentId: null });
+  }
+
+  getWidgetColumnFilterValue(widgetId: string, key: string): string {
+    return this.filterStore.getWidgetColumnFilterValue(widgetId, key);
   }
 
   updateScopedFilterChipValue(
@@ -448,9 +503,13 @@ export class DttDashboardStore {
       scoped?.widgetFilterChips
     );
     this.tree.restoreSnapshot(sections);
-    this.previousWidgets = new Map(
-      this.tree.getAllWidgetSummaries().map((w) => [w.id, w])
-    );
+    this.filterStore.clearChartColumnGroups();
+    this.filterStore.clearFilterDropError();
+    const initialWidgets = this.tree.getAllWidgetSummaries();
+    for (const w of initialWidgets) {
+      this.filterStore.loadChartColumnsFromApi(w);
+    }
+    this.previousWidgets = new Map(initialWidgets.map((w) => [w.id, w]));
     this.widgetChangeEvent.set(null);
     this._lastChange.set(null);
   }

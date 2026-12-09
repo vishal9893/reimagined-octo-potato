@@ -1,12 +1,12 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, Injector, inject, signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import { executeSqlQuery } from '../dtt-core/dtt-utils/dtt-sql-engine.util';
 import { INITIAL_DATASETS } from './dtt-sample-data';
 import { DttSqlCatalogStore } from './dtt-sql-catalog.store';
 import { DTT_API_ENDPOINTS } from './dtt-storage.config';
-import { DttDataRow, DttDataset } from './dtt.model';
+import { DttDataRow, DttDataset, DttFieldItem } from './dtt.model';
 
 export interface WidgetDataRef {
   widgetId: string;
@@ -25,8 +25,40 @@ export class DttDatasetStore {
   private readonly _lastRefreshedAt = signal<string | null>(null);
   private readonly _widgetRefreshedAt = signal<Record<string, string>>({});
   private readonly _refreshError = signal<string | null>(null);
+  private readonly _customFields = signal<DttFieldItem[]>([]);
 
   readonly datasets = this._datasets.asReadonly();
+  readonly customFields = this._customFields.asReadonly();
+
+  readonly allFields = computed<DttFieldItem[]>(() => {
+    const derived: DttFieldItem[] = [];
+    for (const ds of this._datasets()) {
+      const dsLabel = ds.label ?? ds.name;
+      for (const col of ds.columns) {
+        if (col.name === 'id') continue;
+        const seen = new Set<string | number>();
+        for (const row of ds.rows) {
+          const v = row[col.name];
+          if (v !== undefined && v !== null && !seen.has(v)) {
+            seen.add(v);
+            if (seen.size >= 8) break;
+          }
+        }
+        derived.push({
+          id: `field-${ds.id}-${col.name}`,
+          name: col.name,
+          label: col.name,
+          type: col.type,
+          categoryLabel: col.type === 'number' ? 'Metric' : 'Dimension',
+          datasetId: ds.id,
+          datasetName: dsLabel,
+          sampleValues: [...seen],
+          data: { source: 'dataset', datasetId: ds.id, columnType: col.type },
+        });
+      }
+    }
+    return [...derived, ...this._customFields()];
+  });
   readonly widgetRowsMap = this._widgetRowsMap.asReadonly();
   readonly isRefreshing = this._isRefreshing.asReadonly();
   readonly refreshingWidgetIds = this._refreshingWidgetIds.asReadonly();
@@ -207,6 +239,49 @@ export class DttDatasetStore {
         rows,
       },
     ]);
+  }
+
+  addCustomField(
+    name: string,
+    type: 'string' | 'number' = 'string',
+    datasetId?: string,
+    sampleValue?: string | number,
+    data?: Record<string, unknown>
+  ): DttFieldItem | null {
+    const cleanName = name.trim();
+    if (!cleanName) return null;
+    const ds = datasetId ? this.getDatasetById(datasetId) : this._datasets()[0];
+    const item: DttFieldItem = {
+      id: generateId(`field-${cleanName}`, 4),
+      name: cleanName,
+      label: cleanName,
+      type,
+      categoryLabel: type === 'number' ? 'Metric' : 'Dimension',
+      datasetId: ds?.id ?? 'custom',
+      datasetName: ds ? ds.label ?? ds.name : 'Custom',
+      sampleValues:
+        sampleValue !== undefined && String(sampleValue).trim() !== ''
+          ? [sampleValue]
+          : [],
+      custom: true,
+      ...(data && Object.keys(data).length ? { data } : {}),
+    };
+    this._customFields.update((list) => [...list, item]);
+    return item;
+  }
+
+  removeCustomField(id: string): void {
+    this._customFields.update((list) => list.filter((f) => f.id !== id));
+  }
+
+  sampleValuesForField(fieldName: string): string[] {
+    const vals = new Set<string>();
+    for (const f of this.allFields()) {
+      if (f.name === fieldName) {
+        for (const sv of f.sampleValues) vals.add(String(sv));
+      }
+    }
+    return [...vals];
   }
 
   private recomputeVirtualDatasetRows(ds: DttDataset): DttDataRow[] {

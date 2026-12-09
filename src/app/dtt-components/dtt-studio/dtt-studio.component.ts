@@ -6,7 +6,13 @@ import { combineLatest } from 'rxjs';
 import { exportRowsToCsv } from '../../dtt-core/dtt-utils/dtt-csv-export.util';
 import { DttDndService, DttDropZoneDirective } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
-import { DTT_FILTER_DEFINITIONS, DragPayload, FlatNode } from '../../dtt-store/dtt.model';
+import {
+  DTT_FILTER_DEFINITIONS,
+  DragPayload,
+  FlatNode,
+  isFilterDragPayload,
+  isNodeDragPayload,
+} from '../../dtt-store/dtt.model';
 import { DttChartBuilderModalComponent } from '../dtt-chart-builder-modal/dtt-chart-builder-modal.component';
 import { DttChartExploreViewComponent } from '../dtt-chart-explore-view/dtt-chart-explore-view.component';
 import { DttDashboardTabsComponent } from '../dtt-dashboard-tabs/dtt-dashboard-tabs.component';
@@ -76,8 +82,8 @@ export class DttStudioComponent implements OnInit {
     this.newTabTitle.set('');
   }
 
-  readonly acceptNodeOnRoot = (p: DragPayload) => p.source !== 'palette-filter' && p.type !== 'section';
-  readonly acceptFilterOnly = (p: DragPayload) => p.source === 'palette-filter';
+  readonly acceptNodeOnRoot = (p: DragPayload) => isNodeDragPayload(p) && p.type !== 'section';
+  readonly acceptFilterOnly = (p: DragPayload) => isFilterDragPayload(p);
 
   readonly activeGlobalPills = computed(() => {
     const f = this.store.filters();
@@ -89,13 +95,11 @@ export class DttStudioComponent implements OnInit {
   });
 
   isDraggingFilter(): boolean {
-    return this.dnd.draggingPayload()?.source === 'palette-filter';
+    return isFilterDragPayload(this.dnd.draggingPayload());
   }
 
   onScopedFilterDrop(payload: DragPayload, level: 'dashboard' | 'section') {
-    if (payload.source === 'palette-filter') {
-      this.store.addScopedFilterChip(level, payload.filterKey, payload.filterValue);
-    }
+    this.store.applyDroppedFilter(level, payload);
   }
 
   isDraggingRow(): boolean {
@@ -105,7 +109,7 @@ export class DttStudioComponent implements OnInit {
 
   showRowInsertSlots(): boolean {
     const p = this.dnd.draggingPayload();
-    return !!p && p.source !== 'palette-filter' && p.type !== 'section';
+    return isNodeDragPayload(p) && p.type !== 'section';
   }
 
   ngOnInit() {
@@ -116,7 +120,7 @@ export class DttStudioComponent implements OnInit {
   }
 
   onRowInsertDrop(payload: DragPayload, targetIndex: number) {
-    if (payload.source === 'palette-filter') return;
+    if (!isNodeDragPayload(payload)) return;
 
     if (payload.type === 'row' && payload.source === 'canvas') {
       this.store.moveNode(payload.nodeId, null, targetIndex);

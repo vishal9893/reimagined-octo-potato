@@ -12,11 +12,14 @@ export interface DttDrillStep {
   value: string;
 }
 
-export interface ScopedFilterChip {
+export interface ScopedFilterChip<TData = Record<string, unknown>> {
   id: string;
-  key: keyof DttFilterState;
+  key: string;
   value: string;
   label: string;
+  fieldType?: 'string' | 'number';
+  datasetId?: string;
+  data?: TData;
 }
 
 export function resolveNextDrillDimension(
@@ -67,16 +70,76 @@ export function matchesGlobalAndCross(
   return true;
 }
 
+function matchByOperator(
+  rawCell: string | number,
+  rawFilter: string,
+  operator?: unknown
+): boolean {
+  const op = typeof operator === 'string' ? operator.toLowerCase() : '';
+  const cellNum = typeof rawCell === 'number' ? rawCell : Number(rawCell);
+  const filterNum = Number(rawFilter.replace(/^[><=!\s]+/, ''));
+
+  if (op === 'gt') return !Number.isNaN(cellNum) && !Number.isNaN(filterNum) && cellNum > filterNum;
+  if (op === 'gte') return !Number.isNaN(cellNum) && !Number.isNaN(filterNum) && cellNum >= filterNum;
+  if (op === 'lt') return !Number.isNaN(cellNum) && !Number.isNaN(filterNum) && cellNum < filterNum;
+  if (op === 'lte') return !Number.isNaN(cellNum) && !Number.isNaN(filterNum) && cellNum <= filterNum;
+  if (op === 'neq') return String(rawCell).toLowerCase() !== rawFilter.toLowerCase();
+  if (op === 'contains') return String(rawCell).toLowerCase().includes(rawFilter.toLowerCase());
+  if (op === 'in') {
+    const items = rawFilter.split(',').map((v) => v.trim().toLowerCase()).filter(Boolean);
+    return !items.length || items.includes(String(rawCell).toLowerCase());
+  }
+  return false;
+}
+
+function matchNumericExpression(cellValue: number, expr: string): boolean {
+  const match = expr.match(/^(>=|<=|>|<|=|!=)\s*(-?\d+(?:\.\d+)?)$/);
+  if (match) {
+    const [, op, numStr] = match;
+    const target = Number(numStr);
+    if (op === '>=') return cellValue >= target;
+    if (op === '<=') return cellValue <= target;
+    if (op === '>') return cellValue > target;
+    if (op === '<') return cellValue < target;
+    if (op === '!=') return cellValue !== target;
+    return cellValue === target;
+  }
+  const num = Number(expr);
+  return Number.isNaN(num) ? true : cellValue >= num;
+}
+
 export function matchesFilterChips(
   row: DttDataRow,
   chips: ScopedFilterChip[],
   metricKey: string
 ): boolean {
   return chips.every((chip) => {
+    const rawVal = chip.value.trim();
+    if (!rawVal || rawVal.toLowerCase() === 'all') return true;
+
     const def = DTT_FILTER_DEFINITIONS.find((d) => d.key === chip.key);
-    if (def?.matchChip) return def.matchChip(row, chip.value, metricKey);
-    if (chip.key in row) return String(row[chip.key]).toLowerCase() === chip.value.toLowerCase();
-    return true;
+    if (def?.matchChip) return def.matchChip(row, rawVal, metricKey);
+
+    if (!(chip.key in row)) {
+      return def ? def.matchRow(row, rawVal, metricKey) : true;
+    }
+
+    const cell = row[chip.key];
+    const customOp = chip.data && typeof chip.data === 'object' ? chip.data['operator'] : undefined;
+    if (typeof customOp === 'string' && customOp.trim()) {
+      return matchByOperator(cell, rawVal, customOp);
+    }
+
+    if (typeof cell === 'number' || chip.fieldType === 'number') {
+      return matchNumericExpression(Number(cell), rawVal);
+    }
+
+    if (rawVal.includes(',')) {
+      const allowed = rawVal.split(',').map((v) => v.trim().toLowerCase()).filter(Boolean);
+      return !allowed.length || allowed.includes(String(cell).toLowerCase());
+    }
+
+    return String(cell).toLowerCase() === rawVal.toLowerCase();
   });
 }
 
@@ -108,17 +171,27 @@ export function resolveDatasetMetricKey(dataset: DatasetMetricMeta, metricOverri
   return dataset.primaryMetric ?? dataset.columns.find((c) => c.type === 'number')?.name ?? 'revenue';
 }
 
+export interface ScopedChipOptions<TData = Record<string, unknown>> {
+  fieldType?: 'string' | 'number';
+  datasetId?: string;
+  data?: TData;
+}
+
 export function upsertScopedChipInList(
   list: ScopedFilterChip[],
   level: DttFilterScopeLevel,
-  key: keyof DttFilterState,
-  value: string
+  key: string,
+  value: string,
+  options?: ScopedChipOptions
 ): ScopedFilterChip[] {
   const chip: ScopedFilterChip = {
-    id: generateId(`${level}-${key}-${value}`, 4),
+    id: generateId(`${level}-${key}-${value || 'all'}`, 4),
     key,
     value,
-    label: `${key}: ${value}`,
+    label: `${key}: ${value || 'all'}`,
+    ...(options?.fieldType ? { fieldType: options.fieldType } : {}),
+    ...(options?.datasetId ? { datasetId: options.datasetId } : {}),
+    ...(options?.data ? { data: options.data } : {}),
   };
   return [...list.filter((c) => c.key !== key), chip];
 }
