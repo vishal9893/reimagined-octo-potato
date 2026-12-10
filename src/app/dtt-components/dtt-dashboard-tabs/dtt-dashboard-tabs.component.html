@@ -5,6 +5,7 @@
   [class.sec-drop-ready]="isDraggingSection()"
   dttDropZone
   [dttDropAccept]="acceptSection"
+  dttDropLabel="Add Section Tab"
   (dttDropped)="onSectionDrop($event)"
 >
   @for (tab of store.tabs(); track tab.id) {

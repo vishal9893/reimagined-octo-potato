@@ -115,6 +115,13 @@
         [class.filter-drop-invalid]="isDraggingFilter() && !isFilterCompatible(n.id)"
         dttDropZone
         [dttDropAccept]="acceptFilterOnly"
+        [dttDropKey]="'filter-widget:' + n.id"
+        [dttDropInvalid]="isDraggingFilter() && !isFilterCompatible(n.id)"
+        [dttDropLabel]="
+          isFilterCompatible(n.id)
+            ? 'Apply Filter to ' + (n.layoutProps.label ?? n.id)
+            : 'Field not related to ' + (n.layoutProps.label ?? n.id)
+        "
         (dttDropped)="onWidgetFilterDrop($event, n.id)"
       >
         @if (isDraggingFilter()) {
@@ -199,6 +206,8 @@
                       title="Drop here to insert on left"
                       dttDropZone
                       [dttDropAccept]="acceptRowItem"
+                      [dttDropKey]="'col-insert:' + n.id + ':' + i"
+                      dttDropLabel="Insert Side-by-Side (Left)"
                       (dttDropped)="onRowDrop($event, n.id, i)"
                     >
                       +
@@ -216,6 +225,8 @@
                       title="Drop here to add on right"
                       dttDropZone
                       [dttDropAccept]="acceptRowItem"
+                      [dttDropKey]="'col-insert:' + n.id + ':' + n.childIds.length"
+                      dttDropLabel="Insert Side-by-Side (Right)"
                       (dttDropped)="onRowDrop($event, n.id, n.childIds.length)"
                     >
                       +
@@ -246,6 +257,8 @@
                 class="drop-suggestion empty-row-slot"
                 dttDropZone
                 [dttDropAccept]="acceptRowItem"
+                [dttDropKey]="'col-insert:' + n.id + ':0'"
+                dttDropLabel="Place in Row"
                 (dttDropped)="onRowDrop($event, n.id, 0)"
               >
                 + Drop Chart or Grid here
@@ -266,6 +279,8 @@
               class="drop-suggestion col-suggestion"
               dttDropZone
               [dttDropAccept]="acceptWidgetOnly"
+              [dttDropKey]="'col-stack:' + n.id"
+              [dttDropLabel]="n.childIds.length === 0 ? 'Place in Column' : 'Stack Below in Column'"
               (dttDropped)="onColDrop($event, n.id)"
             >
               {{

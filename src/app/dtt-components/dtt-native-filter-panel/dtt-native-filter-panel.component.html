@@ -22,6 +22,8 @@
     [class.drop-ready]="isDraggingFilter()"
     dttDropZone
     [dttDropAccept]="isFilterPayload"
+    dttDropKey="filter-scope:dashboard"
+    dttDropLabel="Dashboard Level Filter"
     (dttDropped)="onLevelDrop($event, 'dashboard')"
   >
     <div class="level-title">1. Dashboard Level</div>
@@ -71,6 +73,8 @@
     [class.drop-ready]="isDraggingFilter()"
     dttDropZone
     [dttDropAccept]="isFilterPayload"
+    dttDropKey="filter-scope:section"
+    dttDropLabel="Section Level Filter"
     (dttDropped)="onLevelDrop($event, 'section')"
   >
     <div class="level-title">2. Section Level</div>
@@ -123,6 +127,8 @@
         [class.drop-ready]="isDraggingFilter()"
         dttDropZone
         [dttDropAccept]="isFilterPayload"
+        [dttDropKey]="'filter-widget:' + entry.widgetId"
+        [dttDropLabel]="'Widget Filter: ' + entry.widgetLabel"
         (dttDropped)="onLevelDrop($event, 'widget', entry.widgetId)"
       >
         <div class="widget-name">{{ entry.widgetLabel }}</div>

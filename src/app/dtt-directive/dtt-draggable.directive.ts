@@ -48,8 +48,22 @@ export class DttDraggableDirective<T = unknown> implements AfterViewInit {
     this.dropListRef.sortingDisabled = true;
     this.dropListRef.withItems([this.dragRef]);
 
+    const onEscapeCancel = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !this.dragRef.isDragging()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.dnd.endDrag();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        window.dispatchEvent(new Event('touchend', { bubbles: true }));
+      }
+    };
+
     const startedSub = this.dragRef.started.subscribe(() => {
-      this.dnd.startDrag(this.dttDraggable());
+      this.dnd.startDrag(this.dttDraggable(), this.el.nativeElement);
+      if (typeof window !== 'undefined') {
+        window.addEventListener('keydown', onEscapeCancel, { capture: true });
+      }
     });
 
     const beforeStartedSub = this.dragRef.beforeStarted.subscribe(() => {
@@ -61,6 +75,9 @@ export class DttDraggableDirective<T = unknown> implements AfterViewInit {
     });
 
     const endedSub = this.dragRef.ended.subscribe((evt) => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('keydown', onEscapeCancel, { capture: true });
+      }
       this.dnd.completeDrop(evt.dropPoint.x, evt.dropPoint.y);
       this.dragRef.reset();
     });
@@ -110,6 +127,9 @@ export class DttDraggableDirective<T = unknown> implements AfterViewInit {
     this.destroyRef.onDestroy(() => {
       if (this.dragRef.isDragging()) {
         this.dnd.endDrag();
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('keydown', onEscapeCancel, { capture: true });
       }
       beforeStartedSub.unsubscribe();
       startedSub.unsubscribe();

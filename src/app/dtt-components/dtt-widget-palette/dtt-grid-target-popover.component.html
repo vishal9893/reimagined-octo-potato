@@ -3,7 +3,7 @@
   [style.top.px]="topPx()"
   [style.left.px]="leftPx()"
   (mouseenter)="mouseEntered.emit()"
-  (mouseleave)="mouseLeft.emit()"
+  (mouseleave)="clearPreview(); mouseLeft.emit()"
   (click)="$event.stopPropagation()"
 >
   @let isFilterMode = item().kind === 'filter' || item().kind === 'field';
@@ -29,10 +29,20 @@
 
   @if (isFilterMode) {
     <div class="scope-targets">
-      <button class="scope-btn dash" (click)="applyFilter('dashboard')">
+      <button
+        class="scope-btn dash"
+        (mouseenter)="previewTarget('filter-scope:dashboard')"
+        (mouseleave)="clearPreview()"
+        (click)="applyFilter('dashboard')"
+      >
         + Dashboard (All Sections)
       </button>
-      <button class="scope-btn sec" (click)="applyFilter('section')">
+      <button
+        class="scope-btn sec"
+        (mouseenter)="previewTarget('filter-scope:section')"
+        (mouseleave)="clearPreview()"
+        (click)="applyFilter('section')"
+      >
         + Section: {{ activeSectionTitle() }}
       </button>
     </div>
@@ -40,7 +50,12 @@
 
   <div class="mini-canvas">
     @if (item().kind === 'node' && gridPreviewRows().length > 0) {
-      <button class="mini-row-insert" (click)="addNodeAsNewRowAt(0)">
+      <button
+        class="mini-row-insert"
+        (mouseenter)="previewTarget('row-slot:0')"
+        (mouseleave)="clearPreview()"
+        (click)="addNodeAsNewRowAt(0)"
+      >
         + Place at Top
       </button>
     }
@@ -50,7 +65,7 @@
         <div class="mini-row-head">
           <span>Section Band {{ row.index }}</span>
           @if (item().kind === 'node') {
-            <span class="mini-row-hint">Click + beside or inside a slot</span>
+            <span class="mini-row-hint">Hover or click + beside or inside a slot</span>
           }
         </div>
 
@@ -59,6 +74,8 @@
             <button
               class="mini-col-insert"
               title="Place side-by-side at start"
+              (mouseenter)="previewTarget('col-insert:' + row.id + ':0')"
+              (mouseleave)="clearPreview()"
               (click)="addNodeAsNewColumnAt(row.id, 0)"
             >
               +
@@ -71,6 +88,8 @@
               [class.clickable-col]="item().kind === 'node'"
               [style.flex]="col.span + ' 1 0'"
               [title]="item().kind === 'node' ? 'Click to stack below in this slot' : ''"
+              (mouseenter)="item().kind === 'node' ? previewTarget('col-stack:' + col.id) : null"
+              (mouseleave)="clearPreview()"
               (click)="item().kind === 'node' ? addNodeToColumn(col.id) : null"
             >
               <div class="mini-col-meta">
@@ -85,6 +104,8 @@
                       class="mini-widget-btn"
                       [class.has-field]="item().kind === 'field' && hasFieldInWidget(w.id)"
                       title="Apply filter to {{ w.label }}"
+                      (mouseenter)="previewTarget('filter-widget:' + w.id)"
+                      (mouseleave)="clearPreview()"
                       (click)="applyFilter('widget', w.id); $event.stopPropagation()"
                     >
                       + {{ w.label }}
@@ -102,6 +123,8 @@
                     <button
                       class="mini-widget-insert"
                       title="Place above {{ w.label }}"
+                      (mouseenter)="previewTarget('col-stack:' + col.id); $event.stopPropagation()"
+                      (mouseleave)="clearPreview()"
                       (click)="addNodeToColumn(col.id, wIdx); $event.stopPropagation()"
                     >
                       +
@@ -111,6 +134,8 @@
                   <button
                     class="mini-widget-insert bottom-slot"
                     title="Stack below"
+                    (mouseenter)="previewTarget('col-stack:' + col.id); $event.stopPropagation()"
+                    (mouseleave)="clearPreview()"
                     (click)="addNodeToColumn(col.id, col.widgets.length); $event.stopPropagation()"
                   >
                     {{ col.widgets.length === 0 ? '+ Add here' : '+' }}
@@ -123,13 +148,15 @@
               <button
                 class="mini-col-insert"
                 title="Place side-by-side after"
+                (mouseenter)="previewTarget('col-insert:' + row.id + ':' + (cIdx + 1))"
+                (mouseleave)="clearPreview()"
                 (click)="addNodeAsNewColumnAt(row.id, cIdx + 1)"
               >
                 +
               </button>
             }
           } @empty {
-            @if (item().kind === 'filter') {
+            @if (isFilterMode) {
               <div class="mini-empty-row">Empty band</div>
             }
           }
@@ -137,7 +164,12 @@
       </div>
 
       @if (item().kind === 'node' && rIdx < gridPreviewRows().length - 1) {
-        <button class="mini-row-insert" (click)="addNodeAsNewRowAt(rIdx + 1)">
+        <button
+          class="mini-row-insert"
+          (mouseenter)="previewTarget('row-slot:' + (rIdx + 1))"
+          (mouseleave)="clearPreview()"
+          (click)="addNodeAsNewRowAt(rIdx + 1)"
+        >
           + Place Between Band {{ row.index }} &amp; {{ row.index + 1 }}
         </button>
       }
@@ -147,7 +179,12 @@
   </div>
 
   @if (item().kind === 'node') {
-    <button class="new-row-btn" (click)="addNodeAsNewRowAt(gridPreviewRows().length)">
+    <button
+      class="new-row-btn"
+      (mouseenter)="previewTarget('row-slot:' + gridPreviewRows().length)"
+      (mouseleave)="clearPreview()"
+      (click)="addNodeAsNewRowAt(gridPreviewRows().length)"
+    >
       + Place on New Line at Bottom
     </button>
   }

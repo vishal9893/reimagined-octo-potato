@@ -21,6 +21,9 @@ export class DttDropZoneDirective<T = unknown> implements OnInit, OnDestroy {
 
   readonly dttDropAccept = input<(payload: T) => boolean>(() => true);
   readonly dttDropDisabled = input<boolean>(false);
+  readonly dttDropLabel = input<string>('');
+  readonly dttDropKey = input<string>('');
+  readonly dttDropInvalid = input<boolean>(false);
 
   readonly dttDropped = output<T>();
   readonly dttHoverChange = output<boolean>();
@@ -44,6 +47,9 @@ export class DttDropZoneDirective<T = unknown> implements OnInit, OnDestroy {
     emitDrop: (payload: T) => {
       this.dttDropped.emit(payload);
     },
+    getLabel: () => this.dttDropLabel(),
+    getKey: () => this.dttDropKey(),
+    isInvalid: () => this.dttDropInvalid(),
   };
 
   ngOnInit(): void {

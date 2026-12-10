@@ -1,6 +1,8 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, OnDestroy, computed, inject, input, output } from '@angular/core';
+import { DttDndService } from '../../dtt-directive/dtt-index';
 import { DttDashboardStore } from '../../dtt-store/dtt-dashboard.store';
 import {
+  DragPayload,
   DttFieldItem,
   LayoutProps,
   ScopedChipOptions,
@@ -30,8 +32,9 @@ export type PlacementTargetItem =
   templateUrl: './dtt-grid-target-popover.component.html',
   styleUrl: './dtt-grid-target-popover.component.scss',
 })
-export class DttGridTargetPopoverComponent {
+export class DttGridTargetPopoverComponent implements OnDestroy {
   readonly store = inject(DttDashboardStore);
+  readonly dnd = inject(DttDndService<DragPayload>);
 
   readonly item = input.required<PlacementTargetItem>();
   readonly topPx = input.required<number>();
@@ -70,9 +73,50 @@ export class DttGridTargetPopoverComponent {
     })
   );
 
+  ngOnDestroy(): void {
+    this.clearPreview();
+  }
+
+  private toPreviewPayload(): DragPayload {
+    const current = this.item();
+    if (current.kind === 'node') {
+      return {
+        source: 'palette-node',
+        type: current.nodeType,
+        name: current.nodeType,
+        layoutProps: { ...current.layoutProps },
+      };
+    }
+    if (current.kind === 'field') {
+      return {
+        source: 'palette-field',
+        field: current.field,
+        defaultValue: current.defaultValue,
+        data: current.field.data,
+      };
+    }
+    return {
+      source: 'palette-filter',
+      filterKey: current.filterKey,
+      filterValue: current.filterValue,
+      fieldType: current.options?.fieldType,
+      datasetId: current.options?.datasetId,
+      data: current.options?.data,
+    };
+  }
+
+  previewTarget(targetKey: string): void {
+    this.dnd.startHoverPreview(this.toPreviewPayload(), targetKey);
+  }
+
+  clearPreview(): void {
+    this.dnd.clearHoverPreview();
+  }
+
   addNodeToColumn(colId: string, index?: number) {
     const current = this.item();
     if (current.kind !== 'node') return;
+    this.clearPreview();
     this.store.addNode(colId, current.nodeType, { ...current.layoutProps }, index);
     this.completed.emit();
   }
@@ -80,6 +124,7 @@ export class DttGridTargetPopoverComponent {
   addNodeAsNewColumnAt(rowId: string, colIndex: number) {
     const current = this.item();
     if (current.kind !== 'node') return;
+    this.clearPreview();
     this.store.dropWidgetAnywhere(
       { kind: 'palette', type: current.nodeType, layoutProps: { ...current.layoutProps } },
       rowId,
@@ -91,6 +136,7 @@ export class DttGridTargetPopoverComponent {
   addNodeAsNewRowAt(rowIndex: number) {
     const current = this.item();
     if (current.kind !== 'node') return;
+    this.clearPreview();
     this.store.dropWidgetAnywhere(
       { kind: 'palette', type: current.nodeType, layoutProps: { ...current.layoutProps } },
       null,
@@ -107,6 +153,7 @@ export class DttGridTargetPopoverComponent {
 
   applyFilter(level: 'dashboard' | 'section' | 'widget', widgetId?: string) {
     const current = this.item();
+    this.clearPreview();
     if (current.kind === 'filter') {
       const ok = this.store.addScopedFilterChip(
         level,

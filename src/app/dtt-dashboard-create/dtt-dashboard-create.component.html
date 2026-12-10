@@ -58,6 +58,8 @@
             class="scoped-filter-drop dash-drop"
             dttDropZone
             [dttDropAccept]="acceptFilterOnly"
+            dttDropKey="filter-scope:dashboard"
+            dttDropLabel="Dashboard Level Filter"
             (dttDropped)="onScopedFilterDrop($event, 'dashboard')"
           >
             + Drop Here for Dashboard-Level Filter (All Sections)
@@ -105,6 +107,8 @@
             class="scoped-filter-drop sec-drop"
             dttDropZone
             [dttDropAccept]="acceptFilterOnly"
+            dttDropKey="filter-scope:section"
+            dttDropLabel="Section Level Filter"
             (dttDropped)="onScopedFilterDrop($event, 'section')"
           >
             + Drop Here for Section-Level Filter (Active Tab)
@@ -143,6 +147,7 @@
                 class="row-sort-slot"
                 dttDropZone
                 [dttDropAccept]="acceptNodeOnRoot"
+                [dttDropKey]="'row-slot:' + i"
                 (dttDropped)="onRowInsertDrop($event, i)"
               >
                 + Drop Here to Place Above
@@ -156,6 +161,7 @@
               class="row-sort-slot"
               dttDropZone
               [dttDropAccept]="acceptNodeOnRoot"
+              [dttDropKey]="'row-slot:' + store.activeRowIds().length"
               (dttDropped)="onRowInsertDrop($event, store.activeRowIds().length)"
             >
               + Drop Here to Add Below
@@ -168,6 +174,7 @@
             class="canvas-drop-footer"
             dttDropZone
             [dttDropAccept]="acceptNodeOnRoot"
+            dttDropKey="row-slot:0"
             (dttDropped)="onRootCanvasDrop($event)"
           >
             + Drop any Chart or Grid here to get started
