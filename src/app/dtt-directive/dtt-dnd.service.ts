@@ -31,6 +31,9 @@ export class DttDndService<T = unknown> {
   startDrag(payload: T): void {
     this.clearHover();
     this._draggingPayload.set(payload);
+    if (typeof document !== 'undefined') {
+      document.body.classList.add('dtt-dragging');
+    }
   }
 
   updateDragPosition(clientX: number, clientY: number): DttDropZoneHandle<T> | null {
@@ -66,6 +69,9 @@ export class DttDndService<T = unknown> {
   endDrag(): void {
     this.clearHover();
     this._draggingPayload.set(null);
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('dtt-dragging');
+    }
   }
 
   private clearHover(): void {
