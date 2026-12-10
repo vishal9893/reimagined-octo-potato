@@ -23,3 +23,23 @@ textarea {
 button {
   color: inherit;
 }
+
+.cdk-drag-preview,
+.cdk-drag-preview * {
+  pointer-events: none !important;
+}
+
+.cdk-drag-preview {
+  z-index: 10000 !important;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22) !important;
+  opacity: 0.94;
+  transition: none !important;
+}
+
+.cdk-drag-animating {
+  transition: none !important;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}

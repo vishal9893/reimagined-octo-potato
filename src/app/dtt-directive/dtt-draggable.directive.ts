@@ -1,60 +1,156 @@
-import { Directive, HostBinding, HostListener, inject, input } from '@angular/core';
+import { DragRef, DropListRef, createDragRef, createDropListRef } from '@angular/cdk/drag-drop';
+import {
+  AfterViewInit,
+  DestroyRef,
+  Directive,
+  ElementRef,
+  Injector,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import { DttDndService } from './dtt-dnd.service';
+
+const INTERACTIVE_SELECTOR = 'input, select, textarea, button, a, [data-no-drag]';
 
 @Directive({
   selector: '[dttDraggable]',
   standalone: true,
 })
-export class DttDraggableDirective<T = unknown> {
+export class DttDraggableDirective<T = unknown> implements AfterViewInit {
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly dnd = inject(DttDndService<T>);
+  private readonly parentDraggable = inject(DttDraggableDirective, {
+    optional: true,
+    skipSelf: true,
+  });
 
   readonly dttDraggable = input.required<T>();
   readonly dttDragDisabled = input<boolean>(false);
   readonly dttDragHandleSelector = input<string | null>(null);
 
-  private handlePressed = false;
+  readonly dragRef: DragRef<T>;
+  private readonly dropListRef: DropListRef<DttDraggableDirective<T>>;
+  private handleObserver: MutationObserver | null = null;
+  private isTempDisabledForControl = false;
 
-  @HostBinding('attr.draggable')
-  get isDraggable(): boolean {
-    return !this.dttDragDisabled();
+  constructor() {
+    this.dragRef = createDragRef<T>(this.injector, this.el, {
+      dragStartThreshold: 4,
+      pointerDirectionChangeThreshold: 5,
+      zIndex: 10000,
+      parentDragRef: this.parentDraggable?.dragRef,
+    });
+
+    this.dropListRef = createDropListRef<DttDraggableDirective<T>>(this.injector, this.el);
+    this.dropListRef.sortingDisabled = true;
+    this.dropListRef.withItems([this.dragRef]);
+
+    const startedSub = this.dragRef.started.subscribe(() => {
+      this.dnd.startDrag(this.dttDraggable());
+    });
+
+    const beforeStartedSub = this.dragRef.beforeStarted.subscribe(() => {
+      this.syncHandles();
+    });
+
+    const movedSub = this.dragRef.moved.subscribe((evt) => {
+      this.dnd.updateDragPosition(evt.pointerPosition.x, evt.pointerPosition.y);
+    });
+
+    const endedSub = this.dragRef.ended.subscribe((evt) => {
+      this.dnd.completeDrop(evt.dropPoint.x, evt.dropPoint.y);
+      this.dragRef.reset();
+    });
+
+    const host = this.el.nativeElement;
+    const onPointerPress = (event: Event) => {
+      if (this.dttDragHandleSelector()) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(INTERACTIVE_SELECTOR)) {
+        this.isTempDisabledForControl = true;
+        this.dragRef.disabled = true;
+        const restore = () => {
+          this.isTempDisabledForControl = false;
+          this.dragRef.disabled = this.dttDragDisabled();
+        };
+        if (typeof window !== 'undefined') {
+          window.addEventListener('mouseup', restore, { once: true, capture: true });
+          window.addEventListener('touchend', restore, { once: true, capture: true });
+          window.addEventListener('touchcancel', restore, { once: true, capture: true });
+        }
+      }
+    };
+
+    host.addEventListener('mousedown', onPointerPress, { capture: true });
+    host.addEventListener('touchstart', onPointerPress, { capture: true, passive: true });
+
+    effect(() => {
+      this.dragRef.data = this.dttDraggable();
+    });
+
+    effect(() => {
+      const disabled = this.dttDragDisabled();
+      if (!this.isTempDisabledForControl) {
+        this.dragRef.disabled = disabled;
+      }
+      queueMicrotask(() => this.syncHandles());
+    });
+
+    effect(() => {
+      this.dttDragHandleSelector();
+      queueMicrotask(() => {
+        this.syncHandles();
+        this.setupHandleObserver();
+      });
+    });
+
+    this.destroyRef.onDestroy(() => {
+      if (this.dragRef.isDragging()) {
+        this.dnd.endDrag();
+      }
+      beforeStartedSub.unsubscribe();
+      startedSub.unsubscribe();
+      movedSub.unsubscribe();
+      endedSub.unsubscribe();
+      host.removeEventListener('mousedown', onPointerPress, { capture: true });
+      host.removeEventListener('touchstart', onPointerPress, { capture: true });
+      this.handleObserver?.disconnect();
+      this.handleObserver = null;
+      this.dragRef.dispose();
+      this.dropListRef.dispose();
+    });
   }
 
-  @HostListener('pointerdown', ['$event'])
-  onPointerDown(event: PointerEvent) {
+  ngAfterViewInit(): void {
+    this.syncHandles();
+    this.setupHandleObserver();
+  }
+
+  private syncHandles(): void {
+    if (this.isTempDisabledForControl) return;
     const selector = this.dttDragHandleSelector();
     if (!selector) {
-      this.handlePressed = true;
+      this.dragRef.withHandles([]);
+      this.dragRef.disabled = this.dttDragDisabled();
       return;
     }
-    this.handlePressed = !!(event.target as HTMLElement | null)?.closest(selector);
+    const handles = Array.from(
+      this.el.nativeElement.querySelectorAll<HTMLElement>(selector)
+    ).filter((h) => h.closest('[dttDraggable]') === this.el.nativeElement);
+    this.dragRef.withHandles(handles);
+    this.dragRef.disabled = this.dttDragDisabled() || handles.length === 0;
   }
 
-  @HostListener('pointerup')
-  onPointerUp() {
-    this.handlePressed = false;
-  }
+  private setupHandleObserver(): void {
+    this.handleObserver?.disconnect();
+    this.handleObserver = null;
+    const selector = this.dttDragHandleSelector();
+    if (!selector || typeof MutationObserver === 'undefined') return;
 
-  @HostListener('dragstart', ['$event'])
-  onDragStart(event: DragEvent) {
-    if (this.dttDragDisabled()) {
-      event.preventDefault();
-      return;
-    }
-    if (this.dttDragHandleSelector() && !this.handlePressed) {
-      event.preventDefault();
-      return;
-    }
-    event.stopPropagation();
-    event.dataTransfer?.setData('text/plain', 'dtt-dnd');
-    if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = 'copyMove';
-    }
-    this.dnd.startDrag(this.dttDraggable());
-  }
-
-  @HostListener('dragend')
-  onDragEnd() {
-    this.handlePressed = false;
-    this.dnd.endDrag();
+    this.handleObserver = new MutationObserver(() => this.syncHandles());
+    this.handleObserver.observe(this.el.nativeElement, { childList: true, subtree: true });
   }
 }

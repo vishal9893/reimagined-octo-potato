@@ -1,11 +1,22 @@
-import { Directive, HostBinding, HostListener, inject, input, output, signal } from '@angular/core';
-import { DttDndService } from './dtt-dnd.service';
+import {
+  Directive,
+  ElementRef,
+  HostBinding,
+  OnDestroy,
+  OnInit,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { DttDndService, DttDropZoneHandle } from './dtt-dnd.service';
 
 @Directive({
   selector: '[dttDropZone]',
   standalone: true,
 })
-export class DttDropZoneDirective<T = unknown> {
+export class DttDropZoneDirective<T = unknown> implements OnInit, OnDestroy {
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly dnd = inject(DttDndService<T>);
 
   readonly dttDropAccept = input<(payload: T) => boolean>(() => true);
@@ -21,50 +32,25 @@ export class DttDropZoneDirective<T = unknown> {
     return this.isOver();
   }
 
-  @HostListener('dragenter', ['$event'])
-  onDragEnter(event: DragEvent) {
-    if (this.dttDropDisabled()) return;
-    const payload = this.dnd.draggingPayload();
-    if (payload === null || !this.dttDropAccept()(payload)) return;
-    event.preventDefault();
-    event.stopPropagation();
+  private readonly handle: DttDropZoneHandle<T> = {
+    element: this.el.nativeElement,
+    canAccept: (payload: T) => !this.dttDropDisabled() && this.dttDropAccept()(payload),
+    setHovered: (over: boolean) => {
+      if (this.isOver() !== over) {
+        this.isOver.set(over);
+        this.dttHoverChange.emit(over);
+      }
+    },
+    emitDrop: (payload: T) => {
+      this.dttDropped.emit(payload);
+    },
+  };
+
+  ngOnInit(): void {
+    this.dnd.registerDropZone(this.handle);
   }
 
-  @HostListener('dragover', ['$event'])
-  onDragOver(event: DragEvent) {
-    if (this.dttDropDisabled()) return;
-    const payload = this.dnd.draggingPayload();
-    if (payload === null || !this.dttDropAccept()(payload)) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    if (!this.isOver()) {
-      this.isOver.set(true);
-      this.dttHoverChange.emit(true);
-    }
-  }
-
-  @HostListener('dragleave', ['$event'])
-  onDragLeave(event: DragEvent) {
-    event.stopPropagation();
-    if (this.isOver()) {
-      this.isOver.set(false);
-      this.dttHoverChange.emit(false);
-    }
-  }
-
-  @HostListener('drop', ['$event'])
-  onDrop(event: DragEvent) {
-    if (this.dttDropDisabled()) return;
-    const payload = this.dnd.draggingPayload();
-    this.isOver.set(false);
-    this.dttHoverChange.emit(false);
-
-    if (payload === null || !this.dttDropAccept()(payload)) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    this.dnd.endDrag();
-    this.dttDropped.emit(payload);
+  ngOnDestroy(): void {
+    this.dnd.unregisterDropZone(this.el.nativeElement);
   }
 }
