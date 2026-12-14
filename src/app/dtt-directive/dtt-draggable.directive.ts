@@ -16,6 +16,9 @@ const INTERACTIVE_SELECTOR = 'input, select, textarea, button, a, [data-no-drag]
 @Directive({
   selector: '[dttDraggable]',
   standalone: true,
+  host: {
+    'data-dtt-draggable': '',
+  },
 })
 export class DttDraggableDirective<T = unknown> implements AfterViewInit {
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -133,15 +136,15 @@ export class DttDraggableDirective<T = unknown> implements AfterViewInit {
     if (this.isTempDisabledForControl) return;
     const selector = this.dttDragHandleSelector();
     if (!selector) {
-      this.dragRef.withHandles([]);
       this.dragRef.disabled = this.dttDragDisabled();
+      this.dragRef.withHandles([]);
       return;
     }
     const handles = Array.from(
       this.el.nativeElement.querySelectorAll<HTMLElement>(selector)
-    ).filter((h) => h.closest('[dttDraggable]') === this.el.nativeElement);
-    this.dragRef.withHandles(handles);
+    ).filter((h) => h.closest('[data-dtt-draggable]') === this.el.nativeElement);
     this.dragRef.disabled = this.dttDragDisabled() || handles.length === 0;
+    this.dragRef.withHandles(handles);
   }
 
   private setupHandleObserver(): void {

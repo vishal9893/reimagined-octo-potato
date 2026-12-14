@@ -44,6 +44,7 @@
   padding: 2px 4px;
   border-radius: 4px;
   user-select: none;
+  touch-action: none;
 }
 .drag-handle:hover { background: var(--border-color); color: var(--text-primary); }
 .drag-handle:active { cursor: grabbing; }
