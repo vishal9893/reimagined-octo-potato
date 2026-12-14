@@ -37,8 +37,9 @@ export class DttDraggableDirective<T = unknown> implements AfterViewInit {
   private isTempDisabledForControl = false;
 
   constructor() {
+    this.el.nativeElement.setAttribute('data-dtt-draggable', '');
     this.dragRef = createDragRef<T>(this.injector, this.el, {
-      dragStartThreshold: 4,
+      dragStartThreshold: 3,
       pointerDirectionChangeThreshold: 5,
       zIndex: 10000,
       parentDragRef: this.parentDraggable?.dragRef,
@@ -159,7 +160,7 @@ export class DttDraggableDirective<T = unknown> implements AfterViewInit {
     }
     const handles = Array.from(
       this.el.nativeElement.querySelectorAll<HTMLElement>(selector)
-    ).filter((h) => h.closest('[dttDraggable]') === this.el.nativeElement);
+    ).filter((h) => h.closest('[data-dtt-draggable]') === this.el.nativeElement);
     this.dragRef.withHandles(handles);
     this.dragRef.disabled = this.dttDragDisabled() || handles.length === 0;
   }

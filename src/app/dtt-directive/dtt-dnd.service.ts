@@ -83,6 +83,12 @@ body.dtt-dragging * {
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
+[data-dtt-draggable] .drag-handle {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
 [dttDropZone] {
   transition:
     background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
