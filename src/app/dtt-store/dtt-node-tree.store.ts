@@ -12,9 +12,10 @@ import { createBlankSectionLayout } from './dtt-sample-data';
 
 const MAX_HISTORY = 50;
 
-interface TreeHistorySnapshot {
+export interface TreeHistorySnapshot {
   sections: LayoutNodeJson[];
   activeSectionId: string;
+  aux?: unknown;
 }
 
 function cloneNodeProps(props: LayoutProps): LayoutProps {
@@ -38,6 +39,8 @@ export class DttNodeTreeStore {
   private readonly _redoStack = signal<TreeHistorySnapshot[]>([]);
   private transactionDepth = 0;
   private transactionRecorded = false;
+  private captureAux: (() => unknown) | null = null;
+  private restoreAux: ((aux: unknown) => void) | null = null;
   readonly canUndo = computed(() => this._undoStack().length > 0);
   readonly canRedo = computed(() => this._redoStack().length > 0);
 
@@ -366,16 +369,34 @@ export class DttNodeTreeStore {
 
   // --- History & Serialization ---
 
+  registerHistoryAux(capture: () => unknown, restore: (aux: unknown) => void): void {
+    this.captureAux = capture;
+    this.restoreAux = restore;
+  }
+
+  captureSnapshot(): TreeHistorySnapshot {
+    return {
+      sections: this.exportToJson(),
+      activeSectionId: this._activeSectionId(),
+      ...(this.captureAux ? { aux: this.captureAux() } : {}),
+    };
+  }
+
+  pushUndoSnapshot(snapshot: TreeHistorySnapshot): void {
+    this._undoStack.update((s) => [...s.slice(-(MAX_HISTORY - 1)), snapshot]);
+    this._redoStack.set([]);
+  }
+
   undo(): boolean {
     const stack = this._undoStack();
     if (!stack.length) return false;
     const prev = stack[stack.length - 1];
     this._undoStack.set(stack.slice(0, -1));
-    this._redoStack.update((r) => [
-      ...r,
-      { sections: this.exportToJson(), activeSectionId: this._activeSectionId() },
-    ]);
+    this._redoStack.update((r) => [...r, this.captureSnapshot()]);
     this.restoreSnapshot(prev.sections, prev.activeSectionId);
+    if (prev.aux !== undefined) {
+      this.restoreAux?.(prev.aux);
+    }
     return true;
   }
 
@@ -384,11 +405,11 @@ export class DttNodeTreeStore {
     if (!stack.length) return false;
     const next = stack[stack.length - 1];
     this._redoStack.set(stack.slice(0, -1));
-    this._undoStack.update((u) => [
-      ...u,
-      { sections: this.exportToJson(), activeSectionId: this._activeSectionId() },
-    ]);
+    this._undoStack.update((u) => [...u, this.captureSnapshot()]);
     this.restoreSnapshot(next.sections, next.activeSectionId);
+    if (next.aux !== undefined) {
+      this.restoreAux?.(next.aux);
+    }
     return true;
   }
 
@@ -541,12 +562,7 @@ export class DttNodeTreeStore {
       if (this.transactionRecorded) return;
       this.transactionRecorded = true;
     }
-    const snapshot: TreeHistorySnapshot = {
-      sections: this.exportToJson(),
-      activeSectionId: this._activeSectionId(),
-    };
-    this._undoStack.update((s) => [...s.slice(-(MAX_HISTORY - 1)), snapshot]);
-    this._redoStack.set([]);
+    this.pushUndoSnapshot(this.captureSnapshot());
   }
 
   private getOrCreateSignal(id: string): WritableSignal<FlatNode | undefined> {

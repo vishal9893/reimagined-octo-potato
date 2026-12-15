@@ -35,6 +35,15 @@ import { DttNodeTreeStore } from './dtt-node-tree.store';
 export const DEFAULT_FILTERS: DttFilterState = createDefaultFilters();
 export { countActiveFilters, filterDatasetRows, resolveDatasetMetricKey };
 
+export interface DttFilterHistorySnapshot {
+  filters: DttFilterState;
+  crossFilter: { dimension: string; value: string } | null;
+  dashboardFilterChips: ScopedFilterChip[];
+  sectionFilterChips: Record<string, ScopedFilterChip[]>;
+  widgetFilterChips: Record<string, ScopedFilterChip[]>;
+  widgetDrillStack: Record<string, DttDrillStep[]>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DttFilterStore {
   private readonly http = inject(HttpClient);
@@ -302,6 +311,26 @@ export class DttFilterStore {
     this._widgetFilterChips.set({});
     this._widgetDrillStack.set({});
     this.crossFilter.set(null);
+  }
+
+  exportHistorySnapshot(): DttFilterHistorySnapshot {
+    return {
+      filters: { ...this._filters() },
+      crossFilter: this.crossFilter() ? { ...this.crossFilter()! } : null,
+      dashboardFilterChips: structuredClone(this._dashboardFilterChips()),
+      sectionFilterChips: structuredClone(this._sectionFilterChips()),
+      widgetFilterChips: structuredClone(this._widgetFilterChips()),
+      widgetDrillStack: structuredClone(this._widgetDrillStack()),
+    };
+  }
+
+  restoreHistorySnapshot(snapshot: DttFilterHistorySnapshot): void {
+    this._filters.set({ ...createDefaultFilters(), ...snapshot.filters });
+    this.crossFilter.set(snapshot.crossFilter ? { ...snapshot.crossFilter } : null);
+    this._dashboardFilterChips.set(structuredClone(snapshot.dashboardFilterChips ?? []));
+    this._sectionFilterChips.set(structuredClone(snapshot.sectionFilterChips ?? {}));
+    this._widgetFilterChips.set(structuredClone(snapshot.widgetFilterChips ?? {}));
+    this._widgetDrillStack.set(structuredClone(snapshot.widgetDrillStack ?? {}));
   }
 
   getWidgetDrillSteps(widgetId: string): DttDrillStep[] {

@@ -3,7 +3,7 @@ import { generateId } from '../dtt-core/dtt-utils/dtt-id-generator.util';
 import { DttDashboardCatalogStore, DashboardVersionEntry } from './dtt-catalog.store';
 import { DttChartStore } from './dtt-chart.store';
 import { DttDatasetStore } from './dtt-dataset.store';
-import { DEFAULT_FILTERS, DttFilterStore } from './dtt-filter.store';
+import { DEFAULT_FILTERS, DttFilterHistorySnapshot, DttFilterStore } from './dtt-filter.store';
 import { DttNodeTreeStore } from './dtt-node-tree.store';
 import { DttPersistenceStore, hasAnyWidgetInNodes } from './dtt-persistence.store';
 import { DEFAULT_SECTIONS } from './dtt-sample-data';
@@ -117,6 +117,10 @@ export class DttDashboardStore {
   private previousWidgets = new Map<string, DttWidgetSummary>();
 
   constructor() {
+    this.tree.registerHistoryAux(
+      () => this.filterStore.exportHistorySnapshot(),
+      (aux) => this.filterStore.restoreHistorySnapshot(aux as DttFilterHistorySnapshot)
+    );
     this.destroyRef.onDestroy(() => {
       if (this.autoRefreshTimer) clearInterval(this.autoRefreshTimer);
     });
@@ -389,17 +393,24 @@ export class DttDashboardStore {
   }
 
   toggleCrossFilter(dimension: string, value: string): void {
-    this.filterStore.toggleCrossFilter(dimension, value);
+    this.runWithFilterHistory(
+      () => this.filterStore.toggleCrossFilter(dimension, value),
+      () => this._lastChange.set({ action: 'filter', nodeId: dimension, parentId: null })
+    );
   }
 
   updateFilter<K extends keyof DttFilterState>(key: K, value: DttFilterState[K]): void {
-    this.filterStore.updateFilter(key, value);
-    this._lastChange.set({ action: 'filter', nodeId: key, parentId: null });
+    this.runWithFilterHistory(
+      () => this.filterStore.updateFilter(key, value),
+      () => this._lastChange.set({ action: 'filter', nodeId: key, parentId: null })
+    );
   }
 
   resetFilters(): void {
-    this.filterStore.resetAll();
-    this._lastChange.set({ action: 'filter', nodeId: 'reset', parentId: null });
+    this.runWithFilterHistory(
+      () => this.filterStore.resetAll(),
+      () => this._lastChange.set({ action: 'filter', nodeId: 'reset', parentId: null })
+    );
   }
 
   clearFilterDropError(): void {
@@ -420,19 +431,25 @@ export class DttDashboardStore {
     targetId?: string,
     options?: ScopedChipOptions
   ): boolean {
-    const ok = this.filterStore.addScopedChip(level, key, value, targetId, options);
-    if (ok) {
-      this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
-    }
-    return ok;
+    return this.runWithFilterHistory(
+      () => this.filterStore.addScopedChip(level, key, value, targetId, options),
+      (ok) => {
+        if (ok) {
+          this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
+        }
+      }
+    );
   }
 
   applyDroppedFilter(level: DttFilterScopeLevel, payload: DragPayload, targetId?: string): boolean {
-    const ok = this.filterStore.applyFilterDragPayload(level, payload, targetId);
-    if (ok) {
-      this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
-    }
-    return ok;
+    return this.runWithFilterHistory(
+      () => this.filterStore.applyFilterDragPayload(level, payload, targetId),
+      (ok) => {
+        if (ok) {
+          this._lastChange.set({ action: 'filter', nodeId: targetId ?? level, parentId: null });
+        }
+      }
+    );
   }
 
   sampleValuesForField(fieldName: string): string[] {
@@ -440,8 +457,10 @@ export class DttDashboardStore {
   }
 
   setWidgetColumnFilterValue(widgetId: string, col: DttFieldItem, value: string): void {
-    this.filterStore.setWidgetColumnFilterValue(widgetId, col, value);
-    this._lastChange.set({ action: 'filter', nodeId: widgetId, parentId: null });
+    this.runWithFilterHistory(
+      () => this.filterStore.setWidgetColumnFilterValue(widgetId, col, value),
+      () => this._lastChange.set({ action: 'filter', nodeId: widgetId, parentId: null })
+    );
   }
 
   getWidgetColumnFilterValue(widgetId: string, key: string): string {
@@ -454,13 +473,17 @@ export class DttDashboardStore {
     nextValue: string,
     targetId?: string
   ): void {
-    this.filterStore.updateScopedChipValue(level, chipId, nextValue, targetId);
-    this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null });
+    this.runWithFilterHistory(
+      () => this.filterStore.updateScopedChipValue(level, chipId, nextValue, targetId),
+      () => this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null })
+    );
   }
 
   removeScopedFilterChip(level: DttFilterScopeLevel, chipId: string, targetId?: string): void {
-    this.filterStore.removeScopedChip(level, chipId, targetId);
-    this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null });
+    this.runWithFilterHistory(
+      () => this.filterStore.removeScopedChip(level, chipId, targetId),
+      () => this._lastChange.set({ action: 'filter', nodeId: chipId, parentId: null })
+    );
   }
 
   getDatasetRowsForWidget(datasetId?: string, widgetId?: string, metricOverride?: string) {
@@ -472,11 +495,29 @@ export class DttDashboardStore {
   }
 
   pushWidgetDrill(widgetId: string, dimension: string, value: string): void {
-    this.filterStore.pushWidgetDrill(widgetId, dimension, value);
+    this.runWithFilterHistory(
+      () => this.filterStore.pushWidgetDrill(widgetId, dimension, value),
+      () => this._lastChange.set({ action: 'filter', nodeId: widgetId, parentId: null })
+    );
   }
 
   popWidgetDrillTo(widgetId: string, stepIndex: number): void {
-    this.filterStore.popWidgetDrillTo(widgetId, stepIndex);
+    this.runWithFilterHistory(
+      () => this.filterStore.popWidgetDrillTo(widgetId, stepIndex),
+      () => this._lastChange.set({ action: 'filter', nodeId: widgetId, parentId: null })
+    );
+  }
+
+  private runWithFilterHistory<T>(mutate: () => T, onChanged?: (result: T) => void): T {
+    const beforeSnapshot = this.tree.captureSnapshot();
+    const beforeSerialized = JSON.stringify(beforeSnapshot.aux);
+    const result = mutate();
+    const afterSerialized = JSON.stringify(this.filterStore.exportHistorySnapshot());
+    if (beforeSerialized !== afterSerialized) {
+      this.tree.pushUndoSnapshot(beforeSnapshot);
+      onChanged?.(result);
+    }
+    return result;
   }
 
   // --- Section Tabs & Tree Operations ---
